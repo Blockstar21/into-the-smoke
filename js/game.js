@@ -1,0 +1,742 @@
+// Game core: renderer, player, tools, hose, hazards, missions and the HUD.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as MD from './models.js';
+import { World } from './world.js';
+import { FireSystem, Stream } from './fx.js';
+import { LEVELS } from './levels.js';
+
+const $ = id => document.getElementById(id);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const STAND = 1.66, CROUCH = 0.98;
+
+const SKY_V = `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = gl_Position.w; }`;
+const SKY_F = `uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform float stars; varying vec3 vW;
+float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
+void main(){ vec3 d = normalize(vW - cameraPosition); float y = d.y;
+  vec3 c = y > 0.0 ? mix(mid, top, pow(y, 0.6)) : mix(mid, bot, pow(-y, 0.5));
+  if (stars > 0.0 && y > 0.05) { vec3 g = floor(d * 380.0); float s = step(0.9965, h(g)); c += vec3(s) * stars * (0.5 + 0.5 * h(g + 1.0)); }
+  gl_FragColor = vec4(c, 1.0); }`;
+
+export class Game {
+  constructor(opts) {
+    this.opts = opts;
+    this.save = opts.save; this.audio = opts.audio; this.input = opts.input; this.ui = opts.ui;
+    const canvas = opts.canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.xr.enabled = true;
+    this.quality = 1;
+    this.scene = new THREE.Scene();
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = this.envTex;
+    this.camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 400);
+    this.rig = new THREE.Group(); this.rig.add(this.camera); this.scene.add(this.rig);
+    this.fog = new THREE.FogExp2('#000000', 0.004); this.scene.fog = this.fog;
+    // sky dome
+    this.skyU = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, stars: { value: 0 } };
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({ uniforms: this.skyU, vertexShader: SKY_V, fragmentShader: SKY_F, side: THREE.BackSide, depthWrite: false, fog: false }));
+    this.sky.renderOrder = -10; this.scene.add(this.sky);
+    this.hemi = new THREE.HemisphereLight('#cfd8e0', '#4a4238', 0.6); this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight('#fff2dc', 2); this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.03;
+    const sc = this.sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 120;
+    this.scene.add(this.sun); this.scene.add(this.sun.target);
+    this.helmetLight = new THREE.SpotLight('#fff6e6', 0, 16, 0.42, 0.55, 1.4);
+    this.helmetLight.position.set(0.1, 0.12, 0); this.camera.add(this.helmetLight); this.camera.add(this.helmetLight.target);
+    this.helmetLight.target.position.set(0, -0.6, -5);
+    this.vm = MD.makeViewModel(); this.camera.add(this.vm.root);
+    this.hoseMat = MD.mat('#b3261e', 0.85);
+    this.stream = null;
+    this.clock = new THREE.Clock();
+    this.running = false; this.paused = true;
+    this.levelIndex = 0;
+    this.xr = { session: null, right: null, left: null, grips: [], snapT: 0 };
+    this.setupXR();
+    addEventListener('resize', () => this.resize());
+    this.resize();
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  // ------------------------------------------------------------ setup
+  resize() {
+    const w = innerWidth, h = innerHeight;
+    const pr = Math.min(devicePixelRatio || 1, this.quality > 1 ? 2 : this.quality < 1 ? 1 : 1.6) * (this.dynScale || 1);
+    this.renderer.setPixelRatio(pr);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.fov = w < h ? 82 : 70;
+    this.camera.updateProjectionMatrix();
+  }
+  setQuality(q) { this.quality = q; this.renderer.shadowMap.enabled = q >= 1; this.resize(); }
+
+  setupXR() {
+    const r = this.renderer;
+    for (let i = 0; i < 2; i++) {
+      const grip = r.xr.getControllerGrip(i);
+      grip.addEventListener('connected', e => { grip.userData.hand = e.data.handedness; grip.userData.src = e.data; this.assignHands(); });
+      grip.addEventListener('disconnected', () => { grip.userData.hand = null; this.assignHands(); });
+      this.rig.add(grip); this.xr.grips.push(grip);
+    }
+    r.xr.addEventListener('sessionstart', () => { this.xr.session = r.xr.getSession(); this.assignHands(); this.ui.inVR(true); });
+    r.xr.addEventListener('sessionend', () => { this.xr.session = null; this.camera.add(this.vm.root); this.layoutVM(); this.ui.inVR(false); if (this.wrist) this.wrist.visible = false; });
+  }
+  assignHands() {
+    if (!this.xr.session) return;
+    this.xr.right = this.xr.grips.find(g => g.userData.hand === 'right') || this.xr.grips[0];
+    this.xr.left = this.xr.grips.find(g => g.userData.hand === 'left') || this.xr.grips[1];
+    this.xr.right.add(this.vm.root);
+    this.vm.root.position.set(0, 0, 0); this.vm.root.rotation.set(0, 0, 0);
+    if (!this.wrist) {
+      this.wristCanvas = document.createElement('canvas'); this.wristCanvas.width = 512; this.wristCanvas.height = 256;
+      this.wristTex = new THREE.CanvasTexture(this.wristCanvas); this.wristTex.colorSpace = THREE.SRGBColorSpace;
+      this.wrist = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), new THREE.MeshBasicMaterial({ map: this.wristTex, transparent: true }));
+      this.wrist.position.set(0, 0.04, 0.05); this.wrist.rotation.set(-1.0, 0, 0);
+    }
+    if (this.xr.left) { this.xr.left.add(this.wrist); this.wrist.visible = true; }
+    this.layoutVM();
+  }
+  async enterVR() {
+    if (!navigator.xr) return false;
+    try {
+      const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
+      this.renderer.xr.setReferenceSpaceType('local-floor');
+      await this.renderer.xr.setSession(s);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // ------------------------------------------------------------ level API
+  env(o) {
+    const night = o.sky === 'night';
+    this.night = night; this.indoor = !!o.indoor;
+    if (night) {
+      this.skyU.top.value.set('#03060d'); this.skyU.mid.value.set('#141a26'); this.skyU.bot.value.set('#07080a'); this.skyU.stars.value = 0.9;
+      this.hemi.color.set('#6a7aa0'); this.hemi.groundColor.set('#1a1612'); this.hemi.intensity = 0.32;
+      this.sun.color.set('#9fb4e0'); this.sun.intensity = 0.35; this.sun.position.set(-20, 40, 15);
+      this.baseFog = { color: new THREE.Color('#0b0d12'), d: 0.018 };
+      this.renderer.toneMappingExposure = 1.15;
+      this.scene.environment = null;
+    } else {
+      this.skyU.top.value.set('#5d86b5'); this.skyU.mid.value.set('#c9d6e0'); this.skyU.bot.value.set('#6f6a60'); this.skyU.stars.value = 0;
+      this.hemi.color.set('#d6e2ee'); this.hemi.groundColor.set('#5a5246'); this.hemi.intensity = o.ambient ?? 0.7;
+      this.sun.color.set('#fff0d8'); this.sun.intensity = o.sun ?? 2; this.sun.position.set(25, 40, 18);
+      this.baseFog = { color: new THREE.Color('#b8c2c8'), d: o.indoor ? 0.004 : 0.006 };
+      this.renderer.toneMappingExposure = 1.0;
+      this.scene.environment = this.envTex;
+    }
+    this.helmetLight.intensity = night || o.indoor ? 26 : 0;
+    this.fog.color.copy(this.baseFog.color); this.fog.density = this.baseFog.d;
+  }
+  lamp(list, color = '#ffd29a', intensity = 30) {
+    for (const p of list) { const l = new THREE.PointLight(color, intensity, 26, 1.6); l.position.copy(p); this.W.root.add(l); }
+  }
+  flashLight(pos) {
+    const a = new THREE.PointLight('#ff2010', 0, 24, 1.5), b = new THREE.PointLight('#f0f0ff', 0, 20, 1.5);
+    a.position.copy(pos); b.position.copy(pos).add(V(0, 0, 1.5));
+    this.W.root.add(a, b); this.flash = [a, b];
+  }
+  npc(o, x, z, ry, poseName) {
+    const p = MD.makePerson(o); MD.pose(p, poseName);
+    this.W.add(p.group, x, 0, z, ry); p.poseName = poseName; this.W.npcs.push(p);
+    this.W.collider(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 'npc');
+    return p;
+  }
+  label(p, text) { p.labelText = text; }
+  spawn(x, z, yaw) { this.P.pos.set(x, 0, z); this.P.yaw = yaw; this.P.pitch = -0.05; this.spawnPos = V(x, 0, z); }
+  obj(id, text, o = {}) { this.objectives.push(Object.assign({ id, text, done: false }, o)); this.ui.objectives(this.objectives); }
+  done(id) { const o = this.objectives.find(x => x.id === id); if (o && !o.done) { o.done = true; o.doneAt = this.time; this.ui.objectives(this.objectives); this.audio.ding(); } }
+  isDone(id) { const o = this.objectives.find(x => x.id === id); return !!(o && o.done); }
+  radio(who, text) { this.audio.radio(); this.ui.radio(who, text); }
+  tip(text, sec = 3) { this.ui.tip(text, sec); }
+  act(a) { this.W.interact.push(Object.assign({ r: 1.5, priority: 0 }, a)); }
+  zone(z) { this.W.zones.push(Object.assign({ inside: false }, z)); }
+  after(sec, fn) { this.timers.push({ t: this.time + sec, fn }); }
+  fmt(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; }
+  setGearStep(i, n) { this.ui.gearSteps(i, n); }
+  shake(a) { this.shakeAmt = Math.max(this.shakeAmt, a); }
+  roomOf(p) { p = p || this.P.pos; return this.W.roomAt(p.x, p.z); }
+  flameSheet() {
+    return new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 }, intensity: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `uniform float time; uniform float intensity; varying vec2 vUv;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+        float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y); }
+        float fbm(vec2 p){ float v=0.0,a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.0; a*=0.5; } return v; }
+        void main(){ vec2 p = vUv*vec2(5.0,3.5); float n = fbm(p + vec2(time*0.6, time*0.25)) * fbm(p*1.6 - vec2(time*0.3, -time*0.4)) * 2.2;
+          float f = smoothstep(0.55 - intensity*0.3, 0.95, n) * intensity; vec3 c = mix(vec3(0.9,0.2,0.0), vec3(1.0,0.75,0.3), f);
+          gl_FragColor = vec4(c*1.6, f*0.85); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+  }
+  hurt(amount, reason) {
+    if (this.over) return;
+    this.P.health -= amount; this.P.hurtT = 0.6; this.lastHurt = reason;
+    if (amount > 5) { this.shake(Math.min(1, amount / 40)); this.ui.flash(); }
+    if (this.P.health <= 0) { this.P.health = 0; this.fail(`${reason || 'You went down'}. Firefighter down.`); }
+  }
+  swing() { this.vmAnim = { kind: 'swing', t: 0 }; this.P.air -= 30; setTimeout(() => this.audio.axe(true), 230); }
+
+  pullLine(origin, max) {
+    const h = { origin: origin.clone(), max, points: [V(origin.x, 0.06, origin.z)], len: 0, mesh: null };
+    this.P.hose = h;
+    if (!this.P.tools.includes('nozzle')) this.P.tools.unshift('nozzle');
+    this.setTool('nozzle');
+    this.audio.click();
+    this.rebuildHose();
+    this.tip('Line pulled. Hold SPRAY (Space / click / RT / trigger) to flow water. Switch pattern with F / Y / FOG.', 5);
+  }
+  rebuildHose() {
+    const h = this.P.hose; if (!h) return;
+    if (h.mesh) { this.W.root.remove(h.mesh); h.mesh.geometry.dispose(); }
+    const pts = [h.origin.clone(), ...h.points];
+    if (pts.length < 2) return;
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    h.mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(400, pts.length * 4), 0.045, 8), this.hoseMat);
+    h.mesh.castShadow = true; h.mesh.receiveShadow = true; this.W.root.add(h.mesh);
+    if (!h.tail) { const tg = new THREE.CylinderGeometry(0.045, 0.045, 1, 8); tg.translate(0, 0.5, 0); h.tail = new THREE.Mesh(tg, this.hoseMat); h.tail.castShadow = true; this.W.root.add(h.tail); }
+  }
+
+  victim(person, o) {
+    this.V = Object.assign({ obj: person, found: false, dragging: false, condition: 100 }, o);
+    const V_ = this.V;
+    this.act({
+      pos: o.pos.clone().add(V(0, 0.4, 0)), r: 1.6, priority: 3, follow: person.group,
+      when: () => !V_.dragging && !V_.saved,
+      label: () => `Grab ${V_.name} and drag`,
+      on: () => { V_.found = true; V_.dragging = true; this.prevTool = this.P.tool; this.setTool('hands'); this.audio.thud(); MD.pose(person, 'drag'); this.tip('Dragging. Back out toward the exit. Press ACT to set down.', 4); },
+    });
+  }
+  drop() {
+    const v = this.V; if (!v || !v.dragging) return;
+    v.dragging = false; MD.pose(v.obj, 'lie');
+    this.setTool(this.prevTool && this.P.tools.includes(this.prevTool) ? this.prevTool : this.P.tools[0] || 'hands');
+  }
+
+  forcibleEntry(door, cb) {
+    const labels = ['Set the halligan in the gap by the lock', 'Drive the halligan in (strike with the axe)', 'Drive it deeper (strike)', 'One more strike', 'Pry the door open (hold)'];
+    door.feStage = 0;
+    this.act({
+      pos: door.pos.clone().add(V(0, 0, 0.75)), r: 1.5, tool: 'axe', priority: 1,
+      when: () => door.locked && (!door.mustFeel || door.felt),
+      label: () => labels[door.feStage], hold: () => (door.feStage === 4 ? 1.2 : 0),
+      on: () => {
+        if (door.feStage === 0) { this.audio.axe(true); this.vmAnim = { kind: 'set', t: 0 }; }
+        else if (door.feStage < 4) { this.swing(); }
+        else { door.locked = false; door.setOpen(1); this.audio.pop(); this.shake(0.3); cb && cb(); return; }
+        door.feStage++;
+      },
+    });
+  }
+  feelDoor(door, hot) {
+    door.mustFeel = true;
+    this.act({
+      pos: door.pos.clone().add(V(0, 0, door.name === 'bedroom door' ? 0.6 : 0.75)), r: 1.5, priority: 2,
+      when: () => !door.felt && door.target === 0,
+      label: 'Feel the door with the back of your glove',
+      on: () => {
+        door.felt = true; this.S.feltDoors = (this.S.feltDoors || 0) + 1;
+        this.tip(hot ? 'HOT. Heavy fire behind this door. Smoke is puffing in and out at the gap.' : 'Warm, not hot. The fire is not right behind this door.', 4);
+        if (hot) { this.audio.burst({ type: 'highpass', freq: 3000, gain: 0.2, decay: 0.5 }); this.hurt(3, 'Hot door'); }
+      },
+    });
+  }
+
+  win() {
+    if (this.over) return;
+    this.over = true; this.won = true;
+    const L = this.level.def;
+    const stars = Math.max(1, Math.min(3, L.rate ? L.rate(this) : 2));
+    const res = { id: L.id, stars, time: this.time, air: Math.round(this.P.air), health: Math.round(this.P.health), S: this.S, objectives: this.objectives };
+    this.after(1.6, () => { this.paused = true; this.ui.debrief(true, res, this); });
+    this.audio.ding();
+    if (this.onResult) this.onResult(res);
+  }
+  fail(msg) {
+    if (this.over) return;
+    this.over = true; this.won = false;
+    this.audio.fail();
+    this.after(1.4, () => { this.paused = true; this.ui.debrief(false, { msg, id: this.level.def.id, time: this.time }, this); });
+  }
+
+  // ------------------------------------------------------------ level lifecycle
+  load(index) {
+    this.unload();
+    this.levelIndex = index;
+    const def = LEVELS[index];
+    this.W = new World(this.scene);
+    this.fx = new FireSystem(this.W.root, this.audio);
+    this.stream = new Stream(this.fx);
+    this.P = { pos: V(0, 0, 0), yaw: 0, pitch: 0, crouch: false, eye: STAND, air: 4500, health: 100, masked: false, onAir: false, tools: [], tool: 'hands', hose: null, pattern: 'straight', stillT: 0, breathT: 0, hurtT: 0, lowAir: false };
+    this.S = {}; this.V = null; this.objectives = []; this.timers = []; this.time = 0;
+    this.over = false; this.won = false; this.shakeAmt = 0; this.flash = null; this.engine = null; this.house = null;
+    this.level = { def, update: null };
+    this.ui.objectives([]);
+    def.build(this);
+    if (!this.P.tools.length) this.P.tools = [];
+    this.setTool(this.P.tools.includes('nozzle') ? 'nozzle' : (this.P.tools[0] || 'hands'));
+    this.sun.target.position.set(this.P.pos.x, 0, this.P.pos.z);
+    this.ui.levelTitle(def);
+    this.applyPlayer();
+    this.paused = false; this.running = true; this.preview = false;
+    this.layoutVM();
+  }
+  unload() {
+    if (this.W) { this.fx.clear(); this.W.dispose(); }
+    this.W = null;
+  }
+  setTool(t) {
+    this.P.tool = t;
+    const vm = this.vm;
+    vm.nozzle.visible = t === 'nozzle'; vm.axe.visible = t === 'axe'; vm.halligan.visible = t === 'axe';
+    this.ui.tool(t, this.P.pattern);
+    this.layoutVM();
+  }
+  layoutVM() {
+    const vm = this.vm, t = this.P ? this.P.tool : 'hands';
+    const inXR = !!this.xr.session;
+    vm.left.visible = !inXR; vm.right.visible = !inXR;
+    if (inXR) {
+      vm.nozzle.position.set(0, -0.02, -0.06); vm.nozzle.rotation.set(-0.5, 0, 0);
+      vm.axe.position.set(0, -0.05, 0.05); vm.axe.rotation.set(-1.0, 0, 0);
+      vm.halligan.visible = false;
+      return;
+    }
+    if (t === 'nozzle') {
+      vm.nozzle.position.set(0.1, -0.22, -0.48); vm.nozzle.rotation.set(0.04, 0.02, 0);
+      vm.right.position.set(0.12, -0.3, -0.43); vm.right.rotation.set(0.5, -0.2, 0.15);
+      vm.left.position.set(0.06, -0.2, -0.66); vm.left.rotation.set(0.1, 0.35, -0.9);
+    } else if (t === 'axe') {
+      vm.axe.position.set(0.3, -0.42, -0.42); vm.axe.rotation.set(-0.25, 0.25, -0.35);
+      vm.right.position.set(0.3, -0.37, -0.42); vm.right.rotation.set(0.3, -0.2, 0.1);
+      vm.halligan.position.set(-0.3, -0.5, -0.5); vm.halligan.rotation.set(-0.35, -0.1, 0.3);
+      vm.left.position.set(-0.3, -0.36, -0.47); vm.left.rotation.set(0.3, 0.2, -0.1);
+    } else {
+      vm.right.position.set(0.18, -0.38, -0.5); vm.right.rotation.set(0.9, -0.1, 0.1);
+      vm.left.position.set(-0.18, -0.38, -0.5); vm.left.rotation.set(0.9, 0.1, -0.1);
+    }
+    vm.base = { n: vm.nozzle.position.clone(), a: vm.axe.position.clone(), ar: vm.axe.rotation.clone(), r: vm.right.position.clone(), l: vm.left.position.clone(), h: vm.halligan.position.clone() };
+  }
+  applyPlayer() {
+    const P = this.P;
+    this.rig.position.copy(P.pos);
+    if (!this.xr.session) {
+      this.rig.rotation.set(0, P.yaw, 0);
+      this.camera.position.set(0, P.eye, 0);
+      this.camera.rotation.set(P.pitch, 0, 0, 'YXZ');
+    }
+  }
+
+  // ------------------------------------------------------------ frame
+  frame() {
+    const dt = Math.min(0.05, this.clock.getDelta());
+    if (this.running && !this.paused && this.W) this.step(dt);
+    else { this.input.frame(dt); if (this.preview && this.W) this.previewStep(dt); }
+    if (this.W) this.renderer.render(this.scene, this.camera);
+    this.perf(dt);
+  }
+  perf(dt) {
+    // simple adaptive resolution
+    this.ft = (this.ft || 0.016) * 0.95 + dt * 0.05;
+    this.perfT = (this.perfT || 0) + dt;
+    if (this.perfT > 3 && !this.xr.session) {
+      this.perfT = 0;
+      const ds = this.dynScale || 1;
+      if (this.ft > 0.04 && ds > 0.6) { this.dynScale = ds - 0.15; this.resize(); }
+      else if (this.ft < 0.022 && ds < 1) { this.dynScale = Math.min(1, ds + 0.1); this.resize(); }
+    }
+  }
+
+  previewStep(dt) {
+    this.time += dt;
+    this.W.update(dt);
+    if (this.level.update) this.level.update(dt, this.time);
+    if (this.engine) MD.animateFlashers(this.engine, this.time);
+    if (this.flash) { const on = (this.time * 3) % 1 < 0.5; this.flash[0].intensity = on ? 40 : 4; this.flash[1].intensity = on ? 3 : 25; }
+    for (const n of this.W.npcs) MD.pose(n, n.poseName, this.time + n.group.position.x);
+    this.P.yaw = -0.45 + Math.sin(this.time * 0.08) * 0.25; this.P.pitch = 0.08;
+    this.applyPlayer();
+    this.fx.update(dt, this.camera, { lightScale: 1 });
+    this.updateRoomsVisual(dt);
+  }
+
+  step(dt) {
+    this.time += dt;
+    const P = this.P, I = this.input.frame(dt), inXR = !!this.xr.session;
+    let xr = null; if (inXR) xr = this.readXR(dt);
+    // edges
+    if (this.input.take('pause')) { this.ui.pause(); return; }
+    if (this.input.take('tool') || this.input.take('toolNext') || (xr && xr.tool)) this.cycleTool();
+    if (this.input.take('crouch') || (xr && xr.crouch)) { P.crouch = !P.crouch; }
+    if (this.input.take('pattern') || (xr && xr.pattern)) { P.pattern = P.pattern === 'straight' ? 'fog' : 'straight'; this.audio.click(); this.ui.tool(P.tool, P.pattern); }
+    if (this.input.take('mayday') || (xr && xr.mayday)) this.mayday();
+    this.input.take('radio'); this.input.take('confirm'); this.input.take('up'); this.input.take('down'); this.input.take('back');
+    const actPress = this.input.take('act') || (xr && xr.act);
+    const actHeld = I.act || (xr && xr.actHeld);
+    const spray = I.spray || (xr && xr.spray);
+
+    // look
+    if (!inXR) {
+      P.yaw -= I.lx; P.pitch = Math.max(-1.35, Math.min(1.3, P.pitch - I.ly));
+    } else if (xr.turn) P.yaw -= xr.turn;
+    if (inXR) this.rig.rotation.set(0, P.yaw, 0);
+
+    // move
+    const fwd = V(0, 0, 0); this.camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    const right = V(-fwd.z, 0, fwd.x);
+    const mx = inXR ? xr.mx : I.mx, my = inXR ? xr.my : I.my;
+    const dragging = this.V && this.V.dragging;
+    let speed = P.crouch ? 1.35 : (I.sprint ? 4.0 : 2.6);
+    if (dragging) speed = 1.15 / (this.V.weight || 1);
+    const mv = fwd.clone().multiplyScalar(my).addScaledVector(right, mx);
+    if (mv.lengthSq() > 1) mv.normalize();
+    const old = P.pos.clone();
+    P.pos.addScaledVector(mv, speed * dt);
+    this.W.collide(P.pos, 0.32);
+    // hose length limit
+    if (P.hose) {
+      const h = P.hose, last = h.points[h.points.length - 1];
+      const d = Math.hypot(P.pos.x - last.x, P.pos.z - last.z);
+      if (h.len + d > h.max) {
+        const k = Math.max(0, h.max - h.len) / d; P.pos.x = last.x + (P.pos.x - last.x) * k; P.pos.z = last.z + (P.pos.z - last.z) * k;
+        if (!this.hoseWarnT || this.time > this.hoseWarnT) { this.tip('Out of hose. The line won\'t reach any further.', 2); this.hoseWarnT = this.time + 4; }
+      } else if (d > 0.8) {
+        h.points.push(V(P.pos.x, 0.06, P.pos.z)); h.len += d; this.rebuildHose();
+      } else if (h.points.length > 2) {
+        // walking back along the line takes the slack back up
+        const prev = h.points[h.points.length - 2];
+        if (Math.hypot(P.pos.x - prev.x, P.pos.z - prev.z) < 0.5) { h.points.pop(); h.len = Math.max(0, h.len - Math.hypot(last.x - prev.x, last.z - prev.z)); this.rebuildHose(); }
+      }
+    }
+    if (P.hose && P.hose.tail) {
+      const last = P.hose.points[P.hose.points.length - 1], tail = P.hose.tail;
+      const hand = V(P.pos.x + fwd.x * 0.35 + right.x * 0.12, P.pos.y + P.eye - 0.55, P.pos.z + fwd.z * 0.35 + right.z * 0.12);
+      const d = hand.clone().sub(last); const len = d.length();
+      tail.position.copy(last); tail.scale.set(1, Math.max(0.01, len), 1);
+      tail.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+      tail.visible = P.tool === 'nozzle' && !this.xr.session;
+    }
+    const moved = old.distanceTo(P.pos);
+    const moving = moved > 0.002;
+    // eye height
+    const targetEye = P.crouch ? CROUCH : STAND;
+    P.eye += (targetEye - P.eye) * Math.min(1, dt * 8);
+    this.bobT = (this.bobT || 0) + (moving ? dt * speed * 3.2 : 0);
+    // dragging victim
+    if (dragging) {
+      const g = this.V.obj.group;
+      const back = P.pos.clone().addScaledVector(fwd, -0.15);
+      const desired = back.clone().addScaledVector(fwd, 0.9);
+      g.position.lerp(V(desired.x, 0, desired.z), Math.min(1, dt * 8));
+      g.rotation.y = Math.atan2(-fwd.x, -fwd.z) + Math.PI;
+      if (actPress && !this.currentAct) { this.drop(); }
+    }
+    this.applyPlayer();
+    if (inXR) { const head = V(); this.camera.getWorldPosition(head); P.eye = head.y - P.pos.y; P.crouch = P.eye < 1.2; }
+
+    // timers and zones
+    for (const t of this.timers) if (!t.done && this.time >= t.t) { t.done = true; t.fn(); }
+    this.timers = this.timers.filter(t => !t.done);
+    for (const z of this.W.zones) {
+      const inside = P.pos.x > z.x1 && P.pos.x < z.x2 && P.pos.z > z.z1 && P.pos.z < z.z2;
+      if (inside && !z.inside && z.on) z.on(); z.inside = inside;
+    }
+
+    // interactables
+    this.updateInteract(dt, actPress, actHeld, fwd);
+
+    // spray
+    this.spraying = false;
+    if (spray && P.tool === 'nozzle' && P.hose && !dragging) {
+      this.spraying = true;
+      const tip = V(), dir = V();
+      if (inXR) { this.vm.nozzle.localToWorld(tip.set(0, 0, -0.32)); this.vm.nozzle.getWorldDirection(dir).negate(); }
+      else { this.vm.nozzle.localToWorld(tip.set(0, 0, -0.32)); this.camera.getWorldDirection(dir); dir.y += 0.03; dir.normalize(); }
+      this.stream.emit(dt, tip, dir, P.pattern);
+      this.sprayKick = Math.min(1, (this.sprayKick || 0) + dt * 6);
+    } else this.sprayKick = Math.max(0, (this.sprayKick || 0) - dt * 6);
+    if (spray && P.tool === 'axe' && !this.vmAnim && !this.currentAct) this.swing();
+    this.updateWater(dt);
+
+    // world
+    this.W.update(dt);
+    if (this.level.update && !this.over) this.level.update(dt, this.time);
+    if (this.engine) MD.animateFlashers(this.engine, this.time);
+    if (this.flash) { const on = (this.time * 3) % 1 < 0.5; this.flash[0].intensity = on ? 40 : 4; this.flash[1].intensity = on ? 3 : 25; }
+    for (const n of this.W.npcs) if (n.poseName === 'stand' || n.poseName === 'arms_folded' || n.poseName === 'point') MD.pose(n, n.poseName, this.time + n.group.position.x);
+    this.fx.update(dt, this.camera, { lightScale: 1 });
+    this.updateRoomsVisual(dt);
+
+    // hazards, air, PASS
+    this.updateBody(dt, moving, I.sprint, dragging);
+    this.updateVM(dt, moving);
+    this.updateAudio(dt, moving);
+    this.ui.hud(this);
+    if (inXR) this.updateWrist();
+
+    // shake
+    if (this.shakeAmt > 0 && !inXR) {
+      this.camera.position.x += (Math.random() - 0.5) * this.shakeAmt * 0.06;
+      this.camera.position.y += (Math.random() - 0.5) * this.shakeAmt * 0.06;
+      this.shakeAmt = Math.max(0, this.shakeAmt - dt * 1.5);
+    }
+    this.sun.target.position.set(P.pos.x, 0, P.pos.z); this.sun.position.set(P.pos.x + (this.night ? -20 : 25), 40, P.pos.z + (this.night ? 15 : 18));
+  }
+
+  cycleTool() {
+    const P = this.P;
+    if (this.V && this.V.dragging) { this.tip('Hands full. Set the victim down first.', 2); return; }
+    if (!P.tools.length) return;
+    const i = P.tools.indexOf(P.tool);
+    this.setTool(P.tools[(i + 1) % P.tools.length]);
+    this.audio.click();
+  }
+
+  updateInteract(dt, press, held, fwd) {
+    const P = this.P;
+    const eye = V(P.pos.x, P.pos.y + P.eye, P.pos.z);
+    let best = null, bestScore = 1e9;
+    for (const a of this.W.interact) {
+      if (a.when && !a.when()) continue;
+      const pos = a.follow ? V(a.follow.position.x, 0.4, a.follow.position.z) : a.pos;
+      const dx = pos.x - P.pos.x, dz = pos.z - P.pos.z, d = Math.hypot(dx, dz);
+      if (d > a.r) continue;
+      const facing = d < 0.6 ? 1 : (dx * fwd.x + dz * fwd.z) / d;
+      if (facing < 0.2) continue;
+      const score = d - facing - (a.priority || 0) * 0.6;
+      if (score < bestScore) { bestScore = score; best = a; }
+    }
+    if (this.V && this.V.dragging) best = best && best.tool ? null : best;
+    this.currentAct = best;
+    if (!best) {
+      this.holdT = 0;
+      if (this.V && this.V.dragging) this.ui.prompt(`Set down ${this.V.name}`, 0, this.input.lastDevice);
+      else this.ui.prompt(null);
+      return;
+    }
+    const label = typeof best.label === 'function' ? best.label() : best.label;
+    const needTool = best.tool && P.tool !== best.tool && P.tools.includes(best.tool);
+    const hold = typeof best.hold === 'function' ? best.hold() : (best.hold || 0);
+    if (needTool) {
+      this.ui.prompt(`${label}: switch to the ${best.tool === 'axe' ? 'axe and halligan' : best.tool} first`, 0, this.input.lastDevice, 'tool');
+      if (press) this.cycleTool();
+      return;
+    }
+    if (hold > 0) {
+      if (held) { this.holdT = (this.holdT || 0) + dt; P.exert = 1.5; }
+      else this.holdT = Math.max(0, (this.holdT || 0) - dt * 2);
+      this.ui.prompt(label, Math.min(1, this.holdT / hold), this.input.lastDevice);
+      if (this.holdT >= hold) { this.holdT = 0; best.on(this); }
+    } else {
+      this.ui.prompt(label, 0, this.input.lastDevice);
+      if (press) best.on(this);
+    }
+  }
+
+  updateWater(dt) {
+    const W = this.W, fires = this.fx.fires;
+    this.fx.water.update(dt, (p) => {
+      if (p.pos.y < 0.03) {
+        for (const f of fires) if (!f.out && f.pos.y < 0.4 && Math.hypot(p.pos.x - f.pos.x, p.pos.z - f.pos.z) < f.radius + 0.2) this.fx.wet(f, p.power * 0.004);
+        if (Math.random() < 0.05) this.fx.steam.spawn({ pos: p.pos.clone(), vel: V((Math.random() - 0.5) * 2, 0.6, (Math.random() - 0.5) * 2), life: 0.35, size0: 0.1, size1: 0.45, alpha: 0.35, color: new THREE.Color('#dfe8ee') });
+        return false;
+      }
+      const c = W.inside(p.pos.x, p.pos.z, p.pos.y);
+      if (c) {
+        if (c.tag === 'door') { const d = W.doors.find(d => d.collider === c); if (d && d.hot && Math.random() < 0.08) { this.fx.spawnSteam(p.pos, 0.5); d.steamed = true; } }
+        return false;
+      }
+      if (p.pos.y > 2.65 && W.roomAt(p.pos.x, p.pos.z)) return false;
+      for (const f of fires) {
+        if (f.out || f.hidden) continue;
+        const dx = p.pos.x - f.pos.x, dz = p.pos.z - f.pos.z;
+        const reach = f.radius + (p.pattern === 'fog' ? 0.6 : 0.25);
+        if (dx * dx + dz * dz < reach * reach && p.pos.y > f.pos.y - 0.6 && p.pos.y < f.pos.y + f.height + (p.pattern === 'fog' ? 0.4 : 0)) {
+          this.fx.wet(f, p.power * 0.004 * (p.pattern === 'fog' ? 1.6 : 1));
+          return false;
+        }
+      }
+      const r = W.roomAt(p.pos.x, p.pos.z);
+      if (r && r.temp > 60) {
+        const layer = this.layerY(r);
+        if (p.pos.y > layer - 0.3) { r.temp -= p.pattern === 'fog' ? 0.32 : 0.05; if (p.pattern === 'fog' && Math.random() < 0.02) this.fx.spawnSteam(p.pos, 0.6); }
+      }
+    });
+  }
+
+  layerY(r) { return r.ceiling - Math.min(1, r.smoke) * (r.ceiling - 0.45); }
+
+  updateRoomsVisual(dt) {
+    const P = this.P;
+    const eyeY = P.pos.y + P.eye;
+    for (const r of this.W.rooms) {
+      if (!r.layerMesh) continue;
+      const vis = r.smoke > 0.05;
+      r.layerMesh.visible = vis;
+      if (!vis) continue;
+      r.layerMesh.position.y = this.layerY(r);
+      const u = r.layerMesh.material.uniforms;
+      u.time.value = this.time; u.density.value = Math.min(0.96, 0.35 + r.smoke * 0.7);
+      u.tint.value.set(r.training ? '#5e5b57' : '#1d1a17');
+      u.glow.value.setRGB(Math.min(0.6, Math.max(0, (r.temp - 250) / 600)), Math.min(0.2, Math.max(0, (r.temp - 250) / 1500)), 0);
+    }
+    // fog from where the eye is
+    const room = this.roomOf();
+    let target = this.baseFog.d, col = this.baseFog.color.clone();
+    if (room && room.smoke > 0.02) {
+      const layer = this.layerY(room);
+      const smokeCol = new THREE.Color(room.training ? '#4a4744' : '#120f0d');
+      if (eyeY > layer) { target = 0.28 + room.smoke * 0.75; col = smokeCol; }
+      else { const k = 1 - Math.min(1, (layer - eyeY) / 1.4); target = 0.035 + room.smoke * (0.06 + 0.3 * k); col = smokeCol.lerp(this.baseFog.color, 0.3); }
+      const heatGlow = Math.max(0, Math.min(1, (room.temp - 200) / 500));
+      col.lerp(new THREE.Color('#5a2208'), heatGlow * 0.6);
+    }
+    this.fog.density += (target - this.fog.density) * Math.min(1, dt * 3);
+    this.fog.color.lerp(col, Math.min(1, dt * 3));
+    this.sky.visible = !(room && room.smoke > 0.3);
+  }
+
+  updateBody(dt, moving, sprint, dragging) {
+    const P = this.P;
+    // exertion
+    let ex = moving ? (sprint ? 1.6 : 0.8) : 0.2;
+    if (dragging) ex = 1.8;
+    if (this.spraying) ex += 0.4;
+    if (P.exert) { ex = Math.max(ex, P.exert); P.exert = 0; }
+    P.exertion = (P.exertion || 0) + (ex - (P.exertion || 0)) * Math.min(1, dt * 1.5);
+    if (P.onAir) {
+      P.air -= (5.5 + P.exertion * 6.5) * dt;
+      if (P.air < 1500 && !P.lowAir) { P.lowAir = true; this.radio('You', 'Low air alarm. I need to start heading out.'); }
+      if (P.air <= 0) { P.air = 0; this.hurt(14 * dt, 'You ran out of air'); }
+    }
+    // heat
+    const room = this.roomOf();
+    const eyeY = P.pos.y + P.eye;
+    let headT = this.night ? 10 : 22;
+    if (room) { const layer = this.layerY(room); headT = eyeY > layer ? room.temp : 22 + (room.temp - 22) * (0.35 + 0.25 * Math.max(0, 1 - (layer - eyeY) / 1.2)); }
+    for (const f of this.fx.fires) {
+      if (f.out || f.hidden || f.intensity < 0.05) continue;
+      const d = Math.hypot(P.pos.x - f.pos.x, P.pos.z - f.pos.z) - f.radius;
+      const rad = f.intensity * (f.heat ? 700 : 420) / Math.max(0.35, (d + 0.6) * (d + 0.6));
+      headT += rad * (P.crouch ? 0.7 : 1);
+      if (d < 0.25 && eyeY - 1 < f.pos.y + f.height) this.hurt(22 * f.intensity * dt, 'Burned');
+    }
+    P.headT = (P.headT || 22) + (headT - (P.headT || 22)) * Math.min(1, dt * 2);
+    const limit = 260;
+    if (P.headT > limit) { this.hurt((P.headT - limit) / 32 * dt, 'Heat exposure'); P.hot = true; }
+    else P.hot = false;
+    if (P.hurtT > 0) P.hurtT -= dt;
+    else if (P.health < 100 && !P.hot) P.health = Math.min(100, P.health + dt * 1.5);
+    // PASS device
+    if (P.onAir) {
+      P.stillT = moving || this.spraying ? 0 : P.stillT + dt;
+      const lvl = P.stillT > 24 ? 2 : P.stillT > 16 ? 1 : 0;
+      this.passT = (this.passT || 0) - dt;
+      if (lvl && this.passT <= 0) { this.audio.pass(lvl); this.passT = lvl === 2 ? 0.7 : 1.2; }
+      P.passLevel = lvl;
+    }
+    if (P.lowAir) { this.lowAirT = (this.lowAirT || 0) - dt; if (this.lowAirT <= 0) { this.audio.lowAir(); this.lowAirT = 2.2; } }
+  }
+
+  mayday() {
+    if (this.over) return;
+    this.S.mayday = true;
+    this.radio('You', `Mayday, mayday, mayday. Engine 3 probie, ${this.roomOf() ? this.roomOf().name || 'inside' : 'outside'}, ${Math.round(this.P.air)} psi.`);
+    this.after(2, () => this.radio('Hale', 'Copy your mayday. Stay calm, slow your breathing. Follow your hose line out: the arrows show the way. RIT is coming.'));
+    const P = this.P;
+    const path = P.hose ? [...P.hose.points].reverse() : [P.pos.clone(), this.spawnPos.clone()];
+    if (this.arrows) this.W.root.remove(this.arrows);
+    const g = new THREE.Group(); const am = new THREE.MeshBasicMaterial({ color: '#7dff6a', transparent: true, opacity: 0.85, depthTest: false });
+    const shape = new THREE.Shape(); shape.moveTo(0, 0.18); shape.lineTo(0.14, -0.05); shape.lineTo(0.05, -0.05); shape.lineTo(0.05, -0.18); shape.lineTo(-0.05, -0.18); shape.lineTo(-0.05, -0.05); shape.lineTo(-0.14, -0.05);
+    const geo = new THREE.ShapeGeometry(shape);
+    for (let i = 0; i < path.length - 1; i += 2) {
+      const a = path[i], b = path[Math.min(path.length - 1, i + 2)];
+      const m = new THREE.Mesh(geo, am); m.position.set(a.x, 0.12, a.z); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(-(b.x - a.x), -(b.z - a.z)) + Math.PI; m.renderOrder = 20; g.add(m);
+    }
+    this.arrows = g; this.W.root.add(g);
+    this.P.air = Math.max(this.P.air, 900); // the crew brings a bottle
+  }
+
+  updateVM(dt, moving) {
+    const vm = this.vm, b = vm.base; if (!b || this.xr.session) return;
+    const bob = Math.sin(this.bobT || 0), bob2 = Math.cos((this.bobT || 0) * 0.5);
+    const k = moving ? 1 : 0.2;
+    const off = V(bob2 * 0.012 * k, Math.abs(bob) * 0.012 * k, 0);
+    const kick = (this.sprayKick || 0) * 0.02 * (this.P.pattern === 'straight' ? 1 : 0.6);
+    vm.nozzle.position.copy(b.n).add(off).add(V((Math.random() - 0.5) * kick * 0.3, (Math.random() - 0.5) * kick * 0.3, kick));
+    vm.right.position.copy(b.r).add(off); vm.left.position.copy(b.l).add(off);
+    if (vm.nozzle.userData.bale) vm.nozzle.userData.bale.rotation.x = this.spraying ? -1.2 : 0;
+    vm.axe.position.copy(b.a).add(off); vm.axe.rotation.copy(b.ar); vm.halligan.position.copy(b.h).add(off);
+    if (this.vmAnim) {
+      const a = this.vmAnim; a.t += dt;
+      if (a.kind === 'swing') {
+        const t = a.t / 0.5, s = t < 0.45 ? -Math.sin(t / 0.45 * Math.PI / 2) * 1.2 : -1.2 + Math.sin((t - 0.45) / 0.55 * Math.PI / 2) * 2.0;
+        vm.axe.rotation.x = b.ar.x + s; vm.axe.position.z = b.a.z + (t < 0.45 ? 0.06 : -0.1 * Math.sin((t - 0.45) * 5));
+        vm.right.position.y = b.r.y - s * 0.05;
+        if (t >= 1) this.vmAnim = null;
+      } else if (a.kind === 'set') {
+        vm.halligan.position.z = b.h.z - Math.sin(Math.min(1, a.t / 0.4) * Math.PI) * 0.15;
+        if (a.t > 0.4) this.vmAnim = null;
+      }
+    }
+  }
+
+  updateAudio(dt, moving) {
+    if (!this.audio.ready) return;
+    const P = this.P;
+    let fireLoud = 0; const cam = V(); this.camera.getWorldPosition(cam);
+    for (const f of this.fx.fires) if (!f.out) fireLoud += f.intensity * f.radius / Math.max(1, f.pos.distanceTo(cam) * 0.5);
+    this.audio.setLoop('fire', Math.min(0.9, fireLoud * 0.5), 500 + Math.min(1, fireLoud) * 900);
+    this.audio.setLoop('spray', this.spraying ? (P.pattern === 'fog' ? 0.35 : 0.25) : 0, P.pattern === 'fog' ? 3200 : 1900);
+    if (P.masked && P.onAir) {
+      P.breathT -= dt;
+      if (P.breathT <= 0) { this.audio.breath(Math.min(1, P.exertion / 1.6)); P.breathT = 3.2 - Math.min(1.6, P.exertion) * 0.9; }
+    }
+  }
+
+  readXR(dt) {
+    const out = { mx: 0, my: 0, turn: 0 };
+    const s = this.xr.session; if (!s) return out;
+    const prev = this.xr.prev || {}; const now = {};
+    for (const src of s.inputSources) {
+      const gp = src.gamepad; if (!gp) continue;
+      const h = src.handedness;
+      const ax = gp.axes.length >= 4 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0], gp.axes[1]];
+      const pr = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+      if (h === 'left') {
+        out.mx = Math.abs(ax[0]) > 0.15 ? ax[0] : 0; out.my = Math.abs(ax[1]) > 0.15 ? -ax[1] : 0;
+        now.lx = pr(4); now.ly = pr(5); now.lt = pr(0);
+        if (now.lx && !prev.lx) out.mayday = true;
+        if (now.ly && !prev.ly) this.ui.pause();
+        if (now.lt && !prev.lt) out.pattern = true;
+      } else {
+        out.spray = pr(0); out.actHeld = pr(1);
+        now.rsq = pr(1); now.ra = pr(4); now.rb = pr(5);
+        if (now.rsq && !prev.rsq) out.act = true;
+        if (now.ra && !prev.ra) out.tool = true;
+        if (now.rb && !prev.rb) out.pattern = true;
+        this.xr.snapT -= dt;
+        if (Math.abs(ax[0]) > 0.7 && this.xr.snapT <= 0) { out.turn = Math.sign(ax[0]) * Math.PI / 6; this.xr.snapT = 0.3; }
+        if (Math.abs(ax[0]) < 0.3) this.xr.snapT = 0;
+      }
+    }
+    this.xr.prev = now;
+    return out;
+  }
+  updateWrist() {
+    this.wristT = (this.wristT || 0) + 1;
+    if (this.wristT % 10 || !this.wrist) return;
+    const c = this.wristCanvas.getContext('2d'), P = this.P;
+    c.fillStyle = 'rgba(10,12,14,0.85)'; c.fillRect(0, 0, 512, 256);
+    c.fillStyle = P.air < 1500 ? '#ff4a3a' : '#7dff6a'; c.font = 'bold 64px Arial'; c.fillText(`${Math.round(P.air)} psi`, 20, 80);
+    c.fillStyle = P.hot ? '#ffb040' : '#e8e8e8'; c.font = 'bold 44px Arial'; c.fillText(`${Math.round(P.headT * 9 / 5 + 32)}°F  HP ${Math.round(P.health)}`, 20, 150);
+    c.fillStyle = '#ccc'; c.font = '32px Arial'; const o = this.objectives.find(x => !x.done && !x.optional); c.fillText(o ? o.text.slice(0, 30) : 'All done', 20, 220);
+    this.wristTex.needsUpdate = true;
+  }
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Into the Smoke</title>
+<meta name="claude:search" content="Into the Smoke is a realistic first-person firefighting game in 3D. Players go through fire academy drills, then answer calls: a car fire and a house fire with a trapped child, using the hose, axe and halligan while watching air supply, heat, backdraft and flashover signs. It plays on phones, with a controller, on keyboard and in VR. A firefighter simulator.">
+<meta name="description" content="A realistic firefighting game: fire academy, first calls, rescues. Phone, controller, keyboard and VR.">
+<meta name="theme-color" content="#120d0b">
+<meta property="og:title" content="Into the Smoke">
+<meta property="og:description" content="Realistic firefighting: academy, first calls, rescues.">
+<meta property="og:image" content="icons/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Into the Smoke">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="loading" class="screen show">
+  <img src="icons/logo.jpg" alt="Into the Smoke" class="bigLogo">
+  <div class="loadBar"><i id="loadFill"></i></div>
+  <p id="loadText">Loading the firehouse…</p>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="maskFrame"></div>
+  <div id="heatVig"></div>
+  <div id="hurtVig"></div>
+  <div id="cross"></div>
+  <div id="objBox"><div id="levelName"></div><ul id="objList"></ul></div>
+  <div id="gauges">
+    <div class="g air"><span class="lbl">AIR</span><div class="bar"><i id="airBar"></i></div><b id="airVal">4500</b><span class="u">psi</span></div>
+    <div class="leds"><i></i><i></i><i></i><i></i></div>
+    <div class="g heat"><span class="lbl">HEAT</span><b id="heatVal">72°F</b></div>
+    <div class="g hp"><span class="lbl">BODY</span><div class="bar"><i id="hpBar"></i></div></div>
+    <div class="g time"><span class="lbl">TIME</span><b id="timeVal">0:00</b></div>
+    <div id="passDot">PASS</div>
+  </div>
+  <div id="toolBox"><b id="toolName">Hands</b><span id="patName"></span></div>
+  <div id="radio" class="hidden"><b id="radioWho"></b><span id="radioText"></span></div>
+  <div id="tip" class="hidden"></div>
+  <div id="gearSteps"></div>
+  <div id="prompt" class="hidden"><span id="promptKey">E</span><span id="promptText"></span><div id="holdBar"><i id="holdFill"></i></div></div>
+  <button id="pauseBtn" aria-label="Pause">II</button>
+</div>
+
+<!-- touch controls -->
+<div id="touchLayer" class="hidden">
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div id="tbtns">
+    <button data-btn="spray" class="tb big">SPRAY</button>
+    <button data-btn="act" class="tb">ACT</button>
+    <button data-btn="tool" class="tb">TOOL</button>
+    <button data-btn="crouch" class="tb">LOW</button>
+    <button data-btn="pattern" class="tb">FOG</button>
+    <button data-btn="sprint" class="tb sm">RUN</button>
+  </div>
+  <button data-btn="mayday" class="tb mayday">MAYDAY</button>
+</div>
+
+<!-- menus -->
+<div id="menu" class="screen">
+  <div class="menuWrap">
+    <img src="icons/logo.jpg" alt="Into the Smoke" class="logo">
+    <div class="menuCol">
+      <p class="lead">From the fire academy to your first working fire. Gear up, stretch a line, force the door, find the victim, and get everyone home.</p>
+      <button class="mbtn primary" id="btnPlay">Start career</button>
+      <button class="mbtn" id="btnMissions">Missions</button>
+      <button class="mbtn" id="btnHow">How to play</button>
+      <button class="mbtn" id="btnSettings">Settings</button>
+      <button class="mbtn" id="btnVR" hidden>Play in VR</button>
+      <div id="acctSlot"></div>
+      <p class="small" id="saveNote">Progress saves on this device.</p>
+    </div>
+  </div>
+</div>
+
+<div id="missions" class="screen">
+  <div class="panel wide">
+    <h2>Missions</h2>
+    <div id="missionList"></div>
+    <button class="mbtn" data-back>Back</button>
+  </div>
+</div>
+
+<div id="brief" class="screen">
+  <div class="panel">
+    <p class="chap" id="briefChap"></p>
+    <h2 id="briefName"></h2>
+    <p class="sub" id="briefSub"></p>
+    <ul id="briefList"></ul>
+    <div class="controlsHint" id="briefControls"></div>
+    <div class="row">
+      <button class="mbtn primary" id="btnGo">Start</button>
+      <button class="mbtn" data-back>Back</button>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="screen">
+  <div class="panel">
+    <h2>Paused</h2>
+    <button class="mbtn primary" id="btnResume">Resume</button>
+    <button class="mbtn" id="btnRestart">Restart mission</button>
+    <button class="mbtn" id="btnPauseSettings">Settings</button>
+    <button class="mbtn" id="btnQuit">Quit to menu</button>
+  </div>
+</div>
+
+<div id="debrief" class="screen">
+  <div class="panel">
+    <p class="chap" id="dbChap"></p>
+    <h2 id="dbTitle"></h2>
+    <div id="dbStars"></div>
+    <div id="dbStats"></div>
+    <ul id="dbNotes"></ul>
+    <div class="row">
+      <button class="mbtn primary" id="btnNext">Next mission</button>
+      <button class="mbtn" id="btnRetry">Try again</button>
+      <button class="mbtn" id="btnMenu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="settings" class="screen">
+  <div class="panel">
+    <h2>Settings</h2>
+    <label class="set">Look speed <input type="range" id="setSens" min="0.3" max="2.5" step="0.1"></label>
+    <label class="set">Volume <input type="range" id="setVol" min="0" max="1" step="0.05"></label>
+    <label class="set chk"><input type="checkbox" id="setInvert"> Invert look up and down</label>
+    <label class="set">Graphics
+      <select id="setQuality"><option value="0.75">Fast</option><option value="1">Balanced</option><option value="1.5">Sharp</option></select>
+    </label>
+    <label class="set">Touch buttons
+      <select id="setTouch"><option value="auto">Automatic</option><option value="on">Always on</option><option value="off">Off</option></select>
+    </label>
+    <button class="mbtn primary" data-back>Done</button>
+  </div>
+</div>
+
+<div id="how" class="screen">
+  <div class="panel wide">
+    <h2>How to play</h2>
+    <div class="howGrid">
+      <div><h3>Phone</h3><p>Left thumb: move. Right thumb: look. SPRAY flows water, ACT uses what's in front of you, TOOL swaps nozzle and axe, LOW crouches, FOG switches the nozzle pattern. Turn the phone sideways for the widest view; upright works too.</p></div>
+      <div><h3>Controller</h3><p>Left stick move, right stick look. RT spray, A act, X tool, B crouch, Y fog or straight, LB run, View button mayday, Menu pause.</p></div>
+      <div><h3>Keyboard</h3><p>WASD move, mouse look (click the game to lock the mouse; if it can't lock, drag to look). Click or Space to spray, E act, Q tool, C crouch, F nozzle pattern, Shift run, M mayday, Esc pause.</p></div>
+      <div><h3>VR (Quest)</h3><p>Left stick move, right stick turns. Right trigger spray, right grip act, A tool, B nozzle pattern, X mayday, Y menu. Crouch for real to get under the smoke.</p></div>
+    </div>
+    <h3>Staying alive</h3>
+    <ul class="rules">
+      <li><b>Stay low.</b> Heat and smoke gather at the ceiling. Crouching keeps you cooler and lets you see.</li>
+      <li><b>Watch your air.</b> At 1,500 psi the low air alarm rings. That's your signal to get out. MAYDAY calls for help and shows your way out along the hose.</li>
+      <li><b>Feel doors first.</b> A hot door with smoke puffing at the gap, plus dark stained windows, means a backdraft. Vent that room from outside before you open it.</li>
+      <li><b>Flashover.</b> Fire rolling across the ceiling means the whole room is about to ignite. Cool the ceiling with short bursts of fog, or get out.</li>
+      <li><b>Approach cars from the side.</b> Bumpers and struts can blow out from the heat.</li>
+    </ul>
+    <button class="mbtn" data-back>Back</button>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

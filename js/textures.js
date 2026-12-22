@@ -1,0 +1,365 @@
+// Procedural textures drawn on canvases, so the game ships with no image files.
+import * as THREE from 'three';
+
+const cache = new Map();
+
+function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+
+// Small seeded random so textures look the same every load.
+export function rng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; };
+}
+
+function noiseFill(ctx, w, h, r, base, spread, alpha = 1, size = 2) {
+  for (let i = 0; i < (w * h) / (size * size * 3); i++) {
+    const v = base + (r() - 0.5) * spread;
+    ctx.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},${alpha})`;
+    ctx.fillRect(r() * w, r() * h, size, size);
+  }
+}
+
+function toTex(c, repeat = [1, 1], color = true) {
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat[0], repeat[1]);
+  t.anisotropy = 4;
+  if (color) t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
+// Turn a grey height canvas into a normal map canvas.
+function heightToNormal(src, strength = 2) {
+  const w = src.width, h = src.height;
+  const sctx = src.getContext('2d');
+  const out = canvas(w, h);
+  const octx = out.getContext('2d');
+  let data;
+  try { data = sctx.getImageData(0, 0, w, h).data; } catch (e) { return out; }
+  if (!data || !data.length) return out;
+  const img = octx.createImageData(w, h);
+  const H = (x, y) => data[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (H(x + 1, y) - H(x - 1, y)) * strength;
+    const dy = (H(x, y + 1) - H(x, y - 1)) * strength;
+    const l = Math.hypot(dx, dy, 1);
+    const i = (y * w + x) * 4;
+    img.data[i] = ((-dx / l) * 0.5 + 0.5) * 255;
+    img.data[i + 1] = ((dy / l) * 0.5 + 0.5) * 255;
+    img.data[i + 2] = (1 / l) * 255;
+    img.data[i + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  return out;
+}
+
+function make(key, fn) {
+  if (!cache.has(key)) cache.set(key, fn());
+  return cache.get(key);
+}
+
+// Returns {map, normalMap, roughness} ready for MeshStandardMaterial.
+export function brick(color = [150, 70, 52]) {
+  return make('brick' + color, () => {
+    const w = 512, h = 512, r = rng(11);
+    const c = canvas(w, h), x = c.getContext('2d');
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    x.fillStyle = '#8d8a82'; x.fillRect(0, 0, w, h);
+    hx.fillStyle = '#202020'; hx.fillRect(0, 0, w, h);
+    const bh = 32, bw = 96, m = 5;
+    for (let row = 0; row < h / bh; row++) {
+      const off = row % 2 ? bw / 2 : 0;
+      for (let col = -1; col < w / bw + 1; col++) {
+        const v = (r() - 0.5) * 40;
+        x.fillStyle = `rgb(${color[0] + v | 0},${color[1] + v * 0.6 | 0},${color[2] + v * 0.5 | 0})`;
+        const bx = col * bw + off + m / 2, by = row * bh + m / 2;
+        x.beginPath(); x.roundRect(bx, by, bw - m, bh - m, 3); x.fill();
+        hx.fillStyle = `rgb(${200 + r() * 40 | 0},0,0)`;
+        hx.beginPath(); hx.roundRect(bx, by, bw - m, bh - m, 4); hx.fill();
+      }
+    }
+    noiseFill(x, w, h, r, 120, 90, 0.25, 2);
+    noiseFill(hx, w, h, r, 180, 60, 0.3, 3);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 3), [1, 1], false) };
+  });
+}
+
+export function siding(color = '#c9d2cf') {
+  return make('siding' + color, () => {
+    const w = 256, h = 256, r = rng(7);
+    const c = canvas(w, h), x = c.getContext('2d');
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    const n = 8, bh = h / n;
+    for (let i = 0; i < n; i++) {
+      const g = x.createLinearGradient(0, i * bh, 0, (i + 1) * bh);
+      g.addColorStop(0, color); g.addColorStop(0.85, color); g.addColorStop(1, '#5a605e');
+      x.fillStyle = g; x.fillRect(0, i * bh, w, bh);
+      const hg = hx.createLinearGradient(0, i * bh, 0, (i + 1) * bh);
+      hg.addColorStop(0, '#303030'); hg.addColorStop(0.9, '#d0d0d0'); hg.addColorStop(1, '#101010');
+      hx.fillStyle = hg; hx.fillRect(0, i * bh, w, bh);
+    }
+    noiseFill(x, w, h, r, 150, 60, 0.08, 1);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 4), [1, 1], false) };
+  });
+}
+
+export function drywall(color = '#d8d2c6') {
+  return make('dry' + color, () => {
+    const w = 256, h = 256, r = rng(3);
+    const c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = color; x.fillRect(0, 0, w, h);
+    noiseFill(x, w, h, r, 128, 50, 0.06, 2);
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    hx.fillStyle = '#808080'; hx.fillRect(0, 0, w, h);
+    noiseFill(hx, w, h, r, 128, 120, 0.5, 2);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 0.8), [1, 1], false) };
+  });
+}
+
+export function woodFloor() {
+  return make('wood', () => {
+    const w = 512, h = 512, r = rng(19);
+    const c = canvas(w, h), x = c.getContext('2d');
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    const pw = 64;
+    for (let i = 0; i < w / pw; i++) {
+      let y = -r() * 300;
+      while (y < h) {
+        const len = 180 + r() * 220, v = (r() - 0.5) * 50;
+        x.fillStyle = `rgb(${132 + v | 0},${88 + v * 0.7 | 0},${54 + v * 0.5 | 0})`;
+        x.fillRect(i * pw, y, pw, len);
+        for (let k = 0; k < 14; k++) {
+          x.strokeStyle = `rgba(60,35,20,${0.08 + r() * 0.12})`;
+          x.lineWidth = 1 + r() * 2;
+          x.beginPath();
+          const sx = i * pw + r() * pw;
+          x.moveTo(sx, y); x.bezierCurveTo(sx + (r() - 0.5) * 20, y + len / 3, sx + (r() - 0.5) * 20, y + len * 0.66, sx + (r() - 0.5) * 10, y + len);
+          x.stroke();
+        }
+        x.fillStyle = 'rgba(30,18,10,0.7)'; x.fillRect(i * pw, y, pw, 2);
+        hx.fillStyle = '#c0c0c0'; hx.fillRect(i * pw + 1, y + 1, pw - 2, len - 2);
+        y += len;
+      }
+      x.fillStyle = 'rgba(30,18,10,0.6)'; x.fillRect(i * pw, 0, 2, h);
+    }
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 2), [1, 1], false) };
+  });
+}
+
+export function carpet(color = [120, 110, 98]) {
+  return make('carpet' + color, () => {
+    const w = 256, h = 256, r = rng(23);
+    const c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = `rgb(${color})`; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) {
+      const v = (r() - 0.5) * 50;
+      x.fillStyle = `rgba(${color[0] + v | 0},${color[1] + v | 0},${color[2] + v | 0},0.6)`;
+      x.fillRect(r() * w, r() * h, 1.5, 1.5);
+    }
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    hx.fillStyle = '#808080'; hx.fillRect(0, 0, w, h);
+    noiseFill(hx, w, h, r, 128, 200, 0.7, 1);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1.5), [1, 1], false) };
+  });
+}
+
+export function concrete(tone = 150, seed = 5) {
+  return make('conc' + tone + seed, () => {
+    const w = 512, h = 512, r = rng(seed);
+    const c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = `rgb(${tone},${tone - 2},${tone - 6})`; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) {
+      const g = x.createRadialGradient(r() * w, r() * h, 0, r() * w, r() * h, 40 + r() * 120);
+      const v = (r() - 0.5) * 40 + tone;
+      g.addColorStop(0, `rgba(${v | 0},${v | 0},${v - 4 | 0},0.25)`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+    }
+    noiseFill(x, w, h, r, tone, 70, 0.25, 2);
+    // expansion joints
+    x.strokeStyle = 'rgba(40,40,40,0.5)'; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.stroke();
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    hx.fillStyle = '#808080'; hx.fillRect(0, 0, w, h);
+    noiseFill(hx, w, h, r, 128, 150, 0.6, 2);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1.2), [1, 1], false) };
+  });
+}
+
+export function asphalt() {
+  return make('asph', () => {
+    const w = 512, h = 512, r = rng(31);
+    const c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = '#2b2b2d'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26000; i++) {
+      const v = 30 + r() * 60;
+      x.fillStyle = `rgba(${v | 0},${v | 0},${v + 2 | 0},0.7)`;
+      x.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2);
+    }
+    for (let i = 0; i < 8; i++) {
+      x.strokeStyle = 'rgba(15,15,15,0.6)'; x.lineWidth = 1 + r() * 2; x.beginPath();
+      let px = r() * w, py = r() * h; x.moveTo(px, py);
+      for (let k = 0; k < 8; k++) { px += (r() - 0.5) * 60; py += (r() - 0.5) * 60; x.lineTo(px, py); }
+      x.stroke();
+    }
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    hx.fillStyle = '#808080'; hx.fillRect(0, 0, w, h);
+    noiseFill(hx, w, h, r, 128, 255, 0.8, 2);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 2.5), [1, 1], false) };
+  });
+}
+
+export function grass() {
+  return make('grass', () => {
+    const w = 256, h = 256, r = rng(41);
+    const c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = '#3d5229'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) {
+      x.strokeStyle = `rgba(${50 + r() * 60 | 0},${80 + r() * 70 | 0},${30 + r() * 30 | 0},0.7)`;
+      const px = r() * w, py = r() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - 0.5) * 3, py - 3 - r() * 5); x.stroke();
+    }
+    return { map: toTex(c) };
+  });
+}
+
+export function roofShingles() {
+  return make('roof', () => {
+    const w = 256, h = 256, r = rng(51);
+    const c = canvas(w, h), x = c.getContext('2d');
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    const rh = 24, sw = 40;
+    for (let row = 0; row < h / rh; row++) {
+      for (let col = -1; col < w / sw + 1; col++) {
+        const v = 50 + r() * 30;
+        x.fillStyle = `rgb(${v | 0},${v - 4 | 0},${v - 6 | 0})`;
+        const bx = col * sw + (row % 2) * sw / 2;
+        x.fillRect(bx, row * rh, sw - 2, rh);
+        const g = hx.createLinearGradient(0, row * rh, 0, row * rh + rh);
+        g.addColorStop(0, '#404040'); g.addColorStop(1, '#e0e0e0');
+        hx.fillStyle = g; hx.fillRect(bx, row * rh, sw - 2, rh);
+      }
+    }
+    noiseFill(x, w, h, r, 70, 50, 0.4, 1);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 3), [1, 1], false) };
+  });
+}
+
+// Turnout gear fabric (tan Nomex weave).
+export function fabric(color = [176, 150, 96], seed = 61) {
+  return make('fab' + color + seed, () => {
+    const w = 128, h = 128, r = rng(seed);
+    const c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = `rgb(${color})`; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i += 2) {
+      x.fillStyle = `rgba(0,0,0,${0.04 + r() * 0.04})`; x.fillRect(i, 0, 1, h);
+      x.fillStyle = `rgba(255,255,255,${0.03 + r() * 0.03})`; x.fillRect(0, i, w, 1);
+    }
+    noiseFill(x, w, h, r, 128, 80, 0.08, 2);
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    for (let i = 0; i < w; i += 2) { hx.fillStyle = i % 4 ? '#a0a0a0' : '#606060'; hx.fillRect(i, 0, 2, h); }
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1), [1, 1], false) };
+  });
+}
+
+// Soft round puff used for smoke and steam sprites.
+export function puff() {
+  return make('puff', () => {
+    const s = 128, r = rng(71);
+    const c = canvas(s, s), x = c.getContext('2d');
+    for (let i = 0; i < 26; i++) {
+      const px = s / 2 + (r() - 0.5) * s * 0.4, py = s / 2 + (r() - 0.5) * s * 0.4, rad = s * (0.15 + r() * 0.25);
+      const g = x.createRadialGradient(px, py, 0, px, py, rad);
+      g.addColorStop(0, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.fillRect(0, 0, s, s);
+    }
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+  });
+}
+
+// Generic soft glow for lights and lenses.
+export function glow() {
+  return make('glow', () => {
+    const s = 64, c = canvas(s, s), x = c.getContext('2d');
+    const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, s, s);
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
+
+// Tire tread.
+export function tread() {
+  return make('tread', () => {
+    const w = 64, h = 256, c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = '#1b1b1b'; x.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) {
+      x.fillStyle = '#0a0a0a';
+      x.beginPath(); x.moveTo(0, y); x.lineTo(w / 2, y + 8); x.lineTo(w, y); x.lineTo(w, y + 4); x.lineTo(w / 2, y + 12); x.lineTo(0, y + 4); x.fill();
+    }
+    return { map: toTex(c) };
+  });
+}
+
+// Painted text/labels on canvas (signs, pump panel, house numbers).
+export function label(lines, opts = {}) {
+  const w = opts.w || 512, h = opts.h || 128;
+  const c = canvas(w, h), x = c.getContext('2d');
+  x.fillStyle = opts.bg || '#1b2a3a'; x.fillRect(0, 0, w, h);
+  if (opts.border) { x.strokeStyle = opts.border; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); }
+  x.fillStyle = opts.fg || '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const lh = h / (lines.length + 0.4);
+  lines.forEach((l, i) => {
+    x.font = `${opts.weight || 700} ${Math.round(lh * 0.62)}px ${opts.font || 'Arial, sans-serif'}`;
+    x.fillText(l, w / 2, lh * (i + 0.7));
+  });
+  return toTex(c);
+}
+
+// Pump panel: gauges, valves and labels.
+export function pumpPanel() {
+  return make('pump', () => {
+    const w = 512, h = 256, c = canvas(w, h), x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#b8bcc2'); g.addColorStop(0.5, '#e8eaee'); g.addColorStop(1, '#a7abb2');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 400; i++) { x.fillStyle = 'rgba(255,255,255,0.12)'; x.fillRect(0, i * 0.64, w, 0.3); }
+    const gauge = (cx, cy, rr, txt) => {
+      x.fillStyle = '#222'; x.beginPath(); x.arc(cx, cy, rr + 4, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#f4f1e8'; x.beginPath(); x.arc(cx, cy, rr, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = '#222'; x.lineWidth = 2;
+      for (let k = 0; k <= 10; k++) {
+        const a = Math.PI * 0.75 + k * Math.PI * 0.15;
+        x.beginPath(); x.moveTo(cx + Math.cos(a) * rr * 0.8, cy + Math.sin(a) * rr * 0.8); x.lineTo(cx + Math.cos(a) * rr * 0.95, cy + Math.sin(a) * rr * 0.95); x.stroke();
+      }
+      x.strokeStyle = '#c0141c'; x.lineWidth = 3; const a = Math.PI * 1.4;
+      x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * rr * 0.75, cy + Math.sin(a) * rr * 0.75); x.stroke();
+      x.fillStyle = '#222'; x.font = 'bold 12px Arial'; x.textAlign = 'center'; x.fillText(txt, cx, cy + rr * 0.55);
+    };
+    gauge(80, 80, 50, 'INTAKE'); gauge(210, 80, 50, 'DISCHARGE'); gauge(340, 70, 34, 'LINE 1'); gauge(430, 70, 34, 'LINE 2');
+    const valve = (cx, cy, col, txt) => {
+      x.fillStyle = col; x.beginPath(); x.roundRect(cx - 26, cy - 14, 52, 28, 8); x.fill();
+      x.fillStyle = '#111'; x.font = 'bold 13px Arial'; x.textAlign = 'center'; x.fillText(txt, cx, cy + 34);
+    };
+    valve(80, 190, '#e3c21b', 'TANK'); valve(180, 190, '#c0141c', 'XL 1'); valve(280, 190, '#1b55c0', 'XL 2'); valve(380, 190, '#1b9a3a', 'DRAIN'); valve(460, 190, '#ddd', 'PRIME');
+    return toTex(c, [1, 1]);
+  });
+}
+
+// Burned/charred surface overlay used where fire has been.
+export function char() {
+  return make('char', () => {
+    const s = 256, r = rng(81), c = canvas(s, s), x = c.getContext('2d');
+    for (let i = 0; i < 40; i++) {
+      const px = r() * s, py = r() * s, rad = 20 + r() * 80;
+      const g = x.createRadialGradient(px, py, 0, px, py, rad);
+      g.addColorStop(0, 'rgba(10,8,6,0.8)'); g.addColorStop(1, 'rgba(10,8,6,0)');
+      x.fillStyle = g; x.fillRect(0, 0, s, s);
+    }
+    return toTex(c);
+  });
+}

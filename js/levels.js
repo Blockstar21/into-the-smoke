@@ -1,0 +1,650 @@
+// The five missions of the first build: three academy drills and two calls.
+import * as THREE from 'three';
+import * as MD from './models.js';
+import * as TX from './textures.js';
+import { SURF } from './world.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// ------------------------------------------------------------ shared builders
+function roofGable(G, x1, x2, z1, z2, wallH, rise, overhang = 0.5) {
+  const W = G.W;
+  const zc = (z1 + z2) / 2, half = (z2 - z1) / 2 + overhang;
+  const slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
+  const roofM = SURF.roof();
+  roofM.map = roofM.map.clone(); roofM.map.repeat.set((x2 - x1 + 2 * overhang) / 2, slope / 2); roofM.map.needsUpdate = true;
+  for (const s of [-1, 1]) {
+    const slab = MD.rbox(x2 - x1 + 2 * overhang, 0.14, slope, 0.04, roofM);
+    slab.position.set((x1 + x2) / 2, wallH + rise / 2 + 0.05, zc + s * (half / 2));
+    slab.rotation.x = s * ang;
+    W.root.add(slab);
+    const fascia = MD.rbox(x2 - x1 + 2 * overhang, 0.2, 0.05, 0.02, MD.mat('#f0ede6', 0.5));
+    fascia.position.set((x1 + x2) / 2, wallH - 0.02, zc + s * half); W.root.add(fascia);
+  }
+  const shape = new THREE.Shape();
+  shape.moveTo(-(z2 - z1) / 2, 0); shape.lineTo((z2 - z1) / 2, 0); shape.lineTo(0, rise); shape.lineTo(-(z2 - z1) / 2, 0);
+  const gm = SURF.siding('#c0c8c4');
+  for (const x of [x1, x2]) {
+    const g = new THREE.Mesh(new THREE.ShapeGeometry(shape), gm);
+    const uv = g.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2, uv.getY(i) / 2);
+    g.material.side = THREE.DoubleSide;
+    g.position.set(x, wallH, zc); g.rotation.y = Math.PI / 2; W.root.add(g);
+  }
+}
+
+// Background house: shell, roof, windows. No inside.
+function bgHouse(G, x, z, ry, o = {}) {
+  const grp = new THREE.Group();
+  const w = o.w || 9, d = o.d || 8, h = o.h || 2.8;
+  const wallM = o.brick ? SURF.brick() : SURF.siding(o.color || '#c9d2cf');
+  const body = MD.rbox(w, h, d, 0.04, wallM);
+  body.material = wallM; body.position.y = h / 2; grp.add(body);
+  const roofM = SURF.roof();
+  const rise = 1.6, half = d / 2 + 0.5, slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
+  for (const s of [-1, 1]) { const sl = MD.rbox(w + 1, 0.12, slope, 0.04, roofM); sl.position.set(0, h + rise / 2, s * half / 2); sl.rotation.x = s * ang; grp.add(sl); }
+  const shape = new THREE.Shape(); shape.moveTo(-d / 2, 0); shape.lineTo(d / 2, 0); shape.lineTo(0, rise);
+  for (const sx of [-1, 1]) { const gm = new THREE.Mesh(new THREE.ShapeGeometry(shape), wallM); gm.material = new THREE.MeshStandardMaterial({ color: o.color || '#c9d2cf', roughness: 0.7, side: THREE.DoubleSide }); gm.position.set(sx * w / 2, h, 0); gm.rotation.y = Math.PI / 2; grp.add(gm); }
+  const lit = MD.mat('#ffd9a0', 0.3, 0, { emissive: '#ffc27a', emissiveIntensity: o.night ? 1.1 : 0.05 });
+  const dark = MD.mat('#1d2830', 0.1, 0.2);
+  const n = Math.max(2, Math.floor(w / 3));
+  for (let i = 0; i < n; i++) {
+    const wx = -w / 2 + (i + 0.5) * (w / n);
+    if (i === Math.floor(n / 2)) {
+      const door = MD.makeDoor({ exterior: true, color: o.door || '#3b4a5a' }); door.group.position.set(wx, 0, d / 2); grp.add(door.group);
+      continue;
+    }
+    const win = MD.makeWindow(1.0, 1.2); win.position.set(wx, 1.5, d / 2 + 0.02);
+    win.userData.glass.material = (o.night && TX.rng(i * 7 + x)() > 0.4) ? lit : dark;
+    grp.add(win);
+  }
+  grp.position.set(x, 0, z); grp.rotation.y = ry; G.W.root.add(grp);
+  grp.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  G.W.solid(body);
+  return grp;
+}
+
+function road(G, x1, x2, z1, z2) {
+  const W = G.W;
+  W.floor(x1, z1, x2, z2, SURF.asphalt(), 0.0, 6);
+  const lineM = MD.mat('#d8c24a', 0.6, 0, { emissive: '#2a2408', emissiveIntensity: 0.3 });
+  for (let x = x1; x < x2; x += 6) { const l = MD.rbox(3, 0.01, 0.12, 0.004, lineM, 1); l.position.set(x + 1.5, 0.006, (z1 + z2) / 2); l.receiveShadow = true; W.root.add(l); }
+  const curbM = SURF.concrete(165, 8);
+  for (const z of [z1, z2]) { const c = MD.rbox(x2 - x1, 0.16, 0.3, 0.05, curbM); c.position.set((x1 + x2) / 2, 0.06, z); W.root.add(c); }
+}
+
+function sidewalk(G, x1, x2, z1, z2) {
+  const m = SURF.concrete(172, 13);
+  const s = MD.rbox(x2 - x1, 0.12, z2 - z1, 0.03, m); s.position.set((x1 + x2) / 2, 0.06, (z1 + z2) / 2);
+  s.material = m.clone(); s.material.map = m.map.clone(); s.material.map.repeat.set((x2 - x1) / 1.6, (z2 - z1) / 1.6); s.material.map.needsUpdate = true;
+  G.W.root.add(s);
+}
+
+function skyNight(G) { G.env({ sky: 'night' }); }
+
+function streetLights(G, list) {
+  for (const [x, z, ry] of list) {
+    const sl = MD.makeStreetLight(); G.W.add(sl, x, 0, z, ry);
+    G.W.collider(x - 0.15, x + 0.15, z - 0.15, z + 0.15, 'prop');
+  }
+  G.lamp(list.slice(0, 2).map(([x, z, ry]) => V(x + Math.sin(ry) * 1.7, 6.2, z + Math.cos(ry) * 1.7)));
+}
+
+// ------------------------------------------------------------ level 1: turnout
+const L1 = {
+  id: 'academy-gear', chapter: 'Fire Academy', name: 'Turnout',
+  sub: 'Week 1. Get into full gear and go on air, fast and in order.',
+  brief: [
+    'You are a recruit at the Harlan Fire Academy.',
+    'Firefighters must be fully dressed and breathing from their air pack in under two minutes.',
+    'Use the gear at your locker one step at a time, then report to Instructor Reyes at the bay door.',
+  ],
+  par: [100, 150],
+  build(G) {
+    const W = G.W;
+    G.env({ sky: 'day', indoor: true, sun: 1.6, ambient: 0.75 });
+    W.floor(-12, -9, 12, 9, SURF.concrete(140, 21), 0, 3);
+    W.ceiling(-12, -9, 12, 9, 6.2, MD.mat('#9ea3a8', 0.9));
+    const brick = SURF.brick();
+    W.wall(-12, -9, 12, -9, { h: 6.2, t: 0.3, inner: brick, trim: false });
+    W.wall(-12, 9, 12, 9, { h: 6.2, t: 0.3, inner: brick, trim: false, openings: [{ at: 4, w: 1, h: 2.1 }] });
+    W.wall(-12, -9, -12, 9, { h: 6.2, t: 0.3, inner: brick, trim: false });
+    W.wall(12, -9, 12, 9, { h: 6.2, t: 0.3, inner: brick, trim: false, openings: [{ at: 4.5, w: 4.2, h: 4.4 }, { at: 13.5, w: 4.2, h: 4.4 }] });
+    // daylight through the open bay doors
+    for (const z of [-4.5, 4.5]) {
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.4), new THREE.MeshBasicMaterial({ color: '#dfe8ee' }));
+      glow.position.set(12.4, 2.2, z); glow.rotation.y = -Math.PI / 2; W.root.add(glow);
+      const rl = MD.rbox(0.2, 0.5, 4.4, 0.08, MD.mat('#8a8f96', 0.4, 0.8)); rl.position.set(11.9, 4.65, z); W.root.add(rl);
+    }
+    const yellow = MD.mat('#e0b414', 0.6);
+    for (const z of [-4.5, 4.5]) { const line = MD.rbox(18, 0.01, 0.12, 0.004, yellow, 1); line.position.set(1, 0.006, z - 2.4); W.root.add(line); }
+    const eng = MD.makeEngine(); W.add(eng, 1.5, 0, -4.5, 0); G.engine = eng;
+    W.collider(-3.7, 6.8, -5.8, -3.2, 'truck');
+    // lockers with hanging gear
+    for (let i = 0; i < 6; i++) {
+      const z = -2 + i * 1.5;
+      const loc = new THREE.Group();
+      const back = MD.rbox(0.5, 2.2, 1.4, 0.04, MD.mat('#6e7780', 0.5, 0.6)); back.position.set(-0.1, 1.1, 0); loc.add(back);
+      const shelf = MD.rbox(0.6, 0.05, 1.4, 0.02, MD.mat('#6e7780', 0.5, 0.6)); shelf.position.set(0.1, 1.9, 0); loc.add(shelf);
+      const coat = new THREE.Mesh(new THREE.LatheGeometry([[0.12, 0], [0.2, 0.05], [0.2, 0.6], [0.15, 0.7], [0.06, 0.74]].map(p => new THREE.Vector2(...p)), 18), MD.M.turnout);
+      coat.scale.set(0.7, 1, 1); coat.position.set(0.25, 0.95, 0); coat.castShadow = true; loc.add(coat);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.015, 6, 20), MD.M.reflect); band.rotation.x = Math.PI / 2; band.scale.set(0.7, 1, 1); band.position.set(0.25, 1.15, 0); loc.add(band);
+      const helm = MD.makeHelmet(i % 3 ? '#151515' : '#d8b018'); helm.position.set(0.25, 1.95, 0); helm.rotation.y = -Math.PI / 2; loc.add(helm);
+      for (const bz of [-0.13, 0.13]) { const boot = MD.rbox(0.28, 0.4, 0.13, 0.05, MD.M.rubber); boot.position.set(0.3, 0.2, bz); loc.add(boot); }
+      const pants = MD.rbox(0.3, 0.25, 0.42, 0.1, MD.M.turnout); pants.position.set(0.3, 0.45, 0); loc.add(pants);
+      const scba = MD.rbox(0.2, 0.6, 0.3, 0.09, MD.mat('#2c2f33', 0.35, 0.6)); scba.position.set(0.12, 1.4, 0.45); loc.add(scba);
+      W.add(loc, -11.6, 0, z, 0);
+      if (i === 3) G.gearLocker = loc;
+    }
+    W.collider(-12, -11.0, -3, 7, 'lockers');
+    const bench = MD.rbox(0.4, 0.45, 5, 0.08, MD.mat('#6b4a30', 0.5)); bench.position.set(-9.6, 0.225, 2.5); W.root.add(bench); W.solid(bench);
+    // instructor
+    const reyes = G.npc({ outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, 9.5, 6.5, -Math.PI / 2 - 0.4, 'arms_folded');
+    G.label(reyes, 'Instructor Reyes');
+    // lights
+    G.lamp([V(-6, 5.8, 0), V(4, 5.8, 3)], '#fff4e0', 18);
+    G.spawn(-9.0, 2.6, Math.PI / 2);
+    G.P.masked = false; G.P.onAir = false; G.P.tools = []; G.P.gearStage = 0;
+
+    const steps = [
+      ['Step into boots and pull up the pants', 0, 'Boots and pants on. Suspenders over the shoulders.'],
+      ['Put on the coat and close the front', 0, 'Coat closed, collar up.'],
+      ['Pull the hood down around your neck', 0, 'Hood around your neck for now.'],
+      ['Shoulder the air pack and buckle the waist belt', 0, 'Air pack on. Tighten the straps so the weight sits on your hips.'],
+      ['Open the cylinder valve all the way (hold)', 0.9, 'Valve open. Gauge reads 4,500 psi. PASS device is armed.'],
+      ['Put on the mask and check the seal (hold)', 1.0, 'Mask on. You breathe in and it pulls tight, so the seal is good. You are on air.'],
+      ['Pull the hood up over the mask edges', 0, 'Hood over the mask seal. No skin showing.'],
+      ['Helmet on, chin strap tight, gloves on', 0, 'Helmet and gloves on. Fully dressed.'],
+    ];
+    G.obj('gear', 'Get into full gear and on air (goal: under 1:40)');
+    G.obj('report', 'Report to Instructor Reyes at the bay door');
+    G.radio('Reyes', 'Recruit, the clock starts now. Your gear is at your locker. Go!');
+    G.act({
+      pos: V(-10.9, 1.2, 2.5), r: 1.9,
+      when: () => G.P.gearStage < steps.length,
+      label: () => steps[G.P.gearStage][0],
+      hold: () => steps[G.P.gearStage][1],
+      on: () => {
+        const s = steps[G.P.gearStage];
+        G.tip(s[2], 2.4); G.audio.click();
+        if (G.P.gearStage === 4) { G.audio.burst({ type: 'highpass', freq: 2500, gain: 0.3, decay: 0.6 }); G.P.air = 4500; G.audio.pass(1); }
+        if (G.P.gearStage === 5) { G.P.masked = true; G.P.onAir = true; G.audio.breath(0); }
+        G.P.gearStage++;
+        G.setGearStep(G.P.gearStage, steps.length);
+        if (G.P.gearStage === steps.length) {
+          G.done('gear'); G.S.gearTime = G.time;
+          G.radio('Reyes', `Time: ${G.fmt(G.time)}. ${G.time < 100 ? 'Squared away. Nice work.' : 'Faster next time. Seconds matter.'} Come see me at the bay door.`);
+        }
+      },
+    });
+    G.zone({ x1: 7.5, z1: 4.5, x2: 11.5, z2: 8.8, on: () => { if (G.isDone('gear') && !G.isDone('report')) { G.done('report'); G.radio('Reyes', 'Good. Leave that mask on. Next stop: the hose line.'); G.win(); } } });
+    G.setGearStep(0, steps.length);
+  },
+  rate(G) { return G.time < 100 ? 3 : G.time < 150 ? 2 : 1; },
+};
+
+// ------------------------------------------------------------ level 2: hose line
+const L2 = {
+  id: 'academy-hose', chapter: 'Fire Academy', name: 'Hose Line',
+  sub: 'Week 3. Stretch a line and knock down three training fires.',
+  brief: [
+    'Pull the attack line from the back of the engine and advance it to the burn props.',
+    'Straight stream reaches far and hits deep. Fog makes a wide cone that cools and protects.',
+    'Stay low near fire. Put each fire all the way out, or it will flare back up.',
+  ],
+  par: [140, 220],
+  build(G) {
+    const W = G.W;
+    G.env({ sky: 'day', sun: 2.2, ambient: 0.8 });
+    W.floor(-60, -60, 60, 60, SURF.grass(), -0.01, 3);
+    W.floor(-30, -22, 34, 26, SURF.concrete(150, 33), 0, 4);
+    const eng = MD.makeEngine(); W.add(eng, -14, 0, 0, 0); G.engine = eng;
+    W.collider(-19.2, -8.7, -1.3, 1.3, 'truck');
+    const pallets = MD.makePallets(7); W.add(pallets, 4, 0, -6, 0.3);
+    const pan = MD.makeBurnPan(); W.add(pan, 4, 0, -6);
+    const dump = MD.makeDumpster(); W.add(dump, 8, 0, 6, -0.4); W.solid(dump, 0.1);
+    const car = MD.makeCar('#5b4a3a'); W.add(car, 18, 0, -2, 0.5); W.solid(car, 0.05);
+    car.userData.paint.color.set('#3a2c22');
+    for (let i = 0; i < 12; i++) { const c = MD.makeCone(); W.add(c, -4 + i * 2.6, 0, 12); }
+    // training tower in the distance
+    const tower = new THREE.Group();
+    const conc = SURF.concrete(130, 44);
+    const tb = MD.rbox(8, 14, 8, 0.15, conc); tb.position.y = 7; tower.add(tb);
+    for (let f = 0; f < 4; f++) for (let k = -1; k <= 1; k++) {
+      const w = MD.makeWindow(1.2, 1.4, { dark: true, frame: '#5a5d60' }); w.position.set(k * 2.4, 2 + f * 3.3, 4.02); tower.add(w);
+    }
+    const rail = MD.rbox(8.2, 0.08, 8.2, 0.04, MD.mat('#c0141c', 0.5)); rail.position.y = 15; tower.add(rail);
+    W.add(tower, 22, 0, 20, -0.3); W.solid(tb);
+    const tree = MD.makeTree(3, 1.2); W.add(tree, -25, 0, 20);
+    const tree2 = MD.makeTree(7, 1.1); W.add(tree2, 30, 0, -16);
+    const reyes = G.npc({ outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, -7, 4.5, -2.2, 'arms_folded');
+    G.label(reyes, 'Instructor Reyes');
+    G.spawn(-21.5, 2.5, -Math.PI / 2 - 0.15);
+    G.P.masked = true; G.P.onAir = false; G.P.tools = ['axe'];
+
+    const f1 = G.fx.add({ pos: V(4, 0.35, -6), radius: 1.0, height: 2.6, intensity: 1, toughness: 2.6, regrow: 0.05 });
+    const f2 = G.fx.add({ pos: V(8, 1.25, 6), radius: 1.0, height: 1.7, intensity: 0.9, toughness: 2.0, regrow: 0.05, smokeColor: new THREE.Color('#1e1c1a') });
+    const f3 = G.fx.add({ pos: V(17.6, 0.95, -2.2), radius: 1.1, height: 1.6, intensity: 1, toughness: 2.4, regrow: 0.06 });
+    const f4 = G.fx.add({ pos: V(19.3, 0.85, -1.3), radius: 0.6, height: 1.1, intensity: 0.8, toughness: 1.6, regrow: 0.06 });
+    G.obj('pull', 'Pull the attack line from the back of the engine');
+    G.obj('pallets', 'Knock down the pallet fire in the burn pan');
+    G.obj('dumpster', 'Put out the dumpster fire (try the fog pattern)');
+    G.obj('car', 'Put out the car prop, front and back');
+    G.obj('overhaul', 'Make sure every fire stays out', { hidden: true });
+    G.radio('Reyes', 'Line\'s in the hose bed at the back of the engine. Grab the nozzle and stretch it out.');
+    G.act({
+      pos: V(-19.6, 1.2, 0), r: 2.4, when: () => !G.P.hose, label: 'Pull the attack line',
+      on: () => { G.pullLine(V(-19.4, 1.1, 0), 55); G.done('pull'); G.radio('Reyes', 'Charge the line! Water\'s coming. Bleed the air at the nozzle, then attack the pallets.'); },
+    });
+    let allOutT = 0;
+    G.level.update = (dt) => {
+      if (f1.out && !G.isDone('pallets')) { G.done('pallets'); G.radio('Reyes', 'Good knockdown. Watch it, pallets like to rekindle.'); }
+      if (f2.out && !G.isDone('dumpster')) { G.done('dumpster'); G.radio('Reyes', 'Nice. Fog breaks the water into small drops that soak up heat fast.'); }
+      if (f3.out && f4.out && !G.isDone('car')) { G.done('car'); }
+      const all = [f1, f2, f3, f4].every(f => f.out);
+      if (all) { allOutT += dt; if (allOutT > 4 && !G.isDone('overhaul')) { G.done('overhaul'); G.radio('Reyes', 'All out and staying out. That\'s how it\'s done, recruit.'); G.win(); } }
+      else allOutT = 0;
+    };
+  },
+  rate(G) { return G.time < 140 ? 3 : G.time < 220 ? 2 : 1; },
+};
+
+// ------------------------------------------------------------ level 3: forcible entry and search
+const L3 = {
+  id: 'academy-search', chapter: 'Fire Academy', name: 'Entry & Search',
+  sub: 'Week 6. Force the door, search blind, drag out the dummy.',
+  brief: [
+    'The burn building is full of training smoke. You cannot see your hand in front of your face standing up.',
+    'Force the steel door with the halligan and axe, then search with one hand on the wall.',
+    'Find the 165 lb rescue dummy and drag it out. Watch your air.',
+  ],
+  par: [170, 260],
+  build(G) {
+    const W = G.W;
+    G.env({ sky: 'day', sun: 1.8, ambient: 0.7 });
+    W.floor(-40, -40, 40, 40, SURF.grass(), -0.01, 3);
+    W.floor(-14, -12, 14, 16, SURF.concrete(150, 33), 0, 4);
+    const conc = SURF.concrete(120, 55);
+    const inner = SURF.concrete(105, 57);
+    const H = 2.9;
+    W.floor(-8, -8, 8, 2, SURF.concrete(95, 58), 0.005, 3);
+    W.ceiling(-8, -8, 8, 2, H, MD.mat('#55524e', 0.95));
+    W.wall(-8, 2, 8, 2, { h: H, t: 0.3, inner, outer: conc, outerSide: 1, openings: [{ at: 8, w: 1.0, h: 2.1 }, { at: 3, w: 1, h: 1, y0: 1.2 }, { at: 13, w: 1, h: 1, y0: 1.2 }], trim: false });
+    W.wall(-8, -8, 8, -8, { h: H, t: 0.3, inner, outer: conc, outerSide: -1, trim: false });
+    W.wall(-8, -8, -8, 2, { h: H, t: 0.3, inner, outer: conc, outerSide: -1, trim: false });
+    W.wall(8, -8, 8, 2, { h: H, t: 0.3, inner, outer: conc, outerSide: 1, trim: false });
+    W.wall(-2, -2, -2, 2, { h: H, t: 0.2, inner, trim: false, openings: [{ at: 2, w: 1.0, h: 2.1 }] });
+    W.wall(2, -2, 2, 2, { h: H, t: 0.2, inner, trim: false, openings: [{ at: 2, w: 1.0, h: 2.1 }] });
+    W.wall(-8, -2, 8, -2, { h: H, t: 0.2, inner, trim: false, openings: [{ at: 3, w: 1.0, h: 2.1 }, { at: 13, w: 1.0, h: 2.1 }] });
+    W.wall(-8, -5, 8, -5, { h: H, t: 0.2, inner, trim: false, openings: [{ at: 2, w: 1.0, h: 2.1 }, { at: 14, w: 1.0, h: 2.1 }] });
+    W.wall(0, -8, 0, -5, { h: H, t: 0.2, inner, trim: false });
+    // second floor mass of the building, seen from outside
+    const upper = MD.rbox(16.3, 5.6, 10.3, 0.12, conc); upper.position.set(0, H + 2.8, -3); W.root.add(upper);
+    for (let k = -2; k <= 2; k++) for (let f = 0; f < 2; f++) { const w = MD.makeWindow(1.1, 1.2, { dark: true, frame: '#4a4d50' }); w.position.set(k * 3, H + 1.6 + f * 2.6, 2.17); W.root.add(w); }
+    // clutter inside
+    const drum = () => { const g = new THREE.Group(); const d = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.88, 22), MD.mat('#2b4b7a', 0.5, 0.4)); d.position.y = 0.44; d.castShadow = true; g.add(d); for (const y of [0.25, 0.62]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.015, 6, 22), MD.mat('#22406a', 0.5, 0.4)); r.rotation.x = Math.PI / 2; r.position.y = y; g.add(r); } return g; };
+    for (const [x, z] of [[-6.8, 1.2], [-6.2, 1.3], [6.8, -3.2], [-3.5, -7.2], [3.3, -6.5], [1.2, -1.0]]) { const d = drum(); W.add(d, x, 0, z); W.collider(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 'prop'); }
+    const pal = MD.makePallets(3); W.add(pal, -5, 0, -6.5, 0.2); W.solid(pal);
+    const pal2 = MD.makePallets(4); W.add(pal2, 5.2, 0, 0.8, 1.2); W.solid(pal2);
+    const old = MD.makeSofa('#4a4038', 1.8); W.add(old, -6.9, 0, -0.2, Math.PI / 2); W.solid(old);
+    // steel door (forcible entry)
+    const door = W.door(0, 2, 'x', { exterior: true, color: '#6b2420', locked: true, w: 1.0, wall: 0.3, swing: -1 });
+    // rooms (training smoke is cool and grey-white)
+    for (const [x1, z1, x2, z2] of [[-8, -2, -2, 2], [-2, -2, 2, 2], [2, -2, 8, 2], [-8, -5, 8, -2], [-8, -8, 0, -5], [0, -8, 8, -5]]) {
+      W.room({ minX: x1, maxX: x2, minZ: z1, maxZ: z2, ceiling: H, smoke: 0.88, temp: 32, training: true, smokeTint: '#5d5a56' });
+    }
+    G.house = { smoke: 0.88 };
+    const reyes = G.npc({ outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, -3.2, 5.5, 0.4, 'arms_folded');
+    G.label(reyes, 'Instructor Reyes');
+    G.lamp([V(0, 3.2, 3)], '#ffffff', 4);
+    G.spawn(0.6, 6.5, 0);
+    G.P.masked = true; G.P.onAir = true; G.P.tools = ['axe'];
+
+    const dummy = MD.makeMannequin(); MD.pose(dummy, 'lie'); W.add(dummy.group, 4.8, 0, -7.0, Math.PI / 2);
+    G.victim(dummy, { name: 'rescue dummy', pos: V(4.8, 0, -7.0), weight: 1.1 });
+    G.obj('force', 'Force the steel door');
+    G.obj('find', 'Search the building and find the dummy');
+    G.obj('out', 'Drag the dummy out the front door');
+    G.radio('Reyes', 'Door\'s locked. Set the halligan in the gap by the lock, drive it with the axe, then pry. Once inside, keep one hand on the wall.');
+    G.forcibleEntry(door, () => {
+      G.done('force'); G.radio('Reyes', 'Door\'s open. Get low, right hand on the wall, and search.');
+      G.tip('Crouch (C / B / CROUCH) to get under the smoke and see further.', 5);
+    });
+    G.level.update = () => {
+      if (G.V.found && !G.isDone('find')) { G.done('find'); G.radio('Reyes', 'Found it! Now get that dummy out. Follow the wall back the way you came.'); }
+      if (G.V.found && G.V.obj.group.position.z > 3.4) { if (!G.isDone('out')) { G.done('out'); G.drop(); G.radio('Reyes', 'Dummy\'s out. That\'s a rescue. Welcome to the job, almost.'); G.win(); } }
+    };
+  },
+  rate(G) { return G.time < 170 && G.P.air > 1500 ? 3 : G.time < 260 ? 2 : 1; },
+};
+
+// ------------------------------------------------------------ level 4: car fire
+const L4 = {
+  id: 'call-car', chapter: 'Engine 3', name: 'First Call: Car Fire',
+  sub: '11:42 PM. Vehicle fire, Delmar Avenue. Your first run as a probie.',
+  brief: [
+    'Engine 3 is on scene with a car burning at the curb.',
+    'Approach from the side at an angle. Bumpers, struts and tires can blow out from the heat.',
+    'Knock down the passenger compartment, pop the hood to reach the engine fire, and cool the fuel under the car.',
+  ],
+  par: [150, 240],
+  build(G) {
+    const W = G.W;
+    skyNight(G);
+    W.floor(-80, -60, 80, 60, SURF.grass(), -0.02, 3);
+    road(G, -60, 60, -5, 5);
+    sidewalk(G, -60, 60, 5.15, 8); sidewalk(G, -60, 60, -8, -5.15);
+    for (let i = 0; i < 6; i++) bgHouse(G, -45 + i * 18, 16, Math.PI, { night: true, color: ['#c9d2cf', '#d8cbb4', '#b7c4d0'][i % 3], brick: i % 2 === 1 });
+    for (let i = 0; i < 6; i++) bgHouse(G, -36 + i * 18, -16, 0, { night: true, color: ['#d8cbb4', '#b7c4d0', '#c9d2cf'][i % 3], brick: i % 3 === 0 });
+    for (const [x, z] of [[-30, 10], [-8, -10], [12, 10.5], [30, -10], [44, 10]]) { const t = MD.makeTree(x | 0, 1.1); W.add(t, x, 0, z); W.collider(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 'prop'); }
+    streetLights(G, [[-4, 6.2, Math.PI], [16, -6.2, 0], [-26, -6.2, 0], [36, 6.2, Math.PI]]);
+    const eng = MD.makeEngine(); W.add(eng, -12, 0, 2.6, 0); G.engine = eng; G.flashLight(V(-7, 3, 2.6));
+    W.collider(-17.2, -6.7, 1.3, 3.9, 'truck');
+    const hyd = MD.makeHydrant(); W.add(hyd, -19, 0.12, 6.4); W.collider(-19.2, -18.8, 6.2, 6.6, 'prop');
+    const supply = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-19, 0.55, 6.25), V(-18.5, 0.1, 5.2), V(-17.5, 0.08, 4.2), V(-16.2, 0.5, 3.9)]), 30, 0.06, 10), MD.mat('#d8c22a', 0.85));
+    supply.castShadow = true; W.root.add(supply);
+    const car = MD.makeCar('#2d4a6a'); W.add(car, 6, 0, -3.3, 0); W.solid(car, 0.05);
+    G.car = car;
+    const capt = G.npc({ outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', helmet: '#f2f2f0' }, -8.5, 5.2, -1.2, 'point');
+    G.label(capt, 'Captain Hale');
+    const n1 = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#7a2a24', pants: '#2b2f3a' }, 14, 7.2, -2.6, 'stand');
+    const n2 = G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#a87a3a', shirt: '#3b6a4a', pants: '#3a3a3a', female: true, height: 1.66 }, 15.2, 7.5, -2.8, 'arms_folded');
+    G.spawn(-9.5, 0.4, -Math.PI / 2 - 0.25);
+    G.P.masked = true; G.P.onAir = true; G.P.tools = ['axe'];
+    G.audio.siren(5);
+
+    const cabin = G.fx.add({ pos: V(5.6, 0.8, -3.3), radius: 0.95, height: 1.5, intensity: 1, toughness: 3, regrow: 0.05, smokeColor: new THREE.Color('#151413') });
+    const engF = G.fx.add({ pos: V(7.6, 0.75, -3.3), radius: 0.6, height: 1.1, intensity: 1, toughness: 2.2, regrow: 0.08, protectedBy: 'hood' });
+    const ground = G.fx.add({ pos: V(6.2, 0.05, -3.3), radius: 1.3, height: 0.55, intensity: 0.7, toughness: 1.6, regrow: 0.07 });
+    G.obj('pull', 'Pull the attack line from the engine');
+    G.obj('cabin', 'Knock down the passenger compartment fire');
+    G.obj('hood', 'Pop the hood with the halligan');
+    G.obj('engine', 'Put out the fire under the hood');
+    G.obj('ground', 'Put out the burning fuel under the car');
+    G.radio('Hale', 'Probie, that\'s your fire. Pull the line, come in from the side at an angle. Never stand in front of a bumper.');
+    G.act({ pos: V(-17.4, 1.2, 2.6), r: 2.4, when: () => !G.P.hose, label: 'Pull the attack line', on: () => { G.pullLine(V(-17.2, 1.1, 2.6), 45); G.done('pull'); G.radio('Hale', 'Charging your line. Go get it.'); } });
+    G.act({
+      pos: V(8.6, 1.0, -3.3), r: 2.3, tool: 'axe', hold: 1.4, when: () => !car.userData.hoodOpen && G.isDone('cabin'), label: 'Pop the hood with the halligan (hold)',
+      on: () => { car.userData.hoodOpen = true; engF.protectedBy = null; G.audio.axe(true); G.done('hood'); G.radio('Hale', 'Hood\'s up. Hit it, now you can reach the seat of the fire.'); },
+    });
+    G.act({ pos: V(8.6, 1.0, -3.3), r: 2.3, when: () => !car.userData.hoodOpen && !G.isDone('cabin'), label: 'Knock down the cabin fire first', on: () => G.tip('Get the passenger compartment out first, then work the hood.', 3) });
+    let strutT = 0, popped = 0;
+    G.level.update = (dt, t) => {
+      const h = car.userData.hood; if (h) h.rotation.z += ((car.userData.hoodOpen ? 0.9 : 0) - h.rotation.z) * Math.min(1, dt * 5);
+      if (cabin.out && !G.isDone('cabin')) { G.done('cabin'); G.radio('Hale', 'Cabin\'s knocked down. Engine compartment\'s still going. Pop that hood.'); }
+      if (engF.out && !G.isDone('engine')) { G.done('engine'); }
+      if (ground.out && !G.isDone('ground')) { G.done('ground'); }
+      // char the paint as it burns
+      const burn = Math.min(1, t / 40); car.userData.paint.color.lerpColors(new THREE.Color('#2d4a6a'), new THREE.Color('#1a1512'), burn);
+      // bumper strut danger zones
+      const p = G.P.pos, live = !cabin.out || !engF.out;
+      const inFront = p.x > 8.3 && p.x < 11 && Math.abs(p.z + 3.3) < 1.0, behind = p.x < 3.7 && p.x > 1 && Math.abs(p.z + 3.3) < 1.0;
+      if (live && (inFront || behind) && popped < 2) {
+        strutT += dt;
+        if (strutT > 1.6) { strutT = 0; popped++; G.audio.boom(); G.hurt(18, 'A bumper strut blew out'); G.S.unsafe = (G.S.unsafe || 0) + 1; G.fx.fireball(V(inFront ? 8.6 : 3.6, 0.6, -3.3), V(inFront ? 1 : -1, 0.2, 0), 0.25); G.radio('Hale', 'Get out of line with that bumper! Come in from the corner!'); }
+      } else strutT = Math.max(0, strutT - dt);
+      if (cabin.out && engF.out && ground.out && !G.won) { G.radio('Hale', 'Fire\'s out. Good job on your first one, probie.'); G.win(); }
+    };
+  },
+  rate(G) { return (G.S.unsafe || 0) === 0 && G.time < 150 ? 3 : G.time < 240 ? 2 : 1; },
+};
+
+// ------------------------------------------------------------ level 5: house fire with child trapped
+const L5 = {
+  id: 'call-house', chapter: 'Engine 3', name: 'Working Fire: Linden Court',
+  sub: '2:17 AM. House fire, child reported trapped. Smoke showing.',
+  brief: [
+    'A one-story house with heavy smoke. A mother says her 7-year-old son is still inside, in a back bedroom.',
+    'Force the front door, find the boy and get him to the medics. Then put the fire out.',
+    'Watch the signs: smoke puffing at a closed door and dark stained windows mean backdraft. Fire rolling across the ceiling means flashover is close. Feel a door before you open it.',
+  ],
+  par: [300, 480],
+  build(G) {
+    const W = G.W;
+    skyNight(G);
+    W.floor(-70, -60, 70, 60, SURF.grass(), -0.02, 3);
+    road(G, -60, 60, 11, 17);
+    sidewalk(G, -60, 60, 9.4, 10.85); sidewalk(G, -60, 60, 17.15, 19);
+    const drive = MD.rbox(3.2, 0.1, 4.4, 0.03, SURF.concrete(160, 71)); drive.position.set(9.5, 0.04, 7.2); W.root.add(drive);
+    const walk = MD.rbox(1.2, 0.1, 4.2, 0.03, SURF.concrete(165, 72)); walk.position.set(-1.2, 0.05, 7.4); W.root.add(walk);
+    for (let i = 0; i < 4; i++) bgHouse(G, -46 + i * 26 + (i > 1 ? 26 : 0), 2, 0, { night: true, color: ['#d8cbb4', '#b7c4d0', '#c9d2cf', '#cdbfa8'][i] });
+    for (let i = 0; i < 6; i++) bgHouse(G, -45 + i * 18, 28, Math.PI, { night: true, brick: i % 2 === 0 });
+    for (const [x, z, s] of [[-12, 7, 1.2], [14, 6, 1], [-10, -8, 1.3], [12, -9, 1.1], [3, -14, 1.2]]) { const t = MD.makeTree((x * 7 + z) | 0, s); W.add(t, x, 0, z); W.collider(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 'prop'); }
+    for (const [x, z] of [[-6, 5.8], [-4.6, 5.7], [3.2, 5.8], [5, 5.7]]) { const b = MD.makeBush((x * 3) | 0); W.add(b, x, 0, z); }
+    const mailbox = new THREE.Group(); const mp = MD.rbox(0.08, 1.1, 0.08, 0.02, MD.M.wood); mp.position.y = 0.55; mailbox.add(mp);
+    const mb = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.3, 4, 12), MD.mat('#26303a', 0.4, 0.5)); mb.rotation.x = Math.PI / 2; mb.position.y = 1.15; mailbox.add(mb); W.add(mailbox, 6.5, 0, 9.6);
+    streetLights(G, [[-10, 9.6, Math.PI], [14, 18.4, 0], [34, 9.6, Math.PI]]);
+
+    // ---- the house
+    const H = 2.6;
+    const dry = SURF.drywall(), dry2 = SURF.drywall('#cfd6d9'), dry3 = SURF.drywall('#e0d2c0');
+    const side = SURF.siding('#b7c4c9');
+    W.floor(-7, 0, 0, 5, SURF.wood(), 0.012, 2.5);
+    W.floor(0, 0, 7, 5, SURF.wood(), 0.012, 2.5);
+    W.floor(-7, -1.2, 7, 0, SURF.wood(), 0.012, 2.5);
+    W.floor(-7, -5, -2, -1.2, SURF.carpet([92, 118, 140]), 0.012, 2);
+    W.floor(-2, -5, 1, -1.2, SURF.concrete(200, 80), 0.012, 1);
+    W.floor(1, -5, 7, -1.2, SURF.carpet([140, 128, 112]), 0.012, 2);
+    const foundation = MD.rbox(14.4, 0.3, 10.4, 0.05, SURF.concrete(120, 81)); foundation.position.set(0, -0.14, 0); W.root.add(foundation);
+    W.ceiling(-7, -5, 7, 5, H, SURF.ceiling());
+    W.wall(-7, 5, 7, 5, { h: H, t: 0.2, inner: dry, outer: side, outerSide: 1, openings: [{ at: 5.8, w: 1.0, h: 2.1 }, { at: 1.2, w: 1.3, h: 1.3, y0: 0.9 }, { at: 3.6, w: 1.3, h: 1.3, y0: 0.9 }, { at: 11, w: 1.2, h: 1.2, y0: 1.0 }] });
+    W.wall(-7, -5, 7, -5, { h: H, t: 0.2, inner: dry2, outer: side, outerSide: -1, openings: [{ at: 2.5, w: 1.1, h: 1.2, y0: 0.9 }, { at: 11, w: 1.1, h: 1.2, y0: 0.9 }] });
+    W.wall(-7, -5, -7, 5, { h: H, t: 0.2, inner: dry2, outer: side, outerSide: -1, openings: [{ at: 1.8, w: 1.0, h: 1.2, y0: 0.9 }] });
+    W.wall(7, -5, 7, 5, { h: H, t: 0.2, inner: dry3, outer: side, outerSide: 1, openings: [{ at: 1.8, w: 1.0, h: 1.2, y0: 0.9 }, { at: 7.5, w: 1.0, h: 1.2, y0: 1.0 }] });
+    W.wall(-7, 0, 7, 0, { h: H, t: 0.14, inner: dry, openings: [{ at: 5, w: 1.3, h: 2.2 }] });
+    W.wall(0, 0, 0, 5, { h: H, t: 0.14, inner: dry3, openings: [{ at: 2.6, w: 1.7, h: 2.2 }] });
+    W.wall(-7, -1.2, 7, -1.2, { h: H, t: 0.14, inner: dry, openings: [{ at: 2.5, w: 0.92, h: 2.05 }, { at: 6.5, w: 0.82, h: 2.05 }, { at: 11, w: 0.92, h: 2.05 }] });
+    W.wall(-2, -5, -2, -1.2, { h: H, t: 0.14, inner: dry2 });
+    W.wall(1, -5, 1, -1.2, { h: H, t: 0.14, inner: dry2 });
+    roofGable(G, -7, 7, -5, 5, H, 1.9, 0.55);
+    // porch
+    const porch = MD.rbox(3.6, 0.2, 1.6, 0.05, SURF.concrete(150, 82)); porch.position.set(-1.2, 0.08, 5.9); W.root.add(porch);
+    const step = MD.rbox(1.6, 0.1, 0.4, 0.03, SURF.concrete(150, 83)); step.position.set(-1.2, 0.04, 6.85); W.root.add(step);
+    for (const x of [-2.8, 0.4]) { const col = new THREE.Mesh(new THREE.LatheGeometry([[0.1, 0], [0.12, 0.05], [0.08, 0.15], [0.08, 2.3], [0.12, 2.4], [0.12, 2.5]].map(p => new THREE.Vector2(...p)), 16), MD.mat('#f2efe8', 0.5)); col.position.set(x, 0.15, 6.5); col.castShadow = true; W.root.add(col); W.collider(x - 0.12, x + 0.12, 6.38, 6.62, 'prop'); }
+    const porchRoof = MD.rbox(3.8, 0.12, 1.9, 0.04, SURF.roof()); porchRoof.position.set(-1.2, 2.72, 5.95); porchRoof.rotation.x = 0.18; W.root.add(porchRoof);
+    const numSign = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.2), new THREE.MeshStandardMaterial({ map: TX.label(['1140'], { bg: '#20252b', fg: '#e8e2d0', w: 256, h: 96 }), roughness: 0.5 })); numSign.position.set(0.3, 2.2, 5.115); W.root.add(numSign);
+    const porchLight = new THREE.PointLight('#ffd9a0', 4, 7, 1.8); porchLight.position.set(-0.1, 2.3, 5.5); W.root.add(porchLight);
+
+    // windows: living room front (fire glow), kitchen front, kid's room side/back, master dark (backdraft sign)
+    const winLiv1 = W.window(-5.8, 1.55, 5, 'x', { w: 1.3, h: 1.3, outSign: 1 });
+    const winLiv2 = W.window(-3.4, 1.55, 5, 'x', { w: 1.3, h: 1.3, outSign: 1 });
+    W.window(4, 1.6, 5, 'x', { w: 1.2, h: 1.2, outSign: 1 });
+    const winKid = W.window(-4.5, 1.5, -5, 'x', { w: 1.1, h: 1.2, outSign: -1 });
+    W.window(-7, 1.5, -3.2, 'z', { w: 1.0, h: 1.2, outSign: -1 });
+    const winM1 = W.window(4, 1.5, -5, 'x', { w: 1.1, h: 1.2, outSign: -1, dark: true });
+    const winM2 = W.window(7, 1.5, -3.2, 'z', { w: 1.0, h: 1.2, outSign: 1, dark: true });
+    W.window(7, 1.6, 2.5, 'z', { w: 1.0, h: 1.2, outSign: 1 });
+    const glowM = new THREE.MeshStandardMaterial({ color: '#3a1a08', emissive: '#ff6a1a', emissiveIntensity: 1.2, roughness: 0.3, transparent: true, opacity: 0.85 });
+    for (const w of [winLiv1, winLiv2]) w.obj.userData.glass.material = glowM;
+
+    // furniture
+    const sofa = MD.makeSofa('#5e6b52', 2.2); W.add(sofa, -3.6, 0, 3.9, Math.PI); W.solid(sofa);
+    const chair = MD.makeSofa('#7a5a42', 0.95); W.add(chair, -6.2, 0, 2.6, Math.PI / 2); W.solid(chair);
+    const ct = MD.makeCoffeeTable(); W.add(ct, -3.6, 0, 2.5); W.solid(ct);
+    const tv = MD.makeTV(); W.add(tv, -3.6, 0, 0.35); W.solid(tv);
+    const shelf = MD.makeBookshelf(); W.add(shelf, -6.6, 0, 0.6, Math.PI / 2); W.solid(shelf);
+    { const rug = MD.makeRug(2.6, 1.8, '#8a4a3a'); rug.position.set(-3.6, 0.018, 2.6); W.root.add(rug); }
+    const kit = MD.makeKitchen(3.0); W.add(kit, 3.6, 0, 0.45, 0); W.collider(1.2, 6.9, 0.0, 0.85, 'prop');
+    const table = MD.makeTable(); W.add(table, 3.6, 0, 3.2); W.collider(2.7, 4.5, 2.3, 4.1, 'prop');
+    const kidBed = MD.makeBed('#3a6aa0', 1.0); W.add(kidBed, -5.85, 0, -3.5, Math.PI / 2); W.solid(kidBed);
+    const kidDresser = MD.makeDresser(); kidDresser.scale.setScalar(0.85); W.add(kidDresser, -3.2, 0, -4.7); W.solid(kidDresser);
+    const toys = MD.makeToys(); W.add(toys, -4.3, 0, -2.2);
+    const bed = MD.makeBed('#7a6a5a', 1.6); W.add(bed, 4.6, 0, -3.9, 0); W.solid(bed);
+    const dres = MD.makeDresser(); W.add(dres, 6.6, 0, -2.2, -Math.PI / 2); W.solid(dres);
+    const tub = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.9, 6, 16), MD.mat('#f4f4f2', 0.2)); tub.rotation.z = Math.PI / 2; tub.scale.set(1, 1, 0.9); tub.position.set(-0.5, 0.3, -4.5); W.root.add(tub); W.collider(-1.4, 0.4, -4.95, -4.1, 'prop');
+
+    // doors
+    const front = W.door(-1.2, 5, 'x', { exterior: true, locked: true, w: 1.0, wall: 0.2, color: '#5a1d1a', swing: -1 });
+    const kidDoor = W.door(-4.5, -1.2, 'x', { w: 0.92, swing: 1 }); kidDoor.setOpen(0.55); kidDoor.open = 0.55;
+    const bathDoor = W.door(-0.5, -1.2, 'x', { w: 0.82, swing: 1 }); bathDoor.setOpen(0.8); bathDoor.open = 0.8;
+    const masterDoor = W.door(4, -1.2, 'x', { w: 0.92, hot: true, swing: 1, name: 'bedroom door' });
+
+    // rooms
+    const living = W.room({ name: 'living room', minX: -7, maxX: 0, minZ: 0, maxZ: 5, ceiling: H, temp: 360 });
+    const kitchen = W.room({ name: 'kitchen', minX: 0, maxX: 7, minZ: 0, maxZ: 5, ceiling: H, temp: 160 });
+    const hall = W.room({ name: 'hallway', minX: -7, maxX: 7, minZ: -1.2, maxZ: 0, ceiling: H, temp: 190 });
+    const kid = W.room({ name: 'kid\'s bedroom', minX: -7, maxX: -2, minZ: -5, maxZ: -1.2, ceiling: H, temp: 110 });
+    const bath = W.room({ name: 'bathroom', minX: -2, maxX: 1, minZ: -5, maxZ: -1.2, ceiling: H, temp: 100 });
+    const master = W.room({ name: 'back bedroom', minX: 1, maxX: 7, minZ: -5, maxZ: -1.2, ceiling: H, temp: 470, sealed: true, smoke: 1 });
+    const houseRooms = [living, kitchen, hall, kid, bath];
+    G.house = { smoke: 0.82 };
+    const heatShare = { 'kitchen': 0.42, 'hallway': 0.5, 'kid\'s bedroom': 0.3, 'bathroom': 0.28 };
+
+    // fires
+    const sofaF = G.fx.add({ pos: V(-3.6, 0.5, 4.0), radius: 1.05, height: 1.9, intensity: 0.85, toughness: 3.2, regrow: 0.02, room: living, heat: 430 });
+    const chairF = G.fx.add({ pos: V(-6.2, 0.45, 2.6), radius: 0.6, height: 1.3, intensity: 0.3, toughness: 1.8, regrow: 0.008, room: living, heat: 180 });
+    const shelfF = G.fx.add({ pos: V(-6.6, 0.6, 0.6), radius: 0.5, height: 1.5, intensity: 0, toughness: 1.8, regrow: 0.02, room: living, heat: 160, out: true });
+    const masterF = G.fx.add({ pos: V(4.7, 0.45, -3.6), radius: 0.9, height: 0.8, intensity: 0.22, toughness: 3, regrow: 0, room: master, heat: 0 });
+    // rollover sheet on the living room ceiling
+    const roll = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 4.6), G.flameSheet()); roll.rotation.x = Math.PI / 2; roll.position.set(-3.5, H - 0.12, 2.5); roll.visible = false; W.root.add(roll);
+
+    const capt = G.npc({ outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', helmet: '#f2f2f0' }, -6.2, 11.8, 0.6, 'point');
+    G.label(capt, 'Captain Hale');
+    const mom = G.npc({ outfit: 'pajamas', skin: '#c58c66', hair: '#3a2416', shirt: '#9a7aa8', pants: '#5a4a6a', female: true, height: 1.65 }, -9, 9.0, -0.4, 'point');
+    G.label(mom, 'Mother');
+    const medic = G.npc({ outfit: 'instructor', skin: '#e2b896', hair: '#a87a3a', height: 1.8 }, 2.6, 10.0, -0.3, 'stand');
+    G.label(medic, 'Medic');
+    const stretcher = new THREE.Group();
+    const pad = MD.rbox(0.62, 0.12, 2.0, 0.05, MD.mat('#2a3f6a', 0.6)); pad.position.y = 0.82; stretcher.add(pad);
+    const frame = MD.rbox(0.66, 0.05, 2.04, 0.02, MD.M.chrome); frame.position.y = 0.74; stretcher.add(frame);
+    for (const [x, z] of [[-0.25, -0.85], [0.25, -0.85], [-0.25, 0.85], [0.25, 0.85]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.66, 8), MD.M.chrome); l.position.set(x, 0.38, z); stretcher.add(l); const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), MD.M.rubber); wh.rotation.z = Math.PI / 2; wh.position.set(x, 0.05, z); stretcher.add(wh); }
+    W.add(stretcher, 1.6, 0, 10.0, Math.PI / 2); W.solid(stretcher);
+    const amb = MD.makeCar('#f4f4f2'); amb.scale.set(1.35, 1.5, 1.25); W.add(amb, 8, 0, 13.0, Math.PI); W.solid(amb);
+    const eng = MD.makeEngine(); W.add(eng, -4, 0, 14.4, 0); G.engine = eng; G.flashLight(V(1.5, 3, 14.4));
+    W.collider(-9.2, 1.3, 13.1, 15.7, 'truck');
+
+    const child = MD.makePerson({ outfit: 'pajamas', skin: '#e2b896', hair: '#6b4a2a', shirt: '#4a7ab0', pants: '#2d4f80', height: 1.22 });
+    MD.pose(child, 'lie'); W.add(child.group, -3.0, 0, -3.3, Math.PI / 2);
+    G.victim(child, { name: 'the boy', pos: V(-3.0, 0, -3.3), weight: 0.85, condition: 100 });
+
+    G.spawn(-5.0, 12.0, -0.25);
+    G.P.masked = true; G.P.onAir = true; G.P.tools = ['axe'];
+    G.audio.siren(5);
+
+    G.obj('pull', 'Pull the attack line from the engine');
+    G.obj('force', 'Force the front door');
+    G.obj('find', 'Find the boy (back bedroom)');
+    G.obj('rescue', 'Get the boy to the medic at the stretcher');
+    G.obj('knock', 'Knock down the living room fire');
+    G.obj('master', 'Make the closed back bedroom safe');
+    G.obj('walk', 'Walk around the house first (360 size-up)', { optional: true });
+    G.radio('Hale', 'Engine 3 on scene. One-story, heavy smoke showing, child reported trapped. Probie, pull the line and force that door. I want a primary search, now.');
+    G.after(6, () => G.radio('Mother', 'Please! My son Eli is in his room in the back! Left side!'));
+
+    G.act({ pos: V(-9.4, 1.2, 14.4), r: 2.4, when: () => !G.P.hose, label: 'Pull the attack line', on: () => { G.pullLine(V(-9.2, 1.1, 14.4), 75); G.done('pull'); } });
+    G.feelDoor(front, false);
+    G.forcibleEntry(front, () => { G.done('force'); G.house.frontOpen = true; G.radio('Hale', 'Door\'s open. Stay low, crew\'s behind you. Find that kid!'); });
+    G.feelDoor(masterDoor, true);
+    G.act({
+      pos: V(4, 1.1, -0.6), r: 1.3, when: () => masterDoor.target === 0, label: 'Open the bedroom door',
+      on: () => {
+        masterDoor.setOpen(1); G.audio.click();
+        if (!master.vented && !masterF.out) {
+          G.S.backdraft = true;
+          G.audio.whoosh();
+          G.tip('Air is rushing IN under you...', 1.2);
+          G.after(1.1, () => {
+            G.audio.boom(); G.shake(1.4);
+            G.fx.fireball(V(4, 1.3, -1.6), V(0, 0.1, 1), 1);
+            const p = G.P.pos; const dz = Math.abs(p.z + 0.6), dx = Math.abs(p.x - 4);
+            if (dx < 3.5 && p.z > -1.4 && p.z < 1.5) G.hurt(G.P.crouch ? 42 : 75, 'Backdraft');
+            ignite(masterF, 1); master.temp = 760; master.smoke = 1;
+            hall.temp = Math.max(hall.temp, 520);
+            G.radio('Hale', 'Backdraft! Back out, back out! You opened a starved room without venting it!');
+          });
+        } else {
+          G.radio('Hale', master.vented ? 'Room\'s vented, smoke\'s lifting. Hit that fire.' : 'Room\'s cooling down. Finish it.');
+          ignite(masterF, Math.max(masterF.intensity, 0.7));
+        }
+      },
+    });
+    const vent = (w) => G.act({
+      pos: w.pos.clone().add(w.normal.clone().multiplyScalar(0.9)), r: 1.6, tool: 'axe', when: () => !w.broken, label: 'Break the window to vent the room',
+      on: () => {
+        G.swing(); G.after(0.25, () => {
+          w.breakGlass(G.fx); G.audio.glass();
+          master.vented = true; G.S.vented = true;
+          for (let i = 0; i < 30; i++) G.fx.spawnSmokeAt(w.pos, w.normal.clone().multiplyScalar(1.5 + Math.random() * 2).add(V((Math.random() - 0.5), 1 + Math.random(), (Math.random() - 0.5))), { size1: 3.5, alpha: 0.75, life: 5 });
+          ignite(masterF, 0.75);
+          G.radio('Hale', 'Good vent. That room was starved for air. Now it can breathe out, not explode in.');
+        });
+      },
+    });
+    vent(winM1); vent(winM2);
+    G.act({ pos: V(-4.5, 1.5, -5.9), r: 1.6, tool: 'axe', when: () => !winKid.broken && G.V.found, label: 'Break the window (vent)', on: () => { G.swing(); G.after(0.25, () => { winKid.breakGlass(G.fx); G.audio.glass(); G.house.vent = (G.house.vent || 0) + 1; }); } });
+
+    function ignite(f, v) { G.fx.ignite(f, v); }
+    let flashT = 0, flashed = false, warned = false, rollWarned = false, shelfLit = false, delivered = false, condT = 0;
+    G.zone({ x1: -20, z1: -20, x2: 20, z2: -5.6, on: () => { if (!G.isDone('walk')) { G.done('walk'); G.radio('Hale', 'Good 360. See those dark windows on the back bedroom? Smoke puffing at the frame? That room\'s ready to backdraft. Vent before entry.'); } } });
+    G.zone({ x1: 8, z1: -6, x2: 20, z2: -1, on: () => { if (!G.isDone('walk')) G.tip('Back bedroom window: black and stained, smoke puffing at the frame. Backdraft sign.', 4); } });
+    G.level.update = (dt, t) => {
+      // smoke and heat model
+      const fireSum = sofaF.intensity + chairF.intensity + shelfF.intensity;
+      const vent = (G.house.frontOpen ? 0.012 : 0) + (G.house.vent || 0) * 0.01 + (winLiv1.broken ? 0.01 : 0) + (winLiv2.broken ? 0.01 : 0);
+      G.house.smoke = Math.max(0.15, Math.min(1, G.house.smoke + (fireSum * 0.006 - vent * (1.2 - fireSum * 0.3)) * dt * 4));
+      for (const r of houseRooms) r.smoke = G.house.smoke * (r === living ? 1 : r === kitchen ? 0.85 : 0.95);
+      if (master.vented) master.smoke = Math.max(0.35, master.smoke - dt * 0.03);
+      const target = 22 + sofaF.intensity * sofaF.heat + chairF.intensity * chairF.heat + shelfF.intensity * shelfF.heat;
+      living.temp += (target - living.temp) * Math.min(1, dt * (target > living.temp ? 0.014 : 0.03));
+      for (const r of [kitchen, hall, kid, bath]) { const tg = 22 + (living.temp - 22) * heatShare[r.name]; r.temp += (tg - r.temp) * Math.min(1, dt * 0.05); }
+      if (master.vented || masterDoor.open > 0.5) { const tg = 22 + masterF.intensity * 420; master.temp += (tg - master.temp) * Math.min(1, dt * 0.06); }
+      // fire spread
+      if (!shelfLit && t > 110 && chairF.intensity > 0.4) { shelfLit = true; ignite(shelfF, 0.4); G.radio('Hale', 'Fire\'s spreading in that front room. Knock it down!'); }
+      // rollover and flashover
+      roll.visible = living.temp > 470; roll.material.uniforms.intensity.value = Math.min(1, (living.temp - 470) / 140); roll.material.uniforms.time.value = t;
+      if (living.temp > 470 && !rollWarned) { rollWarned = true; G.radio('Hale', 'Fire\'s rolling across the ceiling in the front room! Cool it with short bursts of fog up high, or it\'ll flash!'); }
+      if (living.temp > 600 && !flashed) {
+        flashT += dt; if (flashT > 2.2) {
+          flashed = true; G.S.flashover = true;
+          ignite(sofaF, 1); ignite(chairF, 1); ignite(shelfF, 1); living.temp = 900;
+          G.audio.boom(); G.shake(0.8); G.fx.fireball(V(-3.5, 1.8, 2.5), V(0, 0.2, 0), 0.6);
+          G.radio('Hale', 'FLASHOVER! Get out of that room!');
+          winLiv1.breakGlass(G.fx); winLiv2.breakGlass(G.fx);
+        }
+      } else if (living.temp < 560) flashT = Math.max(0, flashT - dt);
+      if (flashed && G.roomOf() === living && living.temp > 700) G.hurt(55 * dt, 'Caught in a flashover');
+      // backdraft signs at the hot door
+      if (!master.vented && masterDoor.target === 0 && Math.random() < dt * 2.5) {
+        const puff = Math.sin(t * 2.2) > 0.3;
+        if (puff) G.fx.spawnSmokeAt(V(4 + (Math.random() - 0.5) * 0.8, 0.05 + Math.random() * 2, -1.12), V((Math.random() - 0.5) * 0.3, 0.3, 0.5), { size0: 0.15, size1: 0.9, life: 2, alpha: 0.6, color: new THREE.Color('#2a2218') });
+        if (Math.random() < 0.3) for (const w of [winM1, winM2]) G.fx.spawnSmokeAt(w.pos.clone().add(w.normal.clone().multiplyScalar(0.15)).add(V(0, (Math.random() - 0.5), 0)), w.normal.clone().multiplyScalar(0.3).add(V(0, 0.6, 0)), { size0: 0.1, size1: 1.2, life: 2.5, alpha: 0.5, color: new THREE.Color('#3a3026') });
+      }
+      if (!warned && !master.vented && masterDoor.target === 0 && G.P.pos.distanceTo(V(4, 0, -0.6)) < 2) { warned = true; G.radio('Hale', 'Easy at that bedroom door. Feel it first. If it\'s hot and puffing, don\'t open it till that room is vented from outside.'); }
+      // smoke out of the house
+      if (Math.random() < dt * 10) {
+        const x = (Math.random() - 0.5) * 14, s = Math.random() < 0.5 ? 1 : -1;
+        G.fx.spawnSmokeAt(V(x, H + 0.1, s * 5.3), V((Math.random() - 0.5) * 0.4, 1 + Math.random(), s * 0.3), { size1: 3.6, life: 7, alpha: 0.5 * G.house.smoke + 0.1 });
+      }
+      if (G.house.frontOpen && Math.random() < dt * 8 * G.house.smoke) G.fx.spawnSmokeAt(V(-1.2 + (Math.random() - 0.5) * 0.8, 1.6 + Math.random() * 0.4, 5.2), V(0, 1.2, 1.4), { size1: 3, life: 5, alpha: 0.55 });
+      // the boy
+      if (!delivered) {
+        const sm = G.house.smoke;
+        G.V.condition -= dt * (G.V.found ? 0.12 : 0.18 + sm * 0.12);
+        condT -= dt;
+        if (G.V.condition < 40 && condT <= 0) { condT = 30; G.radio('Medic', 'That child has been in the smoke a long time. Hurry!'); }
+        if (G.V.condition <= 0) { G.fail('The boy did not survive. Every second in the smoke counts.'); return; }
+        if (G.V.found && !G.isDone('find')) { G.done('find'); G.radio('Hale', 'You found him? Get him out! Fastest way is back the way you came. Follow your hose line.'); }
+        const vp = G.V.obj.group.position;
+        if (G.V.found && Math.abs(vp.x - 1.8) < 2.6 && vp.z > 7.6 && vp.z < 11.5) {
+          delivered = true; G.drop(); G.done('rescue');
+          G.V.obj.group.visible = false;
+          const c2 = MD.makePerson({ outfit: 'pajamas', skin: '#e2b896', hair: '#6b4a2a', shirt: '#4a7ab0', pants: '#2d4f80', height: 1.22 });
+          MD.pose(c2, 'lie'); W.add(c2.group, 1.6, 0.8, 10.6, Math.PI / 2);
+          G.S.childCondition = Math.round(G.V.condition);
+          G.radio('Medic', `I've got him. He's breathing. ${G.V.condition > 50 ? 'He\'s going to make it.' : 'It\'s close, but we\'ve got a pulse.'} Go put that fire out!`);
+          G.audio.ding();
+        }
+      }
+      if ([sofaF, chairF, shelfF].every(f => f.out) && !G.isDone('knock')) { G.done('knock'); G.radio('Hale', 'Front room\'s knocked down. Nice job.'); }
+      if (masterF.out && !G.isDone('master')) { G.done('master'); G.radio('Hale', 'Back bedroom\'s out.'); }
+      if (G.isDone('rescue') && G.isDone('knock') && G.isDone('master') && !G.won) { G.radio('Hale', 'All companies, fire is under control. Probie... good work tonight.'); G.win(); }
+    };
+  },
+  rate(G) {
+    let s = 1;
+    if ((G.S.childCondition || 0) > 40) s++;
+    if (!G.S.backdraft && !G.S.flashover && G.time < 480) s++;
+    return Math.min(3, s);
+  },
+};
+
+export const LEVELS = [L1, L2, L3, L4, L5];
