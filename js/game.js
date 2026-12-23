@@ -366,6 +366,7 @@ export class Game {
     this.fx = new FireSystem(this.W.root, this.audio);
     this.stream = new Stream(this.fx);
     this.P = { pos: V(0, 0, 0), yaw: 0, pitch: 0, crouch: false, eye: STAND, air: 4500, health: 100, masked: false, onAir: false, tools: [], tool: 'hands', hose: null, pattern: 'straight', stillT: 0, breathT: 0, hurtT: 0, lowAir: false };
+    this.ambulance = null;
     this.visorHits = 0; this.visorBreath = 0; this.visorWipe = false; if (this.ui && this.ui.visorReset) this.ui.visorReset();
     this.S = {}; this.V = null; this.objectives = []; this.timers = []; this.time = 0;
     this.puddles = []; this.streamMesh = null;
@@ -467,6 +468,7 @@ export class Game {
     this.W.update(dt);
     if (this.level.update) this.level.update(dt, this.time);
     if (this.engine) MD.animateFlashers(this.engine, this.time);
+    if (this.ambulance) MD.animateFlashers(this.ambulance, this.time + 0.25);
     if (this.flash) { const on = (this.time * 3) % 1 < 0.5; this.flash[0].intensity = on ? 40 : 4; this.flash[1].intensity = on ? 3 : 25; }
     this.animatePeople(dt);
     this.P.yaw = -0.45 + Math.sin(this.time * 0.08) * 0.25; this.P.pitch = 0.08;
@@ -583,6 +585,7 @@ export class Game {
     this.W.update(dt);
     if (this.level.update && !this.over) this.level.update(dt, this.time);
     if (this.engine) MD.animateFlashers(this.engine, this.time);
+    if (this.ambulance) MD.animateFlashers(this.ambulance, this.time + 0.25);
     if (this.flash) { const on = (this.time * 3) % 1 < 0.5; this.flash[0].intensity = on ? 40 : 4; this.flash[1].intensity = on ? 3 : 25; }
     this.animatePeople(dt);
     this.fx.update(dt, this.camera, { lightScale: 1 });

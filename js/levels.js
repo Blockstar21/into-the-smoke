@@ -532,7 +532,7 @@ const L5 = {
     const frame = MD.rbox(0.66, 0.05, 2.04, 0.02, MD.M.chrome); frame.position.y = 0.74; stretcher.add(frame);
     for (const [x, z] of [[-0.25, -0.85], [0.25, -0.85], [-0.25, 0.85], [0.25, 0.85]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.66, 8), MD.M.chrome); l.position.set(x, 0.38, z); stretcher.add(l); const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), MD.M.rubber); wh.rotation.z = Math.PI / 2; wh.position.set(x, 0.05, z); stretcher.add(wh); }
     W.add(stretcher, 1.6, 0, 10.0, Math.PI / 2); W.solid(stretcher);
-    const amb = MD.makeCar('#f4f4f2'); amb.scale.set(1.35, 1.5, 1.25); W.add(amb, 8, 0, 13.0, Math.PI); W.solid(amb);
+    const amb = MD.makeAmbulance(); W.add(amb, 8, 0, 13.0, Math.PI); W.solid(amb); G.ambulance = amb;
     const eng = MD.makeEngine(); W.add(eng, -4, 0, 14.4, 0); G.engine = eng; G.flashLight(V(1.5, 3, 14.4));
     W.collider(-9.2, 1.3, 13.1, 15.7, 'truck');
 
