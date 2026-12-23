@@ -429,7 +429,7 @@ export class Game {
     this.fx = new FireSystem(this.W.root, this.audio);
     this.stream = new Stream(this.fx);
     this.P = { pos: V(0, 0, 0), yaw: 0, pitch: 0, crouch: false, eye: STAND, air: 4500, health: 100, masked: false, onAir: false, tools: [], tool: 'hands', hose: null, pattern: 'straight', stillT: 0, breathT: 0, hurtT: 0, lowAir: false };
-    this.ambulance = null; this.ticOn = false; this.gloveWear = { wet: 0, soot: 0, dripT: 0, lastWet: -1, lastSoot: -1 };
+    this.ambulance = null; this.ticOn = false; this.wetMarks = []; this.gloveWear = { wet: 0, soot: 0, dripT: 0, lastWet: -1, lastSoot: -1 };
     this.visorHits = 0; this.visorBreath = 0; this.visorWipe = false; if (this.ui && this.ui.visorReset) this.ui.visorReset();
     this.S = {}; this.V = null; this.objectives = []; this.timers = []; this.time = 0;
     this.puddles = []; this.streamMesh = null;
@@ -768,6 +768,7 @@ export class Game {
   }
 
   updateWater(dt) {
+    this.dryWalls(dt);
     const W = this.W, fires = this.fx.fires;
     this.fx.water.update(dt, (p) => {
       if (p.pos.y < 0.03) {
@@ -779,6 +780,7 @@ export class Game {
       const c = W.inside(p.pos.x, p.pos.z, p.pos.y);
       if (c) {
         this.splash(p, p.vel.clone().normalize().negate());
+        if (Math.random() < 0.35) this.wetWall(p.pos, c);
         if (c.tag === 'door') { const d = W.doors.find(d => d.collider === c); if (d && d.hot && Math.random() < 0.08) { this.fx.spawnSteam(p.pos, 0.5); d.steamed = true; } }
         return false;
       }
@@ -812,6 +814,41 @@ export class Game {
     }
     if (Math.random() < 0.25) fx.steam.spawn({ pos: p.pos.clone(), vel: V((Math.random() - 0.5) * 1.5, 0.4 + Math.random() * 0.4, (Math.random() - 0.5) * 1.5), life: 0.6, size0: 0.15, size1: 0.8, alpha: 0.22, color: new THREE.Color('#e3edf3') });
   }
+  // Dark wet patches that spread on walls where the stream hits, run down a little and dry slowly.
+  // A hot wall steams where the water lands.
+  wetWall(pos, c) {
+    if (!this.wetMarks) this.wetMarks = [];
+    const dx = Math.min(Math.abs(pos.x - c.minX), Math.abs(pos.x - c.maxX)), dz = Math.min(Math.abs(pos.z - c.minZ), Math.abs(pos.z - c.maxZ));
+    let n, face;
+    if (dx < dz) { const left = Math.abs(pos.x - c.minX) < Math.abs(pos.x - c.maxX); n = V(left ? -1 : 1, 0, 0); face = left ? c.minX : c.maxX; }
+    else { const near = Math.abs(pos.z - c.minZ) < Math.abs(pos.z - c.maxZ); n = V(0, 0, near ? -1 : 1); face = near ? c.minZ : c.maxZ; }
+    const at = V(n.x ? face + n.x * 0.012 : pos.x, Math.max(0.15, pos.y), n.z ? face + n.z * 0.012 : pos.z);
+    let best = null;
+    for (const m of this.wetMarks) if (m.userData.n.equals(n) && m.position.distanceTo(at) < 0.45) { best = m; break; }
+    const room = this.W.roomAt(at.x - n.x * 0.3, at.z - n.z * 0.3);
+    if (room && room.temp > 140 && Math.random() < 0.12) this.fx.spawnSteam(at, 0.5);
+    if (best) {
+      const sc = Math.min(1.6, best.scale.x + 0.01); best.scale.set(sc, Math.min(2.4, best.scale.y + 0.016), 1);
+      best.userData.wet = Math.min(1, best.userData.wet + 0.05); return;
+    }
+    if (!this.wetTex) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+      const g = x.createRadialGradient(32, 26, 2, 32, 30, 30); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.7, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+      for (let k = 0; k < 6; k++) { x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(14 + k * 7 + Math.random() * 4, 30, 2.5, 20 + Math.random() * 14); }
+      this.wetTex = new THREE.CanvasTexture(cv);
+    }
+    if (this.wetMarks.length > 48) { const old = this.wetMarks.shift(); this.W.root.remove(old); old.material.dispose(); }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.8), new THREE.MeshPhysicalMaterial({ color: '#000000', roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.0, alphaMap: this.wetTex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    m.position.copy(at); m.position.y -= 0.15; m.lookAt(at.clone().add(n)); m.scale.set(0.5, 0.5, 1);
+    m.userData = { n, wet: 0.3 }; m.renderOrder = 1;
+    this.W.root.add(m); this.wetMarks.push(m);
+  }
+  dryWalls(dt) {
+    if (!this.wetMarks) return;
+    for (const m of this.wetMarks) { m.userData.wet = Math.max(0, m.userData.wet - dt * 0.012); m.material.opacity = 0.42 * Math.min(1, m.userData.wet * 1.6); }
+  }
+
   // Puddles that spread where the water lands.
   wetFloor(x, z) {
     if (!this.puddles) this.puddles = [];
