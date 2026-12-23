@@ -352,6 +352,9 @@ export class Game {
     this.audio.click();
     this.rebuildHose();
     this.tip('Line pulled. Hold SPRAY (Space / click / RT / trigger) to flow water. Switch pattern with F / Y / FOG.', 5);
+    // back at the engine you can stretch more line, up to three extra 50-foot lengths
+    this.act({ pos: origin.clone(), r: 2.6, priority: 1, when: () => this.P.hose === h && (h.extra || 0) < 3 && h.len > h.max * 0.4,
+      label: 'Add 50 ft of hose', on: () => { h.max += 15; h.extra = (h.extra || 0) + 1; this.audio.click(); this.tip(`Another length added. You have ${Math.round(h.max * 3.28)} ft of line now. Walk back toward the engine to take up slack.`, 4); } });
   }
   rebuildHose() {
     const h = this.P.hose; if (!h) return;
@@ -650,13 +653,21 @@ export class Game {
       const d = Math.hypot(P.pos.x - last.x, P.pos.z - last.z);
       if (h.len + d > h.max) {
         const k = Math.max(0, h.max - h.len) / d; P.pos.x = last.x + (P.pos.x - last.x) * k; P.pos.z = last.z + (P.pos.z - last.z) * k;
-        if (!this.hoseWarnT || this.time > this.hoseWarnT) { this.tip('Out of hose. The line won\'t reach any further.', 2); this.hoseWarnT = this.time + 4; }
+        if (!this.hoseWarnT || this.time > this.hoseWarnT) { this.tip((h.extra || 0) < 3 ? 'Out of hose. Go back to the engine and press ACT to add another length.' : 'Out of hose. The line won\'t reach any further.', 3); this.hoseWarnT = this.time + 4; }
       } else if (d > 0.8) {
         h.points.push(V(P.pos.x, 0.06, P.pos.z)); h.len += d; this.rebuildHose();
-      } else if (h.points.length > 2) {
-        // walking back along the line takes the slack back up
-        const prev = h.points[h.points.length - 2];
-        if (Math.hypot(P.pos.x - prev.x, P.pos.z - prev.z) < 0.5) { h.points.pop(); h.len = Math.max(0, h.len - Math.hypot(last.x - prev.x, last.z - prev.z)); this.rebuildHose(); }
+      } else if (h.points.length > 1) {
+        // walking back toward the engine takes the slack up: you don't have to retrace the line exactly,
+        // just head back roughly along it and the line behind you shortens
+        let changed = false;
+        for (let guard = 0; guard < 6 && h.points.length > 1; guard++) {
+          const L2 = h.points[h.points.length - 1], prev = h.points[h.points.length - 2];
+          const dPrev = Math.hypot(P.pos.x - prev.x, P.pos.z - prev.z), dLast = Math.hypot(P.pos.x - L2.x, P.pos.z - L2.z);
+          const seg = Math.hypot(L2.x - prev.x, L2.z - prev.z) || 1;
+          if (dPrev < seg + 0.35 && dPrev < dLast + 0.6 && dPrev < 2.2) { h.points.pop(); h.len = Math.max(0, h.len - seg); changed = true; }
+          else break;
+        }
+        if (changed) { h.points.push(V(P.pos.x, 0.06, P.pos.z)); h.len += Math.hypot(P.pos.x - h.points[h.points.length - 2].x, P.pos.z - h.points[h.points.length - 2].z); this.rebuildHose(); }
       }
     }
     if (P.hose && P.hose.tail) {

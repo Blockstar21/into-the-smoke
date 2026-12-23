@@ -74,8 +74,10 @@
   </div>
   <button data-btn="mayday" class="tb mayday">MAYDAY</button>
   <button data-btn="tic" class="tb tic">TIC</button>
-  <button id="wipeBtn" data-btn="wipe" class="tb wipe hidden">WIPE MASK</button>
 </div>
+
+<!-- the mask wipe button sits on its own layer above the HUD so instructions never cover it -->
+<button id="wipeBtn" data-btn="wipe" class="tb wipe hidden">WIPE MASK</button>
 
 <!-- menus -->
 <div id="menu" class="screen">
@@ -172,6 +174,7 @@
     <h3>Staying alive</h3>
     <ul class="rules">
       <li><b>Stay low.</b> Heat and smoke gather at the ceiling. Crouching keeps you cooler and lets you see.</li>
+      <li><b>Managing the hose.</b> Walk back toward the engine and the line takes up its own slack. If you run out of line, go back to the engine and press ACT to add another 50 ft (up to three times).</li>
       <li><b>Watch your air.</b> At 1,500 psi the low air alarm rings. That's your signal to get out. MAYDAY calls for help and shows your way out along the hose.</li>
       <li><b>Feel doors first.</b> A hot door with smoke puffing at the gap, plus dark stained windows, means a backdraft. Vent that room from outside before you open it.</li>
       <li><b>Flashover.</b> Fire rolling across the ceiling means the whole room is about to ignite. Cool the ceiling with short bursts of fog, or get out.</li>

@@ -8,7 +8,7 @@ import { Visor } from './visor.js';
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'into-the-smoke:save';
 const SAVE_VERSION = 1;
-const BUILD = 'Update 59';
+const BUILD = 'Update 60';
 
 // ------------------------------------------------------------ saves (never lose progress across updates)
 function blankSave() {
@@ -167,7 +167,7 @@ const ui = {
       const eyeSmoke = room && g.layerY ? (P.eye > g.layerY(room) - 0.2 ? room.smoke : room.smoke * 0.25) : 0;
       visor.update({ masked: !!P.masked && !g.preview, inVR: !!(g.xr && g.xr.session), smoke: eyeSmoke, heat: P.headT || 20 });
       const dirty = P.masked && !g.preview && visor.sootAmt > 0.3;
-      $('wipeBtn') && $('wipeBtn').classList.toggle('hidden', !(dirty && document.body.classList.contains('touch')));
+      $('wipeBtn') && $('wipeBtn').classList.toggle('hidden', !(dirty && document.body.classList.contains('touch') && !$('touchLayer').classList.contains('hidden')));
       if (dirty && !sootTipShown && !(g.xr && g.xr.session)) { sootTipShown = true; g.tip(`Soot is building up on your mask. Wipe it with your glove: ${g.ctl('wipe')}.`, 5); }
     }
     const showAir = P.onAir;
