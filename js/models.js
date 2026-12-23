@@ -1198,6 +1198,78 @@ export function makeWallPlate(kind = 'outlet') {
   return g;
 }
 
+// ---------------------------------------------------------------- fire station pieces
+// A firefighter's gear as it hangs in the station: coat on a hook with the sleeves down,
+// pants pushed down over the boots, helmet on the shelf, air pack on its bracket.
+export function makeGearSet(helmetColor = '#151515', seed = 1) {
+  const g = new THREE.Group();
+  const tm = M.turnout;
+  // coat: hollow shell with collar, hanging from the hook
+  const coat = mesh(lathe([[0.18, 0], [0.2, 0.1], [0.19, 0.35], [0.17, 0.55], [0.1, 0.66], [0.07, 0.7]], 22), tm);
+  coat.material = tm; coat.scale.set(0.62, 1, 1); coat.position.y = 0.95; g.add(coat);
+  for (const y of [0.08, 0.36]) { const b = mesh(new THREE.TorusGeometry(0.192, 0.014, 6, 26), M.reflect); b.rotation.x = Math.PI / 2; b.scale.set(0.62, 1, 1); b.position.y = 0.95 + y; g.add(b); }
+  const flap = rbox(0.03, 0.62, 0.06, 0.01, tm); at(flap, 0.12, 1.25, 0.0); g.add(flap);
+  for (const sz of [-1, 1]) {
+    const sl = capsule(0.055, 0.5, tm, 10); at(sl, 0.02, 1.32, sz * 0.2, sz * 0.12); g.add(sl);
+    for (const [y, m] of [[1.12, M.reflect], [1.105, M.silverTape], [1.09, M.reflect]]) { const bnd = mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.014, 14, 1, true), m); at(bnd, 0.02 + 0.0, y, sz * 0.225, sz * 0.12); g.add(bnd); }
+    const cuff = mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 14), mat('#2a2622', 0.9)); cuff.rotation.x = Math.PI / 2; at(cuff, 0.02, 1.04, sz * 0.23); g.add(cuff);
+  }
+  const hook = mesh(new THREE.TorusGeometry(0.04, 0.008, 6, 12, Math.PI * 1.4), M.chrome); at(hook, -0.08, 1.68, 0, 0, Math.PI / 2); g.add(hook);
+  // pants bunkered down around the boots, suspenders hanging out
+  for (const sz of [-0.12, 0.12]) {
+    const boot = mesh(lathe([[0.0, 0], [0.06, 0], [0.065, 0.04], [0.06, 0.32], [0.065, 0.36], [0.0, 0.37]], 16), M.rubber); at(boot, 0.25, 0, sz); g.add(boot);
+    const toe = sphere(0.06, M.rubber, 12, 8); toe.scale.set(1.6, 0.7, 1); at(toe, 0.33, 0.05, sz); g.add(toe);
+    const bunch = mesh(lathe([[0.0, 0.2], [0.11, 0.22], [0.13, 0.3], [0.12, 0.4], [0.135, 0.48], [0.11, 0.56], [0.0, 0.58]], 16), tm); at(bunch, 0.25, 0, sz); g.add(bunch);
+    for (const [y, m] of [[0.34, M.reflect], [0.36, M.silverTape], [0.38, M.reflect]]) { const bnd = mesh(new THREE.CylinderGeometry(0.128, 0.13, 0.014, 16, 1, true), m); at(bnd, 0.25, y, sz); g.add(bnd); }
+  }
+  const sus = mesh(new THREE.TorusGeometry(0.16, 0.012, 5, 18, Math.PI), mat('#b3261e', 0.7)); at(sus, 0.3, 0.6, 0, 0, Math.PI / 2, Math.PI); g.add(sus);
+  // helmet on the shelf and the air pack on its bracket
+  const helm = makeHelmet(helmetColor); helm.position.set(0.15, 2.0, 0); helm.rotation.y = -Math.PI / 2; g.add(helm);
+  const pack = new THREE.Group();
+  const plate = softBox(0.06, 0.55, 0.3, 0.02, mat('#202224', 0.5), 0.004, seed); pack.add(plate);
+  const bottle = capsule(0.085, 0.45, mat('#2c2f33', 0.3, 0.65, { physical: true, clearcoat: 0.6 }), 16); at(bottle, 0.1, 0, 0); pack.add(bottle);
+  const valve = cyl(0.025, 0.025, 0.06, M.chrome, 10); at(valve, 0.1, -0.31, 0); pack.add(valve);
+  for (const sz of [-0.11, 0.11]) { const strap = mesh(new THREE.TorusGeometry(0.2, 0.014, 5, 16, Math.PI), M.black); at(strap, -0.02, 0.1, sz, 0, Math.PI / 2, 0); strap.scale.set(1, 1.3, 1); pack.add(strap); }
+  const mask = sphere(0.08, mat('#1a1a1a', 0.5), 14, 10); mask.scale.set(0.7, 1.1, 0.9); at(mask, 0.12, -0.42, 0.12); pack.add(mask);
+  const lensM = sphere(0.075, new THREE.MeshPhysicalMaterial({ color: '#cfd8de', transmission: 0.7, roughness: 0.05, transparent: true, opacity: 0.5 }), 14, 10); lensM.scale.set(0.5, 1.0, 0.85); at(lensM, 0.16, -0.41, 0.12); pack.add(lensM);
+  pack.position.set(0.2, 1.4, 0.48); g.add(pack);
+  const name = mesh(new THREE.PlaneGeometry(0.3, 0.08), new THREE.MeshStandardMaterial({ map: TX.label([['PROBIE', 'ORTIZ', 'KANE', 'BELL', 'NOVAK', 'DAWES'][seed % 6]], { bg: '#e8e2d0', fg: '#1a1a1a', w: 256, h: 64 }), roughness: 0.6 }));
+  at(name, 0.36, 2.25, 0, 0, Math.PI / 2); g.add(name);
+  g.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  return g;
+}
+// Sectional overhead door, mostly raised, with window panels; for station bays.
+export function makeBayDoor(w = 4.2, h = 4.4, open = 0.8) {
+  const g = new THREE.Group();
+  const panelM = mat('#d8dadc', 0.4, 0.6);
+  const n = 5, ph = h / n, shown = Math.max(1, Math.round(n * (1 - open)));
+  for (let i = 0; i < shown; i++) {
+    const p = rbox(w, ph - 0.02, 0.05, 0.015, panelM); at(p, 0, h - ph * (i + 0.5), 0); g.add(p);
+    if (i === shown - 1) for (let k = 0; k < 4; k++) { const win = rbox(w / 5, ph * 0.45, 0.02, 0.01, mat('#9fb4c2', 0.05, 0.1, { emissive: '#dfe8ee', emissiveIntensity: 0.5 })); at(win, -w / 2 + w / 5 * (k + 0.75), h - ph * (i + 0.5), 0.03); g.add(win); }
+  }
+  for (const sx of [-1, 1]) { const track = rbox(0.06, h + 0.2, 0.08, 0.01, mat('#7a7e83', 0.4, 0.8)); at(track, sx * (w / 2 + 0.05), h / 2, 0); g.add(track); }
+  return g;
+}
+// Exhaust extraction hose hanging from a ceiling rail down to an engine tailpipe.
+export function makeExhaustHose(len = 4) {
+  const g = new THREE.Group();
+  const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.2, -len * 0.4, 0.1), new THREE.Vector3(0.1, -len * 0.75, 0.3), new THREE.Vector3(0, -len, 0.6)];
+  const tube = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.08, 12), mat('#b3261e', 0.7, 0, { map: TX.hoseJacket().map }));
+  g.add(tube);
+  for (let k = 0; k < 14; k++) { const r = mesh(new THREE.TorusGeometry(0.083, 0.007, 4, 14), mat('#1a1a1a', 0.7)); const p = new THREE.CatmullRomCurve3(pts).getPoint(k / 14); r.position.copy(p); r.rotation.x = Math.PI / 2; g.add(r); }
+  const nozzle = mesh(lathe([[0.08, -0.15], [0.1, -0.05], [0.08, 0.0]], 14), mat('#2a2a2a', 0.5, 0.4)); nozzle.position.copy(pts[3]); g.add(nozzle);
+  return g;
+}
+// Wall-mounted fire extinguisher.
+export function makeExtinguisher() {
+  const g = new THREE.Group();
+  const body = mesh(lathe([[0.0, 0], [0.075, 0], [0.08, 0.04], [0.08, 0.42], [0.06, 0.48], [0.02, 0.5], [0.0, 0.51]], 18), mat('#c3141b', 0.3, 0.3, { physical: true, clearcoat: 0.8 })); g.add(body);
+  const head = rbox(0.06, 0.06, 0.12, 0.01, M.chrome); at(head, 0, 0.54, 0.02); g.add(head);
+  const hose = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.52, 0.06), new THREE.Vector3(0.05, 0.4, 0.1), new THREE.Vector3(0.08, 0.15, 0.09)]), 12, 0.01, 6), M.black); g.add(hose);
+  const tag = rbox(0.05, 0.07, 0.003, 0.002, mat('#f2e8a0', 0.6)); at(tag, 0.04, 0.5, 0.08); g.add(tag);
+  return g;
+}
+
 // ---------------------------------------------------------------- house exterior pieces
 // Louvered shutter.
 export function makeShutter(h = 1.3, w = 0.42, color = '#2c3a33') {

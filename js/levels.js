@@ -192,15 +192,13 @@ const L1 = {
     for (let i = 0; i < 6; i++) {
       const z = -2 + i * 1.5;
       const loc = new THREE.Group();
-      const back = MD.rbox(0.5, 2.2, 1.4, 0.04, MD.mat('#6e7780', 0.5, 0.6)); back.position.set(-0.1, 1.1, 0); loc.add(back);
-      const shelf = MD.rbox(0.6, 0.05, 1.4, 0.02, MD.mat('#6e7780', 0.5, 0.6)); shelf.position.set(0.1, 1.9, 0); loc.add(shelf);
-      const coat = new THREE.Mesh(new THREE.LatheGeometry([[0.12, 0], [0.2, 0.05], [0.2, 0.6], [0.15, 0.7], [0.06, 0.74]].map(p => new THREE.Vector2(...p)), 18), MD.M.turnout);
-      coat.scale.set(0.7, 1, 1); coat.position.set(0.25, 0.95, 0); coat.castShadow = true; loc.add(coat);
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.015, 6, 20), MD.M.reflect); band.rotation.x = Math.PI / 2; band.scale.set(0.7, 1, 1); band.position.set(0.25, 1.15, 0); loc.add(band);
-      const helm = MD.makeHelmet(i % 3 ? '#151515' : '#d8b018'); helm.position.set(0.25, 1.95, 0); helm.rotation.y = -Math.PI / 2; loc.add(helm);
-      for (const bz of [-0.13, 0.13]) { const boot = MD.rbox(0.28, 0.4, 0.13, 0.05, MD.M.rubber); boot.position.set(0.3, 0.2, bz); loc.add(boot); }
-      const pants = MD.rbox(0.3, 0.25, 0.42, 0.1, MD.M.turnout); pants.position.set(0.3, 0.45, 0); loc.add(pants);
-      const scba = MD.rbox(0.2, 0.6, 0.3, 0.09, MD.mat('#2c2f33', 0.35, 0.6)); scba.position.set(0.12, 1.4, 0.45); loc.add(scba);
+      // open steel gear locker: back, side posts, top shelf; the gear hangs inside
+      const steel = MD.mat('#6e7780', 0.45, 0.65);
+      const back = MD.rbox(0.04, 2.4, 1.4, 0.01, steel); back.position.set(-0.3, 1.2, 0); loc.add(back);
+      for (const sz of [-0.7, 0.7]) { const post = MD.rbox(0.62, 2.4, 0.04, 0.01, steel); post.position.set(0.0, 1.2, sz); loc.add(post); }
+      const shelf = MD.rbox(0.62, 0.04, 1.4, 0.01, steel); shelf.position.set(0.0, 1.88, 0); loc.add(shelf);
+      const topS = MD.rbox(0.62, 0.04, 1.4, 0.01, steel); topS.position.set(0.0, 2.4, 0); loc.add(topS);
+      const gear = MD.makeGearSet(i % 3 ? '#151515' : '#d8b018', i); gear.position.set(-0.25, 0, 0); loc.add(gear);
       W.add(loc, -11.6, 0, z, 0);
     }
     W.collider(-12, -11.0, -3, 7, 'lockers');
@@ -222,6 +220,21 @@ const L1 = {
       W.add(g, x, 0, z); W.collider(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 'prop');
     };
     barrel(8.6, 1.2); barrel(8.6, 4.2);
+    // station bay details: raised overhead doors, exhaust hose to the engine, lights, drain, sign, extinguisher, hose rack
+    for (const z of [-4.5, 4.5]) { const bd = MD.makeBayDoor(4.2, 4.4, 0.85); bd.position.set(11.95, 0, z); bd.rotation.y = Math.PI / 2; W.root.add(bd); }
+    { const ex = MD.makeExhaustHose(4.6); ex.position.set(-4.0, 6.1, -4.0); W.root.add(ex); const railX = MD.rbox(9, 0.08, 0.1, 0.02, MD.mat('#7a7e83', 0.4, 0.8)); railX.position.set(0.5, 6.12, -4.0); W.root.add(railX); }
+    for (const [lx, lz] of [[-6, -4.5], [1, -4.5], [8, -4.5], [-6, 4.5], [1, 4.5], [8, 4.5]]) {
+      const fix = MD.rbox(2.4, 0.08, 0.3, 0.03, MD.mat('#c8ccd0', 0.4, 0.5)); fix.position.set(lx, 6.08, lz); W.root.add(fix);
+      const tube = MD.rbox(2.3, 0.03, 0.22, 0.01, MD.mat('#ffffff', 0.2, 0, { emissive: '#f4f8ff', emissiveIntensity: 1.4 })); tube.position.set(lx, 6.03, lz); W.root.add(tube);
+    }
+    { const drain = MD.makeStormDrain(); drain.scale.set(16, 1, 0.5); drain.position.set(1, 0.012, 0); W.root.add(drain); }
+    { const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.8), new THREE.MeshStandardMaterial({ map: TX.label(['HARLAN FIRE ACADEMY'], { bg: '#7a0d12', fg: '#f3d36b', border: '#f3d36b', w: 1024, h: 196 }), roughness: 0.5 })); sign.position.set(0, 4.8, 8.83); sign.rotation.y = Math.PI; W.root.add(sign); }
+    { const ext = MD.makeExtinguisher(); ext.position.set(-11.83, 1.0, -7.5); ext.rotation.y = Math.PI / 2; W.root.add(ext); const ext2 = MD.makeExtinguisher(); ext2.position.set(6, 1.0, 8.83); ext2.rotation.y = Math.PI; W.root.add(ext2); }
+    { // rolled hose stacked on a wall rack
+      const hj = TX.hoseJacket(); const rackM = MD.mat('#5a5e64', 0.5, 0.6);
+      for (let k = 0; k < 2; k++) { const bar = MD.rbox(2.2, 0.05, 0.05, 0.01, rackM); bar.position.set(-6 + 0, 1.0 + k * 0.6, -8.7); W.root.add(bar); }
+      for (let k = 0; k < 5; k++) { const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.09, 24), MD.mat(k % 2 ? '#e6c21f' : '#c7261d', 0.85, 0, { map: hj.map })); roll.rotation.x = Math.PI / 2; roll.position.set(-6.85 + k * 0.42, 1.31 + (k % 2) * 0.6, -8.62); roll.castShadow = true; W.root.add(roll); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 12), MD.mat('#b8862e', 0.3, 1)); hub.rotation.x = Math.PI / 2; hub.position.copy(roll.position); W.root.add(hub); }
+    }
     const bayRoom = { ceiling: 6.0 };
     const b1 = G.fx.add({ pos: V(8.6, 0.8, 1.2), radius: 0.35, height: 1.1, intensity: 0, out: true, toughness: 0.8, regrow: 0.02, room: bayRoom, noScorch: true });
     const b2 = G.fx.add({ pos: V(8.6, 0.8, 4.2), radius: 0.35, height: 1.1, intensity: 0, out: true, toughness: 0.8, regrow: 0.02, room: bayRoom, noScorch: true });
@@ -307,6 +320,27 @@ const L2 = {
       const w = MD.makeWindow(1.2, 1.4, { dark: true, frame: '#5a5d60' }); w.position.set(k * 2.4, 2 + f * 3.3, 4.02); tower.add(w);
     }
     const rail = MD.rbox(8.2, 0.08, 8.2, 0.04, MD.mat('#c0141c', 0.5)); rail.position.y = 15; tower.add(rail);
+    // soot streaks above the burn-room windows, steel stairs up the side, balconies, standpipe
+    const sootTex = TX.glow();
+    for (let f = 0; f < 4; f++) for (let k = -1; k <= 1; k++) if ((f + k) % 2 === 0) {
+      const st = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.6), new THREE.MeshStandardMaterial({ map: sootTex, color: '#14110e', roughness: 1, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      st.position.set(k * 2.4, 3.2 + f * 3.3, 4.04); tower.add(st);
+    }
+    const stM = MD.mat('#9a4a1c', 0.6, 0.5);
+    for (let f = 0; f < 4; f++) {
+      const y0 = f * 3.3, x0 = 4.4;
+      for (const sz of [-0.55, 0.55]) { const strng = MD.rbox(0.06, 0.25, 4.4, 0.02, stM); strng.position.set(x0 + sz, y0 + 1.65, 0); strng.rotation.x = f % 2 ? 0.64 : -0.64; tower.add(strng); }
+      for (let k = 0; k < 11; k++) { const t = k / 10; const step = MD.rbox(1.0, 0.03, 0.28, 0.01, stM); step.position.set(x0, y0 + t * 3.3, (f % 2 ? -1 : 1) * (1.75 - t * 3.5)); tower.add(step); }
+      const land = MD.rbox(1.2, 0.06, 1.2, 0.02, stM); land.position.set(x0, y0 + 3.3, (f % 2 ? 1 : -1) * 2.3); tower.add(land);
+      const rail = MD.rbox(0.04, 0.04, 4.6, 0.01, stM); rail.position.set(x0 + 0.6, y0 + 2.6, 0); rail.rotation.x = f % 2 ? 0.64 : -0.64; tower.add(rail);
+    }
+    for (let f = 1; f < 4; f++) {
+      const bal = MD.rbox(3, 0.15, 1.2, 0.03, conc); bal.position.set(0, f * 3.3 + 0.1, 4.6); tower.add(bal);
+      const br = MD.rbox(3, 0.05, 0.05, 0.01, MD.mat('#c0141c', 0.5)); br.position.set(0, f * 3.3 + 1.15, 5.18); tower.add(br);
+      for (let k = 0; k < 7; k++) { const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 6), MD.mat('#c0141c', 0.5)); p2.position.set(-1.45 + k * 0.48, f * 3.3 + 0.67, 5.18); tower.add(p2); }
+    }
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 14, 12), MD.mat('#c0141c', 0.4, 0.4)); pipe.position.set(-3.7, 7, 4.1); tower.add(pipe);
+    for (let f = 0; f < 4; f++) { const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.12, 12), MD.mat('#b8862e', 0.3, 1)); sc.rotation.x = Math.PI / 2; sc.position.set(-3.7, 1.0 + f * 3.3, 4.22); tower.add(sc); }
     W.add(tower, 22, 0, 20, -0.3); W.solid(tb);
     const tree = MD.makeTree(3, 1.2); W.add(tree, -25, 0, 20);
     const tree2 = MD.makeTree(7, 1.1); W.add(tree2, 30, 0, -16);
