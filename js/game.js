@@ -416,12 +416,14 @@ export class Game {
     if (vm.setGrip) vm.setGrip(t);
     this.ui.tool(t, this.P.pattern);
     this.layoutVM();
+    this.vmSwap = { t: 0 }; // bring the new tool up from below the view
   }
   layoutVM() {
     const vm = this.vm, t = this.P ? this.P.tool : 'hands';
     const inXR = !!this.xr.session;
     vm.left.visible = !inXR; vm.right.visible = !inXR;
     if (inXR) {
+      vm.root.rotation.set(0, 0, 0); vm.root.position.set(0, 0, 0);
       vm.nozzle.position.set(0, -0.02, -0.06); vm.nozzle.rotation.set(-0.5, 0, 0);
       vm.axe.position.set(0, -0.05, 0.05); vm.axe.rotation.set(-1.0, 0, 0);
       vm.halligan.visible = false;
@@ -429,18 +431,19 @@ export class Game {
     }
     if (t === 'nozzle') {
       vm.nozzle.position.set(0.1, -0.22, -0.48); vm.nozzle.rotation.set(0.04, 0.02, 0);
-      vm.right.position.set(0.12, -0.3, -0.43); vm.right.rotation.set(0.5, -0.2, 0.15);
-      vm.left.position.set(0.06, -0.2, -0.66); vm.left.rotation.set(0.1, 0.35, -0.9);
+      vm.right.position.set(0.12, -0.3, -0.43); vm.right.rotation.set(0.5, 0.25, 0.1);
+      vm.left.position.set(0.06, -0.2, -0.66); vm.left.rotation.set(0.35, -0.4, -0.4);
     } else if (t === 'axe') {
       vm.axe.position.set(0.3, -0.42, -0.42); vm.axe.rotation.set(-0.25, 0.25, -0.35);
-      vm.right.position.set(0.3, -0.37, -0.42); vm.right.rotation.set(0.3, -0.2, 0.1);
+      vm.right.position.set(0.3, -0.37, -0.42); vm.right.rotation.set(0.3, 0.2, 0.1);
       vm.halligan.position.set(-0.3, -0.5, -0.5); vm.halligan.rotation.set(-0.35, -0.1, 0.3);
-      vm.left.position.set(-0.3, -0.36, -0.47); vm.left.rotation.set(0.3, 0.2, -0.1);
+      vm.left.position.set(-0.3, -0.36, -0.47); vm.left.rotation.set(0.3, -0.2, -0.1);
     } else {
-      vm.right.position.set(0.18, -0.38, -0.5); vm.right.rotation.set(0.9, -0.1, 0.1);
-      vm.left.position.set(-0.18, -0.38, -0.5); vm.left.rotation.set(0.9, 0.1, -0.1);
+      vm.right.position.set(0.18, -0.38, -0.5); vm.right.rotation.set(0.9, 0.15, 0.1);
+      vm.left.position.set(-0.18, -0.38, -0.5); vm.left.rotation.set(0.9, -0.15, -0.1);
     }
-    vm.base = { n: vm.nozzle.position.clone(), a: vm.axe.position.clone(), ar: vm.axe.rotation.clone(), r: vm.right.position.clone(), l: vm.left.position.clone(), h: vm.halligan.position.clone() };
+    vm.base = { n: vm.nozzle.position.clone(), a: vm.axe.position.clone(), ar: vm.axe.rotation.clone(), r: vm.right.position.clone(), l: vm.left.position.clone(), rr: vm.right.rotation.clone(), lr: vm.left.rotation.clone(), h: vm.halligan.position.clone() };
+    this.gripT = -1; vm.root.rotation.set(0, 0, 0); vm.root.position.set(0, 0, 0);
   }
   applyPlayer() {
     const P = this.P;
@@ -617,7 +620,7 @@ export class Game {
 
     // hazards, air, PASS
     this.updateBody(dt, moving, I.sprint, dragging);
-    this.updateVM(dt, moving);
+    this.sprintNow = !!I.sprint && moving; this.updateVM(dt, moving);
     this.updateAudio(dt, moving);
     this.ui.hud(this);
     if (inXR) this.updateWrist();
@@ -919,21 +922,64 @@ export class Game {
 
   updateVM(dt, moving) {
     const vm = this.vm, b = vm.base; if (!b || this.xr.session) return;
+    const P = this.P;
     const bob = Math.sin(this.bobT || 0), bob2 = Math.cos((this.bobT || 0) * 0.5);
-    const k = moving ? 1 : 0.2;
+    const k = moving ? (this.sprintNow ? 1.8 : 1) : 0.2;
     const off = V(bob2 * 0.012 * k, Math.abs(bob) * 0.012 * k, 0);
-    const kick = (this.sprayKick || 0) * 0.02 * (this.P.pattern === 'straight' ? 1 : 0.6);
+    // the arms lag a touch behind quick looks, then settle
+    const dy = this.lastYaw === undefined ? 0 : Math.atan2(Math.sin(P.yaw - this.lastYaw), Math.cos(P.yaw - this.lastYaw));
+    const dp = this.lastPitch === undefined ? 0 : P.pitch - this.lastPitch;
+    this.lastYaw = P.yaw; this.lastPitch = P.pitch;
+    this.vmLag = this.vmLag || { y: 0, p: 0 };
+    this.vmLag.y = Math.max(-0.12, Math.min(0.12, this.vmLag.y * Math.pow(0.0008, dt) + dy * 0.6));
+    this.vmLag.p = Math.max(-0.1, Math.min(0.1, this.vmLag.p * Math.pow(0.0008, dt) + dp * 0.5));
+    // breathing, sprint carry and tool swap
+    const t = this.time, ex = P.exertion || 0;
+    const breath = Math.sin(t * (1.4 + ex * 0.9)) * (0.0035 + ex * 0.003);
+    this.sprintBlend = (this.sprintBlend || 0) + ((this.sprintNow ? 1 : 0) - (this.sprintBlend || 0)) * Math.min(1, dt * 6);
+    let swapY = 0;
+    if (this.vmSwap) { this.vmSwap.t += dt; const u = Math.min(1, this.vmSwap.t / 0.38); swapY = -0.32 * (1 - u) * (1 - u); if (u >= 1) this.vmSwap = null; }
+    const sb = this.sprintBlend;
+    vm.root.rotation.set(this.vmLag.p * 0.8 + sb * 0.18, this.vmLag.y, sb * 0.12 + bob2 * 0.02 * sb);
+    vm.root.position.set(sb * 0.03, breath + swapY - sb * 0.05 + (P.crouch ? -0.01 : 0), sb * 0.02);
+
+    const kick = (this.sprayKick || 0) * 0.02 * (P.pattern === 'straight' ? 1 : 0.6);
     vm.nozzle.position.copy(b.n).add(off).add(V((Math.random() - 0.5) * kick * 0.3, (Math.random() - 0.5) * kick * 0.3, kick));
     vm.right.position.copy(b.r).add(off); vm.left.position.copy(b.l).add(off);
-    if (vm.nozzle.userData.bale) { const b = vm.nozzle.userData.bale; b.rotation.x += ((this.spraying ? 0.95 : 0) - b.rotation.x) * Math.min(1, dt * 14); }
+    if (vm.nozzle.userData.bale) { const bl = vm.nozzle.userData.bale; bl.rotation.x += ((this.spraying ? 0.95 : 0) - bl.rotation.x) * Math.min(1, dt * 14); }
     vm.axe.position.copy(b.a).add(off); vm.axe.rotation.copy(b.ar); vm.halligan.position.copy(b.h).add(off);
+
+    // hands stay on the tool: right hand on the pistol grip, left hand on the bale
+    if (P.tool === 'nozzle' && vm.nozzle.visible) {
+      const nq = vm.nozzle.quaternion;
+      const grip = V(0.0, -0.075, 0.055).applyQuaternion(nq).add(vm.nozzle.position);
+      const bl = vm.nozzle.userData.bale;
+      const knob = V(0, 0.065, 0.055).applyAxisAngle(V(1, 0, 0), bl ? bl.rotation.x : 0).add(V(0, 0.03, -0.1)).applyQuaternion(nq).add(vm.nozzle.position);
+      const palmR = V(0, -0.03, -0.1).applyQuaternion(vm.right.quaternion);
+      const palmL = V(0, -0.03, -0.1).applyQuaternion(vm.left.quaternion);
+      vm.right.position.copy(grip).sub(palmR);
+      vm.left.position.copy(knob).sub(palmL);
+      // the left wrist rolls back as it pulls the bale open, and the fingers tighten under pressure
+      const open = bl ? bl.rotation.x / 0.95 : 0;
+      vm.left.rotation.set(b.lr.x - open * 0.35, b.lr.y, b.lr.z + open * 0.15);
+      if (vm.right.userData.glove && this.gripT !== open) {
+        this.gripT = open;
+        vm.right.userData.glove.userData.curl([0.82 + open * 0.1, 0.88 + open * 0.08, 0.92 + open * 0.06, 0.96], 0.72 + open * 0.15, 0.1);
+        vm.left.userData.glove.userData.curl([0.55 + open * 0.3, 0.6 + open * 0.3, 0.66 + open * 0.25, 0.72 + open * 0.2], 0.45 + open * 0.4, 0.25 - open * 0.15);
+      }
+    } else if (P.tool === 'hands') {
+      // empty hands swing a little with each step and open and close slightly
+      const sw = bob * 0.04 * k;
+      vm.right.position.z = b.r.z + sw; vm.left.position.z = b.l.z - sw;
+      vm.right.rotation.set(b.rr.x + sw * 1.5, b.rr.y, b.rr.z); vm.left.rotation.set(b.lr.x - sw * 1.5, b.lr.y, b.lr.z);
+    }
     if (this.vmAnim) {
       const a = this.vmAnim; a.t += dt;
       if (a.kind === 'swing') {
-        const t = a.t / 0.5, s = t < 0.45 ? -Math.sin(t / 0.45 * Math.PI / 2) * 1.2 : -1.2 + Math.sin((t - 0.45) / 0.55 * Math.PI / 2) * 2.0;
-        vm.axe.rotation.x = b.ar.x + s; vm.axe.position.z = b.a.z + (t < 0.45 ? 0.06 : -0.1 * Math.sin((t - 0.45) * 5));
+        const u = a.t / 0.5, s = u < 0.45 ? -Math.sin(u / 0.45 * Math.PI / 2) * 1.2 : -1.2 + Math.sin((u - 0.45) / 0.55 * Math.PI / 2) * 2.0;
+        vm.axe.rotation.x = b.ar.x + s; vm.axe.position.z = b.a.z + (u < 0.45 ? 0.06 : -0.1 * Math.sin((u - 0.45) * 5));
         vm.right.position.y = b.r.y - s * 0.05;
-        if (t >= 1) this.vmAnim = null;
+        if (u >= 1) this.vmAnim = null;
       } else if (a.kind === 'set') {
         vm.halligan.position.z = b.h.z - Math.sin(Math.min(1, a.t / 0.4) * Math.PI) * 0.15;
         if (a.t > 0.4) this.vmAnim = null;
