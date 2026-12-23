@@ -553,13 +553,16 @@ export function makeViewModel() {
   const body = mesh(lathe([[0.028, 0], [0.033, 0.01], [0.033, 0.05], [0.036, 0.055], [0.036, 0.1], [0.032, 0.12], [0.03, 0.2]], 24), gun);
   body.rotation.x = -Math.PI / 2; nozzle.add(body);
   for (let i = 0; i < 3; i++) { const groove = mesh(new THREE.TorusGeometry(0.0335, 0.002, 4, 24), mat('#1a1c1f', 0.5, 0.5)); groove.position.z = -0.015 - i * 0.012; nozzle.add(groove); }
+  // the fog ring, bumper and studs turn together as one piece when the pattern changes
+  const ringG = new THREE.Group(); nozzle.add(ringG); nozzle.userData.ring = ringG;
   const ring = mesh(lathe([[0.03, 0], [0.044, 0.01], [0.047, 0.05], [0.045, 0.075], [0.038, 0.09]], 28), M.chrome);
-  ring.rotation.x = -Math.PI / 2; ring.position.z = -0.2; nozzle.add(ring);
-  const bumper = mesh(new THREE.TorusGeometry(0.046, 0.012, 10, 28), M.rubber); bumper.position.z = -0.29; nozzle.add(bumper);
+  ring.rotation.x = -Math.PI / 2; ring.position.z = -0.2; ringG.add(ring);
+  const bumper = mesh(new THREE.TorusGeometry(0.046, 0.012, 10, 28), M.rubber); bumper.position.z = -0.29; ringG.add(bumper);
   for (let i = 0; i < 12; i++) {
     const stud = sphere(0.009, M.rubber, 8, 6); const a = (i / 12) * Math.PI * 2;
-    stud.position.set(Math.cos(a) * 0.056, Math.sin(a) * 0.056, -0.29); nozzle.add(stud);
+    stud.position.set(Math.cos(a) * 0.056, Math.sin(a) * 0.056, -0.29); ringG.add(stud);
   }
+  for (let i = 0; i < 6; i++) { const rib = rbox(0.006, 0.006, 0.06, 0.002, M.chrome); const a = i / 6 * Math.PI * 2; rib.position.set(Math.cos(a) * 0.0465, Math.sin(a) * 0.0465, -0.235); rib.rotation.z = a; ringG.add(rib); }
   const mouth = mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.01, 20), mat('#0c0c0c', 0.4, 0.4)); mouth.rotation.x = Math.PI / 2; mouth.position.z = -0.296; nozzle.add(mouth);
   const marks = mesh(new THREE.CylinderGeometry(0.0455, 0.0455, 0.008, 28, 1, true), mat('#c9a22a', 0.5, 0.6)); marks.rotation.x = Math.PI / 2; marks.position.z = -0.24; nozzle.add(marks);
   // bale handle: a bent tube that swings back to open

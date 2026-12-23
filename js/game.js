@@ -578,7 +578,7 @@ export class Game {
     if (this.input.take('pause')) { this.ui.pause(); return; }
     if (this.input.take('tool') || this.input.take('toolNext') || (xr && xr.tool)) this.cycleTool();
     if (this.input.take('crouch') || (xr && xr.crouch)) { P.crouch = !P.crouch; this.T.crouch++; }
-    if (this.input.take('pattern') || (xr && xr.pattern)) { P.pattern = P.pattern === 'straight' ? 'fog' : 'straight'; this.T.pattern++; this.audio.click(); this.ui.tool(P.tool, P.pattern); }
+    if (this.input.take('pattern') || (xr && xr.pattern)) { P.pattern = P.pattern === 'straight' ? 'fog' : 'straight'; this.T.pattern++; this.audio.click(); this.ui.tool(P.tool, P.pattern); if (P.tool === 'nozzle') this.handAnim = { kind: 'twist', t: 0, dur: 0.55, dir: P.pattern === 'fog' ? 1 : -1 }; }
     if (this.input.take('mayday') || (xr && xr.mayday)) this.mayday();
     if (this.input.take('wipe') && P.masked && !this.xr.session) {
       this.handAnim = { kind: 'wipe', t: 0, dur: 0.7 }; this.audio.click(); this.T.wipe = (this.T.wipe || 0) + 1;
@@ -1016,6 +1016,7 @@ export class Game {
     vm.nozzle.position.copy(b.n).add(off).add(V((Math.random() - 0.5) * kick * 0.3, (Math.random() - 0.5) * kick * 0.3, kick));
     vm.right.position.copy(b.r).add(off); vm.left.position.copy(b.l).add(off);
     if (vm.nozzle.userData.bale) { const bl = vm.nozzle.userData.bale; bl.rotation.x += ((this.spraying ? 0.95 : 0) - bl.rotation.x) * Math.min(1, dt * 14); }
+    if (vm.nozzle.userData.ring) { const rg = vm.nozzle.userData.ring, tgt = P.pattern === 'fog' ? 1.1 : 0; const turning = this.handAnim && this.handAnim.kind === 'twist' && this.handAnim.t / this.handAnim.dur > 0.3; if (turning || !this.handAnim) rg.rotation.z += (tgt - rg.rotation.z) * Math.min(1, dt * (turning ? 9 : 20)); }
     vm.axe.position.copy(b.a).add(off); vm.axe.rotation.copy(b.ar); vm.halligan.position.copy(b.h).add(off);
 
     // hands stay on the tool: right hand on the pistol grip, left hand on the bale
@@ -1129,6 +1130,15 @@ export class Game {
       // left hand up to the lapel mic, thumb on the talk button
       place(vm.left, V(-0.13, -0.3, -0.2), Q(1.15, -0.4, 0.7), env);
       if (gl) gl.userData.curl([0.7, 0.8, 0.85, 0.9], 0.2, 0);
+    } else if (h.kind === 'twist') {
+      // left hand slides forward to the fog ring, grips it and turns it
+      const nq = vm.nozzle.quaternion;
+      const tw = u < 0.3 ? 0 : Math.min(1, (u - 0.3) / 0.4);
+      const target = V(0, 0.035, -0.245).applyQuaternion(nq).add(vm.nozzle.position);
+      const q = nq.clone().multiply(Q(Math.PI / 2 + 0.2, 0, -h.dir * (0.5 - tw * 1.0)));
+      place(vm.left, target, q, env);
+      if (gl) gl.userData.curl(0.55 + tw * 0.3, 0.6 + tw * 0.2, 0.05);
+      h.ring0 = h.ring0 ?? (vm.nozzle.userData.ring ? vm.nozzle.userData.ring.rotation.z : 0);
     } else if (h.kind === 'grab') {
       // both hands reach down and close on the victim's collar
       const c = Math.min(1, u * 2);
