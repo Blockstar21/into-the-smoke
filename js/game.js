@@ -433,6 +433,7 @@ export class Game {
   // ------------------------------------------------------------ frame
   frame() {
     const dt = Math.min(0.05, this.clock.getDelta());
+    MD.WIND.time.value += dt;
     if (this.running && !this.paused && this.W) this.step(dt);
     else { this.input.frame(dt); if (this.preview && this.W) this.previewStep(dt); }
     if (this.W) {

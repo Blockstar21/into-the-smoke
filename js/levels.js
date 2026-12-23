@@ -303,6 +303,7 @@ const L2 = {
     const W = G.W;
     G.env({ sky: 'day', sun: 2.2, ambient: 0.8 });
     W.floor(-60, -60, 60, 60, SURF.grass(), -0.01, 3);
+    for (const [a, b, c, d] of [[-60, 60, 26, 45], [-60, 60, -45, -22], [-50, -30, -22, 26], [34, 55, -22, 26]]) W.root.add(MD.makeGrassField(a, b, c, d, 700, [], a + c));
     W.floor(-30, -22, 34, 26, SURF.concrete(150, 33), 0, 4);
     const eng = MD.makeEngine(); W.add(eng, -14, 0, 0, 0); G.engine = eng;
     W.collider(-19.2, -8.7, -1.3, 1.3, 'truck');
@@ -390,6 +391,7 @@ const L3 = {
     const W = G.W;
     G.env({ sky: 'day', sun: 1.8, ambient: 0.7 });
     W.floor(-40, -40, 40, 40, SURF.grass(), -0.01, 3);
+    for (const [a, b, c, d] of [[-30, 30, 16, 32], [-30, 30, -28, -12], [-30, -14, -12, 16], [14, 30, -12, 16]]) W.root.add(MD.makeGrassField(a, b, c, d, 600, [], a + c + 1));
     W.floor(-14, -12, 14, 16, SURF.concrete(150, 33), 0, 4);
     const conc = SURF.concrete(120, 55);
     const inner = SURF.concrete(105, 57);
@@ -459,6 +461,7 @@ const L4 = {
     const W = G.W;
     skyNight(G);
     W.floor(-80, -60, 80, 60, SURF.grass(), -0.02, 3);
+    for (const [a, b, c, d] of [[-60, 60, 8.1, 11.8], [-60, 60, -11.8, -8.1]]) W.root.add(MD.makeGrassField(a, b, c, d, 1200, [], c | 0));
     road(G, -60, 60, -5, 5); streetDetail(G, -60, 60, -5, 5); powerLines(G, -7.6, -52, 52);
     for (const [px, pz, ry, c] of [[-31, 3.9, Math.PI, '#7a7d80'], [27, -3.9, 0, '#6a1f1f'], [38, 3.9, Math.PI, '#1f2a24']]) { const pc = MD.makeCar(c); W.add(pc, px, 0, pz, ry); W.solid(pc, 0.05); }
     sidewalk(G, -60, 60, 5.15, 8); sidewalk(G, -60, 60, -8, -5.15);
@@ -532,6 +535,7 @@ const L5 = {
     const W = G.W;
     skyNight(G);
     W.floor(-70, -60, 70, 60, SURF.grass(), -0.02, 3);
+    W.root.add(MD.makeGrassField(-16, 16, -9, 9.3, 1800, [[-7.4, 7.4, -5.4, 5.4], [-3.1, 0.7, 5, 7.2], [-1.9, -0.5, 5, 9.6], [7.8, 11.2, 4.9, 9.6], [7.2, 8.4, -2.2, -1.0]], 9));
     road(G, -60, 60, 11, 17); streetDetail(G, -60, 60, 11, 17); powerLines(G, 19.6, -52, 52);
     for (const [px, pz, ry, c] of [[-24, 16.0, Math.PI, '#8a8d90'], [28, 11.95, 0, '#2a3a5a']]) { const pc = MD.makeCar(c); W.add(pc, px, 0, pz, ry); W.solid(pc, 0.05); }
     sidewalk(G, -60, 60, 9.4, 10.85); sidewalk(G, -60, 60, 17.15, 19);

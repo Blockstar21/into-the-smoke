@@ -1433,29 +1433,121 @@ export function makeStormDrain() {
   return g;
 }
 
+// Shared wind clock for foliage; the game advances WIND.time each frame.
+export const WIND = { time: { value: 0 } };
+function windy(material, strength = 0.06) {
+  material.onBeforeCompile = (sh) => {
+    sh.uniforms.windTime = WIND.time;
+    sh.vertexShader = 'uniform float windTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vec3 wp = (instanceMatrix * vec4(position, 1.0)).xyz;
+      #else
+        vec3 wp = position;
+      #endif
+      float sway = sin(windTime * 1.7 + wp.x * 0.7 + wp.z * 0.5) * 0.6 + sin(windTime * 3.1 + wp.y * 2.0) * 0.4;
+      transformed.x += sway * ${strength.toFixed(3)} * max(0.0, uv.y);
+      transformed.z += cos(windTime * 1.3 + wp.x * 0.4) * ${(strength * 0.6).toFixed(3)} * max(0.0, uv.y);`);
+  };
+  material.customProgramCacheKey = () => 'windy' + strength;
+  return material;
+}
+const leafMats = {};
+function leafMat(hue, seed) {
+  const k = hue + ':' + seed;
+  return leafMats[k] || (leafMats[k] = windy(new THREE.MeshStandardMaterial({ map: TX.leafCard(hue, seed), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 }), 0.05));
+}
+// Scatter leaf cards over a set of cluster spheres as one instanced mesh.
+function leafClusters(clusters, count, size, m, r) {
+  const geo = new THREE.PlaneGeometry(size, size);
+  const inst = new THREE.InstancedMesh(geo, m, count);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  const col = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const c = clusters[(r() * clusters.length) | 0];
+    const u = r() * 2 - 1, th = r() * Math.PI * 2, rad = c.r * Math.cbrt(0.35 + r() * 0.65);
+    const sq = Math.sqrt(1 - u * u);
+    p.set(c.x + Math.cos(th) * sq * rad, c.y + u * rad * 0.8, c.z + Math.sin(th) * sq * rad);
+    e.set(r() * Math.PI, r() * Math.PI * 2, r() * Math.PI); q.setFromEuler(e);
+    const s = 0.7 + r() * 0.6; sc.set(s, s, s);
+    m4.compose(p, q, sc); inst.setMatrixAt(i, m4);
+    // darker toward the inside and the bottom of each cluster, as light would fall
+    const shade = 0.55 + 0.45 * Math.min(1, (rad / c.r) * 0.6 + (u * 0.5 + 0.5) * 0.5);
+    inst.setColorAt(i, col.setRGB(shade, shade, shade * 0.95));
+  }
+  inst.castShadow = true; inst.receiveShadow = true;
+  inst.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.map, alphaTest: 0.45 });
+  return inst;
+}
+
 export function makeTree(seed = 1, scale = 1) {
   const g = new THREE.Group();
   const r = TX.rng(seed * 13 + 1);
-  const trunk = mesh(lathe([[0.22, 0], [0.16, 0.4], [0.13, 2.2], [0.08, 3.2]], 12), mat('#4a3a2c', 0.95)); g.add(trunk);
-  const leafM = mat('#3b5a2a', 0.9, 0, { flatShading: false });
-  for (let i = 0; i < 9; i++) {
-    const geo = new THREE.IcosahedronGeometry(0.9 + r() * 0.6, 2);
-    const pos = geo.attributes.position;
-    for (let k = 0; k < pos.count; k++) { const f = 1 + (r() - 0.5) * 0.25; pos.setXYZ(k, pos.getX(k) * f, pos.getY(k) * f, pos.getZ(k) * f); }
-    geo.computeVertexNormals();
-    const blob = mesh(geo, leafM); at(blob, (r() - 0.5) * 1.8, 3 + r() * 1.6, (r() - 0.5) * 1.8); g.add(blob);
-  }
+  const bk = TX.bark();
+  const barkM = mat('#ffffff', 0.95, 0, { map: bk.map, normalMap: bk.normalMap });
+  const trunk = mesh(lathe([[0.0, -0.02], [0.3, 0], [0.22, 0.25], [0.17, 0.8], [0.14, 2.2], [0.1, 3.0], [0.0, 3.1]], 14), barkM); g.add(trunk);
+  // roots flaring at the base
+  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + r(); const root = capsule(0.07, 0.5, barkM, 8); at(root, Math.cos(a) * 0.25, 0.04, Math.sin(a) * 0.25, 0, -a, Math.PI / 2 - 0.25); root.rotation.order = 'YXZ'; root.rotation.set(0, -a, 0); root.rotateZ(Math.PI / 2 - 0.2); g.add(root); }
+  // main limbs and their branches, each ending in a leaf cluster
+  const clusters = [];
+  const limb = (from, dir, len, rad, depth) => {
+    const to = from.clone().addScaledVector(dir, len);
+    const mid = from.clone().lerp(to, 0.5).add(new THREE.Vector3((r() - 0.5) * 0.3, 0.1, (r() - 0.5) * 0.3));
+    const tube = mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, mid, to), 8, rad, 7), barkM); g.add(tube);
+    if (depth === 0) { clusters.push({ x: to.x, y: to.y + 0.2, z: to.z, r: 0.9 + r() * 0.5 }); return; }
+    const n = depth === 2 ? 4 : 2 + (r() < 0.5 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      const a = r() * Math.PI * 2;
+      const nd = dir.clone().multiplyScalar(0.6).add(new THREE.Vector3(Math.cos(a) * 0.8, 0.5 + r() * 0.4, Math.sin(a) * 0.8)).normalize();
+      limb(to, nd, len * (0.6 + r() * 0.2), rad * 0.6, depth - 1);
+    }
+  };
+  limb(new THREE.Vector3(0, 2.6, 0), new THREE.Vector3(0, 1, 0), 1.2, 0.1, 2);
+  clusters.push({ x: 0, y: 4.4, z: 0, r: 1.5 });
+  const hue = 0.24 + r() * 0.06;
+  // a dark core so the crown reads as full from a distance
+  const coreM = mat('#2c4420', 0.95);
+  for (const c of clusters.slice(0, 6)) { const b = mesh(new THREE.IcosahedronGeometry(c.r * 0.55, 1), coreM); b.position.set(c.x, c.y, c.z); g.add(b); }
+  g.add(leafClusters(clusters, 420, 0.9, leafMat(hue, seed % 3), r));
   g.scale.setScalar(scale);
   return g;
 }
 
 export function makeBush(seed = 3) {
   const g = new THREE.Group(); const r = TX.rng(seed);
-  for (let i = 0; i < 5; i++) {
-    const geo = new THREE.IcosahedronGeometry(0.35 + r() * 0.2, 2);
-    const b = mesh(geo, mat('#35512a', 0.9)); at(b, (r() - 0.5) * 0.8, 0.3 + r() * 0.2, (r() - 0.5) * 0.5); g.add(b);
-  }
+  const clusters = [];
+  for (let i = 0; i < 4; i++) clusters.push({ x: (r() - 0.5) * 0.7, y: 0.35 + r() * 0.2, z: (r() - 0.5) * 0.4, r: 0.35 + r() * 0.15 });
+  const core = mesh(new THREE.IcosahedronGeometry(0.4, 1), mat('#26391c', 0.95)); core.position.y = 0.35; core.scale.set(1.2, 0.8, 0.9); g.add(core);
+  g.add(leafClusters(clusters, 90, 0.42, leafMat(0.27, (seed % 3) + 3), r));
+  // a few flowers on some bushes
+  if (seed % 2 === 0) for (let i = 0; i < 10; i++) { const f = sphere(0.035, mat(['#e8e2f0', '#d84a6a', '#f2d24a'][seed % 3], 0.6), 8, 6); const c = clusters[i % clusters.length]; f.position.set(c.x + (r() - 0.5) * c.r * 1.6, c.y + r() * c.r * 0.8, c.z + c.r * 0.8); g.add(f); }
   return g;
+}
+
+// Instanced grass tufts (crossed blade cards) scattered over a rectangle, skipping any box in avoid.
+export function makeGrassField(x1, x2, z1, z2, count = 800, avoid = [], seed = 5) {
+  const r = TX.rng(seed);
+  const m = windy(new THREE.MeshStandardMaterial({ map: TX.grassBlades(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.95, color: '#c8d0b0' }), 0.08);
+  const geo = new THREE.PlaneGeometry(0.5, 0.32); geo.translate(0, 0.16, 0);
+  const g2 = geo.clone(); g2.rotateY(Math.PI / 2);
+  const merged = new THREE.BufferGeometry();
+  // merge the two crossed cards by hand
+  const pa = [...geo.attributes.position.array, ...g2.attributes.position.array];
+  const na = [...geo.attributes.normal.array, ...g2.attributes.normal.array];
+  const ua = [...geo.attributes.uv.array, ...g2.attributes.uv.array];
+  const ia = [...geo.index.array, ...g2.index.array.map(v => v + geo.attributes.position.count)];
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(pa, 3)); merged.setAttribute('normal', new THREE.Float32BufferAttribute(na, 3)); merged.setAttribute('uv', new THREE.Float32BufferAttribute(ua, 2)); merged.setIndex(ia);
+  const inst = new THREE.InstancedMesh(merged, m, count);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+  let n = 0;
+  for (let i = 0; i < count * 2 && n < count; i++) {
+    const x = x1 + r() * (x2 - x1), z = z1 + r() * (z2 - z1);
+    if (avoid.some(a => x > a[0] && x < a[1] && z > a[2] && z < a[3])) continue;
+    p.set(x, 0, z); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * Math.PI);
+    const s = 0.6 + r() * 0.8; sc.set(s, s * (0.7 + r() * 0.6), s);
+    m4.compose(p, q, sc); inst.setMatrixAt(n, m4); const sh = 0.75 + r() * 0.35; inst.setColorAt(n, col.setRGB(sh, sh, sh * 0.9)); n++;
+  }
+  inst.count = n; inst.receiveShadow = true;
+  return inst;
 }
 
 export function makeMannequin() {

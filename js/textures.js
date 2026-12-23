@@ -483,6 +483,57 @@ export function vBurn() {
   });
 }
 
+// A cluster of leaves with a transparent background, for leaf cards on trees and bushes.
+export function leafCard(hue = 0.26, seed = 3) {
+  return make('leaf' + hue + seed, () => {
+    const S = 256, r = rng(seed * 7 + 1), c = canvas(S, S), x = c.getContext('2d');
+    x.clearRect(0, 0, S, S);
+    // a few twigs
+    x.strokeStyle = 'rgba(70,52,36,1)'; x.lineWidth = 3;
+    for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(S / 2, S); x.quadraticCurveTo(S / 2 + (r() - 0.5) * 80, S * 0.6, S * (0.2 + r() * 0.6), S * (0.15 + r() * 0.3)); x.stroke(); }
+    for (let i = 0; i < 70; i++) {
+      const px = S * (0.12 + r() * 0.76), py = S * (0.08 + r() * 0.78);
+      const d = Math.hypot(px - S / 2, py - S / 2) / (S / 2); if (d > 0.95) continue;
+      const l = 0.22 + r() * 0.2, sat = 0.45 + r() * 0.2;
+      x.save(); x.translate(px, py); x.rotate(r() * Math.PI * 2);
+      const g = x.createLinearGradient(-12, 0, 12, 0);
+      g.addColorStop(0, `hsl(${(hue + (r() - 0.5) * 0.05) * 360},${sat * 100}%,${l * 100}%)`); g.addColorStop(1, `hsl(${(hue + 0.03) * 360},${sat * 100}%,${(l + 0.12) * 100}%)`);
+      x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, 13 + r() * 6, 6 + r() * 3, 0, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = 'rgba(20,30,10,0.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-12, 0); x.lineTo(12, 0); x.stroke();
+      x.restore();
+    }
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
+// Grass blades with transparent gaps, for grass tufts.
+export function grassBlades() {
+  return make('blades', () => {
+    const w = 128, h = 128, r = rng(17), c = canvas(w, h), x = c.getContext('2d');
+    x.clearRect(0, 0, w, h);
+    for (let i = 0; i < 46; i++) {
+      const bx = 4 + r() * (w - 8), lean = (r() - 0.5) * 30, top = h * (0.05 + r() * 0.45), l = 22 + r() * 18;
+      x.strokeStyle = `hsl(${85 + r() * 25},${35 + r() * 20}%,${l}%)`; x.lineWidth = 1.5 + r() * 2;
+      x.beginPath(); x.moveTo(bx, h); x.quadraticCurveTo(bx + lean * 0.3, (h + top) / 2, bx + lean, top); x.stroke();
+    }
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
+// Bark: vertical furrows with a normal map.
+export function bark() {
+  return make('bark', () => {
+    const w = 128, h = 256, r = rng(23), c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = '#4a3a2c'; x.fillRect(0, 0, w, h);
+    const hc = canvas(w, h), hx = hc.getContext('2d'); hx.fillStyle = '#909090'; hx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) {
+      const px = r() * w, wd = 2 + r() * 5;
+      hx.strokeStyle = `rgba(20,20,20,${0.4 + r() * 0.5})`; hx.lineWidth = wd; x.strokeStyle = `rgba(30,22,16,${0.4 + r() * 0.4})`; x.lineWidth = wd;
+      for (const ctx of [hx, x]) { ctx.beginPath(); let yy = 0, xx = px; ctx.moveTo(xx, yy); while (yy < h) { yy += 10 + r() * 20; xx += (r() - 0.5) * 8; ctx.lineTo(xx, yy); } ctx.stroke(); }
+    }
+    noiseFill(x, w, h, r, 70, 40, 0.3, 2);
+    return { map: toTex(c, [2, 3]), normalMap: toTex(heightToNormal(hc, 3), [2, 3], false) };
+  });
+}
+
 // A single tongue of flame: bright teardrop with a soft edge, for rising flame particles.
 export function flameTongue() {
   return make('tongue', () => {
