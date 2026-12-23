@@ -291,6 +291,7 @@ export class Game {
     this.stream = new Stream(this.fx);
     this.P = { pos: V(0, 0, 0), yaw: 0, pitch: 0, crouch: false, eye: STAND, air: 4500, health: 100, masked: false, onAir: false, tools: [], tool: 'hands', hose: null, pattern: 'straight', stillT: 0, breathT: 0, hurtT: 0, lowAir: false };
     this.S = {}; this.V = null; this.objectives = []; this.timers = []; this.time = 0;
+    this.puddles = []; this.streamMesh = null;
     this.T = { look: 0, moved: 0, crouch: 0, swings: 0, swaps: 0, pattern: 0, mayday: 0, spray: 0 };
     this.over = false; this.won = false; this.shakeAmt = 0; this.flash = null; this.engine = null; this.house = null;
     this.level = { def, update: null };
@@ -479,8 +480,9 @@ export class Game {
       if (inXR) { this.vm.nozzle.localToWorld(tip.set(0, 0, -0.32)); this.vm.nozzle.getWorldDirection(dir).negate(); }
       else { this.vm.nozzle.localToWorld(tip.set(0, 0, -0.32)); this.camera.getWorldDirection(dir); dir.y += 0.03; dir.normalize(); }
       this.stream.emit(dt, tip, dir, P.pattern);
+      this.streamVisual(tip, dir, P.pattern);
       this.sprayKick = Math.min(1, (this.sprayKick || 0) + dt * 6);
-    } else this.sprayKick = Math.max(0, (this.sprayKick || 0) - dt * 6);
+    } else { this.sprayKick = Math.max(0, (this.sprayKick || 0) - dt * 6); this.streamVisual(null); }
     if (spray && P.tool === 'axe' && !this.vmAnim && !this.currentAct) this.swing();
     this.updateWater(dt);
 
@@ -565,11 +567,13 @@ export class Game {
     this.fx.water.update(dt, (p) => {
       if (p.pos.y < 0.03) {
         for (const f of fires) if (!f.out && f.pos.y < 0.4 && Math.hypot(p.pos.x - f.pos.x, p.pos.z - f.pos.z) < f.radius + 0.2) this.fx.wet(f, p.power * 0.004);
-        if (Math.random() < 0.05) this.fx.steam.spawn({ pos: p.pos.clone(), vel: V((Math.random() - 0.5) * 2, 0.6, (Math.random() - 0.5) * 2), life: 0.35, size0: 0.1, size1: 0.45, alpha: 0.35, color: new THREE.Color('#dfe8ee') });
+        this.splash(p, V(0, 1, 0));
+        if (Math.random() < 0.15) this.wetFloor(p.pos.x, p.pos.z);
         return false;
       }
       const c = W.inside(p.pos.x, p.pos.z, p.pos.y);
       if (c) {
+        this.splash(p, p.vel.clone().normalize().negate());
         if (c.tag === 'door') { const d = W.doors.find(d => d.collider === c); if (d && d.hot && Math.random() < 0.08) { this.fx.spawnSteam(p.pos, 0.5); d.steamed = true; } }
         return false;
       }
@@ -589,6 +593,81 @@ export class Game {
         if (p.pos.y > layer - 0.3) { r.temp -= p.pattern === 'fog' ? 0.32 : 0.05; if (p.pattern === 'fog' && Math.random() < 0.02) this.fx.spawnSteam(p.pos, 0.6); }
       }
     });
+  }
+
+  // Spray of droplets and a little mist where water hits something.
+  splash(p, n) {
+    if (Math.random() > 0.35) return;
+    const fx = this.fx;
+    for (let i = 0; i < 2; i++) {
+      const v = n.clone().multiplyScalar(1 + Math.random() * 2.2).add(V((Math.random() - 0.5) * 2.4, Math.random() * 1.6, (Math.random() - 0.5) * 2.4));
+      fx.glass.spawn({ pos: p.pos.clone().add(V(0, 0.03, 0)), vel: v, life: 0.5 + Math.random() * 0.3, size0: 0.035, size1: 0.02, alpha: 0.7, color: new THREE.Color('#cfe2ee'), gravity: -9.8, stretch: 1.6 });
+    }
+    if (Math.random() < 0.25) fx.steam.spawn({ pos: p.pos.clone(), vel: V((Math.random() - 0.5) * 1.5, 0.4 + Math.random() * 0.4, (Math.random() - 0.5) * 1.5), life: 0.6, size0: 0.15, size1: 0.8, alpha: 0.22, color: new THREE.Color('#e3edf3') });
+  }
+  // Puddles that spread where the water lands.
+  wetFloor(x, z) {
+    if (!this.puddles) this.puddles = [];
+    let best = null, bd = 0.7;
+    for (const q of this.puddles) { const d = Math.hypot(q.position.x - x, q.position.z - z); if (d < bd) { bd = d; best = q; } }
+    if (best) { const r = Math.min(1.6, best.scale.x + 0.012); best.scale.set(r, r, r); best.material.opacity = Math.min(0.55, best.material.opacity + 0.004); return; }
+    if (!this.puddleMat) this.puddleMat = new THREE.MeshPhysicalMaterial({ color: '#0d1014', roughness: 0.04, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+    let q;
+    if (this.puddles.length >= 40) { q = this.puddles.shift(); }
+    else {
+      const geo = new THREE.CircleGeometry(1, 20);
+      const pos = geo.attributes.position;
+      for (let i = 1; i < pos.count; i++) { const k = 0.75 + Math.random() * 0.4; pos.setXY(i, pos.getX(i) * k, pos.getY(i) * k); }
+      q = new THREE.Mesh(geo, this.puddleMat.clone()); q.rotation.x = -Math.PI / 2; q.renderOrder = 1; q.receiveShadow = true;
+    }
+    q.position.set(x, 0.022, z); q.scale.setScalar(0.25); q.material.opacity = 0.3; q.rotation.z = Math.random() * 6.28;
+    this.W.root.add(q); this.puddles.push(q);
+  }
+  // The solid rope of water for a straight stream, and the cone of mist for fog.
+  streamVisual(tip, dir, pattern) {
+    if (!this.streamMesh) {
+      this.streamMat = new THREE.MeshStandardMaterial({ color: '#dceaf3', roughness: 0.15, metalness: 0, transparent: true, opacity: 0.42, emissive: '#22303a', depthWrite: false });
+      this.streamMesh = new THREE.Mesh(new THREE.BufferGeometry(), this.streamMat); this.streamMesh.frustumCulled = false; this.streamMesh.renderOrder = 4;
+      this.fogCone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 32, 1, true), new THREE.ShaderMaterial({
+        uniforms: { time: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader: `uniform float time; varying vec2 vUv;
+          float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+          float n(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),u.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x), u.y); }
+          void main(){ float k = n(vec2(vUv.x * 24.0, vUv.y * 6.0 + time * 9.0)) * n(vec2(vUv.x * 9.0, vUv.y * 3.0 + time * 5.0));
+            float a = k * 0.55 * smoothstep(0.0, 0.25, 1.0 - vUv.y) * smoothstep(0.0, 0.6, vUv.y);
+            gl_FragColor = vec4(vec3(0.9, 0.95, 1.0), a); }` }));
+      this.fogCone.renderOrder = 4;
+    }
+    const sm = this.streamMesh, fc = this.fogCone;
+    if (sm.parent !== this.W.root) { this.W.root.add(sm, fc); }
+    if (!tip) { sm.visible = false; fc.visible = false; return; }
+    if (pattern === 'fog') {
+      sm.visible = false; fc.visible = true;
+      fc.material.uniforms.time.value = this.time;
+      fc.position.copy(tip).addScaledVector(dir, 1.6);
+      fc.quaternion.setFromUnitVectors(V(0, -1, 0), dir);
+      fc.scale.set(1.45, 3.2, 1.45);
+      return;
+    }
+    fc.visible = false; sm.visible = true;
+    // trace the stream's arc until it hits something
+    const pts = []; const p = tip.clone(), v = dir.clone().multiplyScalar(22);
+    for (let i = 0; i < 40; i++) {
+      pts.push(p.clone());
+      v.y -= 6 * 0.03; v.multiplyScalar(1 - 0.15 * 0.03); p.addScaledVector(v, 0.03);
+      if (p.y < 0.02 || this.W.inside(p.x, p.z, p.y) || (p.y > 2.65 && this.W.roomAt(p.x, p.z))) { pts.push(p.clone()); break; }
+    }
+    if (pts.length < 3) { sm.visible = false; return; }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const geo = new THREE.TubeGeometry(curve, Math.min(48, pts.length * 2), 0.022, 7);
+    // the stream fattens and breaks up as it travels
+    const pos = geo.attributes.position, segs = Math.min(48, pts.length * 2);
+    for (let i = 0; i <= segs; i++) {
+      const c = curve.getPointAt(i / segs), k = 1 + (i / segs) * 2.2 + Math.sin(this.time * 40 + i) * 0.15 * (i / segs);
+      for (let j = 0; j <= 7; j++) { const idx = i * 8 + j; if (idx >= pos.count) break; pos.setXYZ(idx, c.x + (pos.getX(idx) - c.x) * k, c.y + (pos.getY(idx) - c.y) * k, c.z + (pos.getZ(idx) - c.z) * k); }
+    }
+    sm.geometry.dispose(); sm.geometry = geo;
   }
 
   layerY(r) { return r.ceiling - Math.min(1, r.smoke) * (r.ceiling - 0.45); }
