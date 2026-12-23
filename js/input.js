@@ -71,6 +71,21 @@ export class Input {
       const down = e => { e.preventDefault(); e.stopPropagation(); this.lastDevice = 'touch'; b.classList.add('on'); this.touch.btn[name] = true; this.press(name); if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {} };
       const up = e => { e.preventDefault(); b.classList.remove('on'); this.touch.btn[name] = false; };
       b.addEventListener('touchstart', down, { passive: false });
+      if (name === 'spray') {
+        // while SPRAY is held, sliding the same thumb aims the nozzle
+        const last = {};
+        b.addEventListener('touchstart', e => { for (const t of e.changedTouches) last[t.identifier] = { x: t.clientX, y: t.clientY }; }, { passive: false });
+        b.addEventListener('touchmove', e => {
+          e.preventDefault(); e.stopPropagation();
+          for (const t of e.changedTouches) {
+            const l = last[t.identifier]; if (!l) continue;
+            this.look.x += (t.clientX - l.x) * 0.0058 * this.sens;
+            this.look.y += (t.clientY - l.y) * 0.0058 * this.sens * (this.invertY ? -1 : 1);
+            last[t.identifier] = { x: t.clientX, y: t.clientY };
+          }
+        }, { passive: false });
+        b.addEventListener('touchend', e => { for (const t of e.changedTouches) delete last[t.identifier]; });
+      }
       b.addEventListener('touchend', up, { passive: false });
       b.addEventListener('touchcancel', up, { passive: false });
       b.addEventListener('mousedown', down); b.addEventListener('mouseup', up); b.addEventListener('mouseleave', up);
