@@ -563,6 +563,57 @@ export function skin(tone = '#c58c66') {
   });
 }
 
+// Face skin painted in the head's own UV layout (front of the face is u 0.25): blush on the cheeks
+// and nose, tinted lips, soft shadow under the eyes, painted brows, stubble for men, and age lines.
+export function face(tone = '#c58c66', o = {}) {
+  const key = 'face' + tone + (o.male ? 'm' : 'f') + (o.stubble ? 's' : '') + (o.age || 0) + (o.hair || '');
+  return make(key, () => {
+    const S = 512, r = rng(131 + (o.age || 0) * 7), c = canvas(S, S), x = c.getContext('2d');
+    const P = (u, v) => [u * S, (1 - v) * S];
+    x.fillStyle = tone; x.fillRect(0, 0, S, S);
+    // mottled colour variation
+    for (let i = 0; i < 70; i++) { const [px, py] = [r() * S, r() * S], rad = 20 + r() * 70; const g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, `rgba(${170 + r() * 70 | 0},${70 + r() * 40 | 0},${60 + r() * 30 | 0},0.07)`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
+    const spot = (u, v, ru, rv, col, a) => { const [px, py] = P(u, v); x.save(); x.translate(px, py); x.scale(ru * S, rv * S); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, col.replace('A', a)); g.addColorStop(1, col.replace('A', 0)); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, Math.PI * 2); x.fill(); x.restore(); };
+    // blush on cheeks and nose tip, warmth on the ears
+    for (const u of [0.15, 0.35]) spot(u, 0.47, 0.05, 0.05, 'rgba(205,90,80,A)', o.male ? 0.18 : 0.26);
+    spot(0.25, 0.48, 0.018, 0.02, 'rgba(200,85,75,A)', 0.22);
+    for (const u of [0.0, 0.5]) spot(u, 0.5, 0.03, 0.05, 'rgba(200,90,80,A)', 0.2);
+    // shadow under and around the eyes
+    for (const u of [0.195, 0.305]) { spot(u, 0.515, 0.03, 0.016, 'rgba(70,40,50,A)', 0.22); spot(u, 0.56, 0.028, 0.012, 'rgba(90,60,60,A)', 0.12); }
+    // lips
+    spot(0.25, 0.338, 0.036, 0.018, 'rgba(165,70,70,A)', o.male ? 0.45 : 0.7);
+    x.strokeStyle = 'rgba(60,25,25,0.35)'; x.lineWidth = 2; { const [a, b] = P(0.222, 0.335), [c2, d] = P(0.278, 0.335); x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo((a + c2) / 2, b + 3, c2, d); x.stroke(); }
+    // painted brows under the 3D ones, so they read soft at a distance
+    const browCol = o.hair || '#2b1d14';
+    for (const [u0, u1] of [[0.2, 0.238], [0.262, 0.3]]) {
+      for (let k = 0; k < 160; k++) { const t = r(), u = u0 + (u1 - u0) * t, v = 0.603 + Math.sin(t * Math.PI) * 0.008 + (r() - 0.5) * 0.008; const [px, py] = P(u, v); x.strokeStyle = browCol; x.globalAlpha = 0.25; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (u0 < 0.25 ? 3 : -3), py - 1.5); x.stroke(); }
+    }
+    x.globalAlpha = 1;
+    // stubble on jaw, chin and upper lip
+    if (o.stubble) for (let i = 0; i < 9000; i++) {
+      const u = 0.1 + r() * 0.3, v = 0.2 + r() * 0.23;
+      const du = (u - 0.25) / 0.15, dv = (v - 0.32) / 0.13; if (du * du + dv * dv > 1.1) continue;
+      if (Math.abs(u - 0.25) < 0.032 && Math.abs(v - 0.338) < 0.014) continue;
+      const [px, py] = P(u, v); x.fillStyle = `rgba(30,22,18,${0.15 + r() * 0.25})`; x.fillRect(px, py, 1, 1.5);
+    }
+    // pores
+    for (let i = 0; i < 6000; i++) { x.fillStyle = `rgba(60,30,20,${r() * 0.05})`; x.fillRect(r() * S, r() * S, 1, 1); }
+    // height map: pores, and age lines on the forehead and at the eyes
+    const hc = canvas(S, S), hx = hc.getContext('2d'); hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 14000; i++) { const v = 105 + r() * 50; hx.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; hx.fillRect(r() * S, r() * S, 1, 1); }
+    const age = o.age || 0;
+    if (age > 0) {
+      hx.strokeStyle = 'rgba(40,40,40,0.6)'; hx.lineWidth = 1.5; x.strokeStyle = 'rgba(90,50,40,0.12)'; x.lineWidth = 1;
+      for (let k = 0; k < age * 3; k++) { const v = 0.68 + k * 0.012, [a, b] = P(0.19, v), [c2] = P(0.31, v); for (const ctx of [hx, x]) { ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo((a + c2) / 2, b - 3, c2, b); ctx.stroke(); } }
+      for (const u of [0.165, 0.335]) for (let k = 0; k < age * 2; k++) { const [a, b] = P(u, 0.545 + k * 0.01); for (const ctx of [hx, x]) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a + (u < 0.25 ? -9 : 9), b - 3 + k * 2); ctx.stroke(); } }
+      for (const u of [0.205, 0.295]) { const [a, b] = P(u, 0.46), [c2, d] = P(u + (u < 0.25 ? -0.01 : 0.01), 0.38); for (const ctx of [hx, x]) { ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo(a + (u < 0.25 ? -6 : 6), (b + d) / 2, c2, d); ctx.stroke(); } }
+    }
+    const map = toTex(c); map.wrapS = THREE.RepeatWrapping; map.wrapT = THREE.ClampToEdgeWrapping;
+    const n = toTex(heightToNormal(hc, 0.8), [1, 1], false); n.wrapT = THREE.ClampToEdgeWrapping;
+    return { map, normalMap: n };
+  });
+}
+
 // Hair: fine strands running one way.
 export function hair(color = '#2b1d14') {
   return make('hair' + color, () => {

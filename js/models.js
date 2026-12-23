@@ -261,6 +261,12 @@ function headGeometry(female) {
       pz -= 0.004 * bump(x, y, z, 0, -0.52, 0.9, 0.07);                                  // line between the lips
       pz -= 0.006 * bump(x, y, z, 0, -0.64, 0.82, 0.1);                                  // dip above the chin
       py -= 0.004 * bump(x, y, z, 0, -0.08, 1, 0.08);                                    // nose tip droops a little
+      px *= 1 + 0.05 * (bump(x, y, z, -0.14, -0.12, 0.98, 0.07) + bump(x, y, z, 0.14, -0.12, 0.98, 0.07)); // nostril wings
+      pz -= 0.003 * (bump(x, y, z, -0.12, -0.17, 0.97, 0.05) + bump(x, y, z, 0.12, -0.17, 0.97, 0.05));    // nostril openings
+      pz -= 0.003 * (bump(x, y, z, -0.27, -0.3, 0.9, 0.07) + bump(x, y, z, 0.27, -0.3, 0.9, 0.07));        // smile folds
+      pz -= 0.002 * bump(x, y, z, 0, -0.3, 0.97, 0.04);                                  // groove under the nose
+      pz -= 0.004 * (bump(x, y, z, -0.75, 0.38, 0.55, 0.18) + bump(x, y, z, 0.75, 0.38, 0.55, 0.18));      // temples
+      if (!female) px *= 1 + 0.04 * (bump(x, y, z, -0.62, -0.62, 0.45, 0.22) + bump(x, y, z, 0.62, -0.62, 0.45, 0.22)); // jaw angle
     }
     pos.setXYZ(i, px, py, pz);
   }
@@ -272,8 +278,11 @@ export function makeHead(o, skin) {
   const g = new THREE.Group();
   const st = TX.skin(o.skin || '#c58c66');
   const skinM = mat('#ffffff', 0.58, 0, { physical: true, map: st.map, normalMap: st.normalMap, sheen: 0.35, sheenColor: new THREE.Color('#ffb8a0'), color: new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#ffffff'), 0.55) });
-  g.add(mesh(headGeometry(o.female), skinM));
-  const lips = mat(new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#a0403a'), 0.45).getStyle(), 0.4);
+  // the face gets its own painted skin: blush, lips, eye shadows, brows, stubble and age lines
+  const ft = TX.face(o.skin || '#c58c66', { male: !o.female, stubble: o.stubble ?? (!o.female && o.height > 1.5), age: o.age ?? (o.outfit === 'turnout' || o.outfit === 'instructor' ? 2 : 1), hair: o.hair });
+  const faceM = new THREE.MeshPhysicalMaterial({ map: ft.map, normalMap: ft.normalMap, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#ffb8a0'), clearcoat: 0.08, clearcoatRoughness: 0.6, emissive: new THREE.Color(o.skin || '#c58c66').multiplyScalar(0.05), color: new THREE.Color('#ffffff').lerp(new THREE.Color(o.skin || '#c58c66'), 0.1) });
+  g.add(mesh(headGeometry(o.female), faceM));
+  const lips = mat(new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#a0403a'), 0.3).getStyle(), 0.35, 0, { physical: true, clearcoat: 0.4, clearcoatRoughness: 0.3 });
   const up = capsule(0.006, 0.026, lips, 8); up.rotation.z = Math.PI / 2; up.position.set(0, -0.0455, 0.0985); up.scale.set(1, 1, 0.6); g.add(up);
   const lo = capsule(0.007, 0.022, lips, 8); lo.rotation.z = Math.PI / 2; lo.position.set(0, -0.054, 0.096); lo.scale.set(1, 1, 0.6); g.add(lo);
   const lids = [];
