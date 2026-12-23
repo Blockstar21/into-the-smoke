@@ -679,13 +679,35 @@ export class Game {
       if (!r.layerMesh) continue;
       const vis = r.smoke > 0.05;
       r.layerMesh.visible = vis;
+      if (r.layerMesh2) r.layerMesh2.visible = vis;
       if (!vis) continue;
       r.layerMesh.position.y = this.layerY(r);
       const u = r.layerMesh.material.uniforms;
       u.time.value = this.time; u.density.value = Math.min(0.96, 0.35 + r.smoke * 0.7);
       u.tint.value.set(r.training ? '#5e5b57' : '#1d1a17');
       u.glow.value.setRGB(Math.min(0.6, Math.max(0, (r.temp - 250) / 600)), Math.min(0.2, Math.max(0, (r.temp - 250) / 1500)), 0);
+      if (r.layerMesh2) {
+        const m2 = r.layerMesh2; m2.position.y = this.layerY(r) - 0.28;
+        const u2 = m2.material.uniforms; u2.time.value = this.time * 1.3 + 7; u2.density.value = Math.min(0.6, r.smoke * 0.45);
+        u2.tint.value.copy(u.tint.value).multiplyScalar(1.4); u2.glow.value.copy(u.glow.value).multiplyScalar(0.6);
+      }
     }
+    // helmet light beam shows up in smoke
+    if (!this.beam) {
+      const g = new THREE.ConeGeometry(1, 1, 24, 1, true); g.translate(0, -0.5, 0); g.rotateX(-Math.PI / 2);
+      this.beam = new THREE.Mesh(g, new THREE.ShaderMaterial({
+        uniforms: { strength: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform float strength; varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ float along = clamp(-vP.z, 0.0, 1.0); float edge = pow(abs(dot(vN, vV)), 1.5); float a = strength * edge * (1.0 - along) * smoothstep(0.0, 0.08, along); gl_FragColor = vec4(vec3(1.0, 0.96, 0.86) * a, a); }',
+      }));
+      this.beam.renderOrder = 6; this.beam.frustumCulled = false;
+      this.beam.position.set(0.1, 0.1, -0.05); this.beam.scale.set(2.6, 2.6, 7);
+      this.beam.rotation.x = -0.12;
+      this.camera.add(this.beam);
+    }
+    const here = this.roomOf(); const smokeHere = here ? here.smoke : 0;
+    this.beam.visible = this.helmetLight.intensity > 0 && smokeHere > 0.1;
+    this.beam.material.uniforms.strength.value = Math.min(0.22, smokeHere * 0.2);
     // fog from where the eye is
     const room = this.roomOf();
     let target = this.baseFog.d, col = this.baseFog.color.clone();

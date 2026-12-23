@@ -265,17 +265,26 @@ export function fabric(color = [176, 150, 96], seed = 61) {
   });
 }
 
-// Soft round puff used for smoke and steam sprites.
+// Billowing puff used for smoke and steam: lit a little from above, darker underneath.
 export function puff() {
   return make('puff', () => {
-    const s = 128, r = rng(71);
-    const c = canvas(s, s), x = c.getContext('2d');
-    for (let i = 0; i < 26; i++) {
-      const px = s / 2 + (r() - 0.5) * s * 0.4, py = s / 2 + (r() - 0.5) * s * 0.4, rad = s * (0.15 + r() * 0.25);
-      const g = x.createRadialGradient(px, py, 0, px, py, rad);
-      g.addColorStop(0, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-      x.fillStyle = g; x.fillRect(0, 0, s, s);
+    const S = 128, r = rng(71);
+    const c = canvas(S, S), x = c.getContext('2d');
+    for (let i = 0; i < 34; i++) {
+      const a = r() * Math.PI * 2, d = Math.pow(r(), 0.7) * S * 0.24;
+      const px = S / 2 + Math.cos(a) * d, py = S / 2 + Math.sin(a) * d, rad = S * (0.1 + r() * 0.2);
+      const light = 175 + (S / 2 - py) / S * 120 + r() * 30;
+      const g = x.createRadialGradient(px, py - rad * 0.2, 0, px, py, rad);
+      g.addColorStop(0, `rgba(${light | 0},${light | 0},${light | 0},0.26)`);
+      g.addColorStop(0.6, `rgba(${light * 0.8 | 0},${light * 0.8 | 0},${light * 0.8 | 0},0.12)`);
+      g.addColorStop(1, 'rgba(120,120,120,0)');
+      x.fillStyle = g; x.fillRect(0, 0, S, S);
     }
+    // fade the square edges completely
+    x.globalCompositeOperation = 'destination-in';
+    const m = x.createRadialGradient(S / 2, S / 2, S * 0.2, S / 2, S / 2, S * 0.5);
+    m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = m; x.fillRect(0, 0, S, S);
     const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     return t;
   });

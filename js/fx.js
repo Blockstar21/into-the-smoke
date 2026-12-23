@@ -77,7 +77,8 @@ export class ParticleLayer {
       d[i * 4 + 1] = p.alpha * fadeIn * (1 - Math.pow(k, p.fadePow || 2));
       d[i * 4 + 2] = p.rot; d[i * 4 + 3] = p.stretch;
       const c = p.color;
-      t[i * 3] = c.r; t[i * 3 + 1] = c.g; t[i * 3 + 2] = c.b;
+      if (p.color1) { const c1 = p.color1; t[i * 3] = c.r + (c1.r - c.r) * k; t[i * 3 + 1] = c.g + (c1.g - c.g) * k; t[i * 3 + 2] = c.b + (c1.b - c.b) * k; }
+      else { t[i * 3] = c.r; t[i * 3 + 1] = c.g; t[i * 3 + 2] = c.b; }
     }
     this.geo.instanceCount = n;
     this.offset.needsUpdate = this.pdata.needsUpdate = this.tint.needsUpdate = true;
@@ -243,10 +244,13 @@ export class FireSystem {
   }
 
   spawnSmokeAt(pos, vel, opts = {}) {
-    return this.smoke.spawn(Object.assign({
+    const p = this.smoke.spawn(Object.assign({
       pos: pos.clone(), vel: vel.clone(), life: 4 + Math.random() * 2, size0: 0.6, size1: 3.2,
-      alpha: 0.55, color: this.smokeColor.clone().multiplyScalar(0.8 + Math.random() * 0.4), drag: 0.35, fadeIn: 0.5,
+      alpha: 0.55, color: this.smokeColor.clone().multiplyScalar(0.8 + Math.random() * 0.4), drag: 0.35, fadeIn: 0.5, spin: (Math.random() - 0.5) * 0.35,
     }, opts));
+    // smoke thins out and turns greyer as it cools and mixes with air
+    if (!p.color1) p.color1 = p.color.clone().lerp(new THREE.Color('#6d6a66'), 0.45);
+    return p;
   }
 
   // Fireball for backdraft / flashover.

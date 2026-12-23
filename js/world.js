@@ -107,6 +107,9 @@ export class World {
       const m = new THREE.Mesh(geo, mm); m.rotation.x = Math.PI / 2;
       m.position.set((r.minX + r.maxX) / 2, r.ceiling - 0.05, (r.minZ + r.maxZ) / 2);
       m.renderOrder = 2; m.visible = false; this.root.add(m); r.layerMesh = m;
+      // a thinner second sheet under the first gives the smoke layer depth
+      const m2 = new THREE.Mesh(geo, smokeLayerMaterial()); m2.rotation.x = Math.PI / 2;
+      m2.position.copy(m.position); m2.renderOrder = 2; m2.visible = false; this.root.add(m2); r.layerMesh2 = m2;
     }
     this.rooms.push(r); return r;
   }
