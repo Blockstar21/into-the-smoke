@@ -266,6 +266,7 @@ const L1 = {
     const b1 = G.fx.add({ pos: V(8.6, 0.8, 1.2), radius: 0.35, height: 1.1, intensity: 0, out: true, toughness: 0.8, regrow: 0.02, room: bayRoom, noScorch: true });
     const b2 = G.fx.add({ pos: V(8.6, 0.8, 4.2), radius: 0.35, height: 1.1, intensity: 0, out: true, toughness: 0.8, regrow: 0.02, room: bayRoom, noScorch: true });
     const reyes = G.npc({ name: 'Reyes', outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, 9.5, 7.2, -Math.PI / 2 - 0.4, 'arms_folded');
+    for (const [x, z, ry, sk, hr, f, ps] of [[6.2, 6.4, -2.4, '#c58c66', '#2a1a12', false, 'arms_folded'], [7.2, 6.0, -2.7, '#8d5a3b', '#111', true, 'stand'], [5.4, 7.2, -2.0, '#e2b896', '#a87a3a', false, 'stand']]) G.npc({ outfit: 'recruit', skin: sk, hair: hr, female: f, height: f ? 1.68 : 1.8 }, x, z, ry, ps);
     G.label(reyes, 'Instructor Reyes');
     G.lamp([V(-6, 5.8, 0), V(4, 5.8, 3)], '#fff4e0', 18);
     G.spawn(-8.5, 2.6, Math.PI / 2 + 0.6);
@@ -373,6 +374,7 @@ const L2 = {
     const tree = MD.makeTree(3, 1.2); W.add(tree, -25, 0, 20);
     const tree2 = MD.makeTree(7, 1.1); W.add(tree2, 30, 0, -16);
     const reyes = G.npc({ name: 'Reyes', outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, -7, 4.5, -2.2, 'arms_folded');
+    for (const [x, z, ry, sk, hr, f, ps] of [[-8.4, 3.4, -2.0, '#e2b896', '#6b4a2a', true, 'arms_folded'], [-8.8, 5.2, -2.4, '#6a442c', '#111', false, 'stand']]) G.npc({ outfit: 'recruit', skin: sk, hair: hr, female: f, height: f ? 1.66 : 1.82 }, x, z, ry, ps);
     G.label(reyes, 'Instructor Reyes');
     G.spawn(-21.5, 2.5, -Math.PI / 2 - 0.15);
     G.P.masked = true; G.P.onAir = false; G.P.tools = ['axe'];
@@ -451,6 +453,7 @@ const L3 = {
     }
     G.house = { smoke: 0.88 };
     const reyes = G.npc({ name: 'Reyes', outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, -3.2, 5.5, 0.4, 'arms_folded');
+    for (const [x, z, ry, sk, hr, f, ps] of [[-4.6, 6.3, 0.6, '#c58c66', '#3a2416', false, 'stand'], [-2.0, 6.6, 0.1, '#e6c4b0', '#a87a3a', true, 'arms_folded']]) G.npc({ outfit: 'recruit', skin: sk, hair: hr, female: f, height: f ? 1.64 : 1.78 }, x, z, ry, ps);
     G.label(reyes, 'Instructor Reyes');
     G.lamp([V(0, 3.2, 3)], '#ffffff', 4);
     G.spawn(0.6, 6.5, 0);

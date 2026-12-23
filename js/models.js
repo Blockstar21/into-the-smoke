@@ -107,6 +107,7 @@ export function makePerson(opts = {}) {
     return mat('#ffffff', 0.86, 0, { physical: true, map: f.map, normalMap: f.normalMap, sheen: kind === 'knit' ? 0.5 : 0.2, sheenColor: new THREE.Color('#ffffff') });
   };
   if (o.outfit === 'turnout') { shirtM = o.worn ? M.turnoutWorn : M.turnout; pantsM = M.turnoutWorn; shoeM = M.rubber; }
+  else if (o.outfit === 'recruit') { shirtM = cloth('#20304a', 'knit', 70); pantsM = M.turnout; shoeM = M.rubber; }
   else if (o.outfit === 'instructor') { shirtM = cloth('#1f2a3c', 'twill', 63); pantsM = cloth('#1c222d', 'twill', 64); shoeM = M.leather; }
   else if (o.outfit === 'pajamas' && o.soot) { shirtM = cloth(o.shirt, 'pj'); pantsM = cloth(o.pants, 'pj'); shirtM.color.set('#8a847e'); pantsM.color.set('#8a847e'); shoeM = skin; }
   else if (o.outfit === 'pajamas') { shirtM = o.height < 1.4 ? cloth(o.shirt, 'pj') : cloth(o.shirt, 'knit', 65); pantsM = o.height < 1.4 ? cloth(o.pants, 'pj') : cloth(o.pants, 'knit', 66); shoeM = skin; }
@@ -243,6 +244,18 @@ export function makePerson(opts = {}) {
         strip.scale.z = 0.66; strip.position.y = -0.2; spine.add(strip);
       }
     }
+  } else if (o.outfit === 'recruit') {
+    // academy recruit: navy t-shirt lettered ACADEMY on the back, red suspenders holding up turnout pants
+    const at2 = TX.label(['ACADEMY'], { w: 256, h: 64, fg: '#e8e2d0', bg: '#20304a', weight: 800 });
+    const back = mesh(new THREE.CylinderGeometry(0.168 * bulk, 0.17 * bulk, 0.08, 18, 1, true, Math.PI - 0.6, 1.2), new THREE.MeshStandardMaterial({ map: at2, roughness: 0.85 })); back.scale.z = 0.62; back.position.y = 0.38; spine.add(back);
+    const susM = mat('#a8201a', 0.7);
+    for (const sx of [-1, 1]) {
+      const strap = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(sx * 0.07, 0.02, 0.1 * bulk), V3(sx * 0.085, 0.3, 0.115 * bulk), V3(sx * 0.1, 0.5, 0.04), V3(sx * 0.06, 0.4, -0.11 * bulk), V3(sx * 0.03, 0.02, -0.105 * bulk)]), 20, 0.011, 4), susM);
+      strap.scale.z = 1; spine.add(strap);
+      const clip = rbox(0.022, 0.03, 0.01, 0.004, M.chrome); clip.position.set(sx * 0.07, 0.03, 0.108 * bulk); spine.add(clip);
+    }
+    // the top of the turnout pants sits high at the waist
+    const waist = mesh(lathe([[0.152, -0.04], [0.158, 0.04], [0.156, 0.07]], 24), M.turnout); waist.scale.set(bulk, 1, 0.66 * bulk); spine.add(waist);
   } else if (o.outfit === 'instructor') {
     const badge = rbox(0.05, 0.06, 0.01, 0.006, mat('#d7b44a', 0.3, 1)); at(badge, -0.08, 0.38, 0.105); spine.add(badge);
   }
@@ -381,7 +394,7 @@ export function makePerson(opts = {}) {
     const kn = new THREE.Group(); kn.position.y = -0.43; hp.add(kn);
     const knee = sphere(0.052 * bulk, pantsM, 12, 10); kn.add(knee);
     kn.add(limb(0.42, [0.05 * bulk, 0.056 * bulk, 0.05 * bulk, 0.038 * bulk, 0.033 * bulk], o.outfit === 'pajamas' && o.shorts ? skin : pantsM, 0.92));
-    if (o.outfit === 'turnout') {
+    if ((o.outfit === 'turnout' || o.outfit === 'recruit')) {
       for (const [y, m] of [[-0.26, M.reflect], [-0.275, M.silverTape], [-0.29, M.reflect]]) { const bnd = mesh(new THREE.CylinderGeometry(0.068, 0.066, 0.014, 18, 1, true), m); bnd.position.y = y; sh_noop(); kn.add(bnd); }
       const boot = mesh(lathe([[0, -0.34], [0.06, -0.33], [0.058, -0.2], [0.05, 0]], 18), M.rubber); boot.position.y = -0.1; kn.add(boot);
       // padded knee reinforcement in the darker shell material, and boot pull-loops
@@ -420,7 +433,7 @@ export function makePerson(opts = {}) {
       shoe = new THREE.Group();
       const upper = mesh(lathe([[0, 0], [0.035, 0.01], [0.047, 0.06], [0.046, 0.18], [0.035, 0.24], [0, 0.25]], 16), shoeM);
       upper.rotation.x = Math.PI / 2; upper.scale.set(1, 1, 0.7); upper.position.set(0, 0, -0.06); shoe.add(upper);
-      if (o.outfit === 'turnout') {
+      if ((o.outfit === 'turnout' || o.outfit === 'recruit')) {
         // lugged rubber sole, steel toe cap bulge and a heel kick
         const sole = soleMesh(0.27, 0.11, -0.07, 0.026, M.rubber, 0.007); sole.position.y = -0.02; shoe.add(sole);
         for (let k = 0; k < 7; k++) { const lug = mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.008, 12, 1, false, 0, Math.PI), M.rubber); lug.rotation.set(0, 0, Math.PI / 2); lug.position.set(0, -0.052, -0.05 + k * 0.036); lug.rotation.y = Math.PI / 2; shoe.add(lug); }
