@@ -654,7 +654,7 @@ function handPose(wr, c, th = 0.3) {
   wr.userData.thumb.rotation.x = 0.4 + th * 0.6;
 }
 
-// Poses: 'stand', 'point', 'lie', 'drag', 'arms_folded', 'sit_slump', 'frantic', 'wave', 'kneel'.
+// Poses: 'stand', 'point', 'lie', 'drag', 'arms_folded', 'sit_slump', 'frantic', 'wave', 'kneel', 'pump'.
 // pose() keeps people alive: breathing, weight shifting, glancing about, talking with their hands
 // (person.talk > 0), turning to look at the player (person.look = yaw offset), and a lying victim's
 // shallow breaths and coughs. person.move (0..1) swings a dragged victim's legs and head.
@@ -696,7 +696,7 @@ export function pose(person, name, t = 0) {
   }
   // the air mask hanging at a firefighter's chest swings a little as they breathe and move
   if (p.spine.userData.mask) { const mk = p.spine.userData.mask; mk.rotation.z = 0.12 + Math.sin(tt * 1.1) * 0.05 + (p.spine.rotation.z || 0) * -1.2; mk.rotation.x = -0.25 + Math.sin(tt * 1.6) * 0.03; }
-  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave';
+  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump';
   if (upright) {
     // weight on one leg: hips slide and tilt, the other knee softens
     p.hips.position.x = sway * 0.025; p.hips.rotation.z = -sway * 0.035;
@@ -754,6 +754,15 @@ export function pose(person, name, t = 0) {
       p.RL.hp.rotation.x = Math.max(0, -step) * -0.35; p.RL.kn.rotation.x = Math.max(0, -step) * 0.6;
       p.spine.rotation.x = 0.08 + br * 0.03;
     }
+    if (name === 'pump') {
+      // working the pump panel: eyes on the gauges, a hand on a discharge handle easing it in and out,
+      // the other hand up at the radio mic now and then
+      const cyc = (tt * 0.16) % 1, ease = Math.sin(tt * 0.9) * 0.08;
+      p.R.sh.rotation.set(-1.05 + ease, 0, -0.12); p.R.el.rotation.x = -0.55 - ease * 1.5; p.R.wr.rotation.x = -0.2;
+      if (cyc < 0.3) { p.L.sh.rotation.set(-0.9, 0, 0.55); p.L.el.rotation.x = -1.9; p.head.rotation.y = 0.25; }
+      else { p.L.sh.rotation.set(-0.3, 0, 0.15); p.L.el.rotation.x = -0.6; }
+      p.head.rotation.x = -0.18 + Math.sin(tt * 0.4) * 0.08; p.neck.rotation.y = 0; p.spine.rotation.x += 0.05;
+    }
     if (name === 'wave') {
       // waving someone over: big arm sweeps
       p.R.sh.rotation.set(-2.6, 0, -0.3 - Math.sin(tt * 5) * 0.4); p.R.el.rotation.x = -0.4 - Math.sin(tt * 5) * 0.3;
@@ -775,6 +784,7 @@ export function pose(person, name, t = 0) {
     if (name === 'arms_folded') { handPose(p.L.wr, [0.6, 0.65, 0.7, 0.75], 0.5); handPose(p.R.wr, [0.6, 0.65, 0.7, 0.75], 0.5); }
     if (name === 'frantic') { const o = Math.abs(Math.sin(tt * 3)) * 0.3; handPose(p.L.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); if (((tt * 0.35) % 1) >= 0.45) handPose(p.R.wr, [0, 0.9, 1, 1], 0.8); else handPose(p.R.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); }
     if (name === 'wave') handPose(p.R.wr, [0.05, 0.05, 0.08, 0.1], 0.1);
+    if (name === 'pump') handPose(p.R.wr, [0.85, 0.9, 0.9, 0.85], 0.6);
     if (talk > 0.1 && name !== 'arms_folded' && name !== 'frantic') { const g = (Math.sin(tt * 3.3) * 0.5 + 0.5) * 0.25; handPose(p.L.wr, [0.1 + g, 0.15 + g, 0.2 + g, 0.25 + g], 0.2); if (name !== 'point') handPose(p.R.wr, [0.12 + g, 0.15 + g, 0.2 + g, 0.25 + g], 0.2); }
   } else if (name === 'kneel') {
     p.hips.position.y = 0.5; p.spine.rotation.x = 0.35 + br * 0.02;

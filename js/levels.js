@@ -711,6 +711,7 @@ const L5 = {
     W.add(MD.makeTraumaBag(), 3.1, 0, 10.4, 0.4);
     const amb = MD.makeAmbulance(); W.add(amb, 8, 0, 13.0, Math.PI); W.solid(amb); G.ambulance = amb;
     const eng = MD.makeEngine(); W.add(eng, -4, 0, 14.4, 0); G.engine = eng; G.flashLight(V(1.5, 3, 14.4));
+    { const op = G.npc({ name: 'Engineer', outfit: 'turnout', skin: '#b07a58', hair: '#2a1a12', helmet: '#151515', tools: false }, -1.8, 12.45, 0, 'pump'); G.label(op, 'Pump operator'); }
     W.collider(-9.2, 1.3, 13.1, 15.7, 'truck');
 
     const child = MD.makePerson({ outfit: 'pajamas', skin: '#e2b896', hair: '#6b4a2a', shirt: '#4a7ab0', pants: '#2d4f80', height: 1.22, soot: 1, toy: true });
@@ -867,6 +868,7 @@ function sceneCrew(G, o) {
   }
   if (o.amb) { const amb = MD.makeAmbulance(); W.add(amb, o.amb[0], 0, o.amb[1], o.amb[2]); W.solid(amb); G.ambulance = amb; }
   const eng = MD.makeEngine(); W.add(eng, o.engine[0], 0, o.engine[1], 0); G.engine = eng; G.flashLight(V(o.engine[0] + 5.5, 3, o.engine[1]));
+  const op = G.npc({ name: 'Engineer', outfit: 'turnout', skin: '#b07a58', hair: '#2a1a12', helmet: '#151515', tools: false }, o.engine[0] + 2.2, o.engine[1] - 1.95, 0, 'pump'); G.label(op, 'Pump operator');
   W.collider(o.engine[0] - 5.2, o.engine[0] + 5.3, o.engine[1] - 1.3, o.engine[1] + 1.3, 'truck');
   // the hose bed is at the back (the -x end) of the engine
   return V(o.engine[0] - 5.2, 1.1, o.engine[1]);
@@ -1112,7 +1114,7 @@ const L7 = {
     G.label(owner, 'Homeowner');
     G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#a87a3a', shirt: '#6a3a5a', pants: '#2f4a6e', female: true, height: 1.64 }, 16, 9.6, -2.4, 'stand');
 
-    G.spawn(2.0, 12.2, -0.3);
+    G.spawn(-1.5, 12.0, -0.3);
     G.P.masked = true; G.P.onAir = true; G.P.tools = ['axe'];
     G.audio.siren(4);
     G.obj('pull', 'Pull the attack line from the engine');
