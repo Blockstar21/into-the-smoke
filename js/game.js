@@ -277,7 +277,7 @@ export class Game {
     if (amount > 5) { this.shake(Math.min(1, amount / 40)); this.ui.flash(); }
     if (this.P.health <= 0) { this.P.health = 0; this.fail(`${reason || 'You went down'}. Firefighter down.`); }
   }
-  swing() { this.vmAnim = { kind: 'swing', t: 0 }; if (this.P.onAir) this.P.air -= 30; this.T.swings++; setTimeout(() => this.audio.axe(true), 230); }
+  swing(strike = false) { this.vmAnim = { kind: 'swing', t: 0, strike }; if (this.P.onAir) this.P.air -= 30; this.T.swings++; setTimeout(() => this.audio.axe(true), 230); }
   // Which button does what, in words for the device being used right now.
   ctl(k) {
     const d = this.xr.session ? 'xr' : this.input.lastDevice === 'pad' ? 'pad' : this.input.lastDevice === 'touch' ? 'touch' : 'keyboard';
@@ -336,12 +336,12 @@ export class Game {
     const labels = ['Set the halligan in the gap by the lock', 'Drive the halligan in (strike with the axe)', 'Drive it deeper (strike)', 'One more strike', 'Pry the door open (hold)'];
     door.feStage = 0;
     this.act({
-      pos: door.pos.clone().add(V(0, 0, 0.75)), r: 1.5, tool: 'axe', priority: 1,
+      pos: door.pos.clone().add(V(0, 0, 0.75)), r: 1.5, tool: 'axe', priority: 1, fe: door,
       when: () => door.locked && (!door.mustFeel || door.felt),
       label: () => labels[door.feStage], hold: () => (door.feStage === 4 ? 1.2 : 0),
       on: () => {
         if (door.feStage === 0) { this.audio.axe(true); this.vmAnim = { kind: 'set', t: 0 }; }
-        else if (door.feStage < 4) { this.swing(); }
+        else if (door.feStage < 4) { this.swing(true); }
         else { door.locked = false; door.setOpen(1); this.audio.pop(); this.shake(0.3); cb && cb(); return; }
         door.feStage++;
       },
@@ -661,7 +661,7 @@ export class Game {
     if (this.V && this.V.dragging) best = best && best.tool ? null : best;
     this.currentAct = best;
     if (!best) {
-      this.holdT = 0;
+      this.holdT = 0; this.holdFrac = 0;
       if (this.V && this.V.dragging) this.ui.prompt(`Set down ${this.V.name}`, 0, this.input.lastDevice);
       else this.ui.prompt(null);
       return;
@@ -678,8 +678,10 @@ export class Game {
       if (held) { this.holdT = (this.holdT || 0) + dt; P.exert = 1.5; }
       else this.holdT = Math.max(0, (this.holdT || 0) - dt * 2);
       this.ui.prompt(label, Math.min(1, this.holdT / hold), this.input.lastDevice);
+      this.holdFrac = Math.min(1, this.holdT / hold);
       if (this.holdT >= hold) { this.holdT = 0; best.on(this); }
     } else {
+      this.holdFrac = 0;
       this.ui.prompt(label, 0, this.input.lastDevice);
       if (press) best.on(this);
     }
@@ -973,18 +975,57 @@ export class Game {
       vm.right.position.z = b.r.z + sw; vm.left.position.z = b.l.z - sw;
       vm.right.rotation.set(b.rr.x + sw * 1.5, b.rr.y, b.rr.z); vm.left.rotation.set(b.lr.x - sw * 1.5, b.lr.y, b.lr.z);
     }
-    if (this.vmAnim) {
-      const a = this.vmAnim; a.t += dt;
-      if (a.kind === 'swing') {
-        const u = a.t / 0.5, s = u < 0.45 ? -Math.sin(u / 0.45 * Math.PI / 2) * 1.2 : -1.2 + Math.sin((u - 0.45) / 0.55 * Math.PI / 2) * 2.0;
-        vm.axe.rotation.x = b.ar.x + s; vm.axe.position.z = b.a.z + (u < 0.45 ? 0.06 : -0.1 * Math.sin((u - 0.45) * 5));
-        vm.right.position.y = b.r.y - s * 0.05;
-        if (u >= 1) this.vmAnim = null;
-      } else if (a.kind === 'set') {
-        vm.halligan.position.z = b.h.z - Math.sin(Math.min(1, a.t / 0.4) * Math.PI) * 0.15;
-        if (a.t > 0.4) this.vmAnim = null;
-      }
+    this.vmOff = off;
+    if (P.tool === 'axe' && vm.axe.visible) this.animateAxe(dt, b);
+    else if (this.vmAnim) { this.vmAnim.t += dt; if (this.vmAnim.t > 0.7) this.vmAnim = null; }
+  }
+
+  // Axe and halligan: wind-up, strike, impact and recovery; forcible entry holds the halligan
+  // in the door gap and pries it; both hands stay on the tools.
+  animateAxe(dt, b) {
+    const vm = this.vm;
+    const fe = this.currentAct && this.currentAct.fe && this.currentAct.fe.feStage >= 1 ? this.currentAct.fe : null;
+    this.feBlend = (this.feBlend || 0) + ((fe ? 1 : 0) - (this.feBlend || 0)) * Math.min(1, dt * 7);
+    const fb = this.feBlend;
+    // halligan: carried at the side, or driven fork-first into the door gap
+    const pry = fe && fe.feStage >= 4 ? (this.holdFrac || 0) : 0;
+    const hpCarry = vm.base.h, hpDoor = V(-0.06, -0.3, -0.98);
+    vm.halligan.position.lerpVectors(hpCarry, hpDoor, fb).addScaledVector(this.vmOff || V(), 1 - fb);
+    const hrC = new THREE.Euler(-0.35, -0.1, 0.3), hrD = new THREE.Euler(Math.PI / 2 - 0.12, -pry * 0.7, 0.05 + pry * 0.2);
+    vm.halligan.rotation.set(hrC.x + (hrD.x - hrC.x) * fb, hrC.y + (hrD.y - hrC.y) * fb, hrC.z + (hrD.z - hrC.z) * fb);
+    // axe swing curve
+    let s = 0, lift = 0, push = 0, a = this.vmAnim;
+    if (a && a.kind === 'swing') {
+      a.t += dt;
+      const T = 0.62, u = a.t / T;
+      const ease = x => x * x * (3 - 2 * x);
+      if (u < 0.32) { const k = ease(u / 0.32); s = 0.95 * k; lift = 0.08 * k; push = 0.05 * k; }
+      else if (u < 0.5) { const k = Math.pow((u - 0.32) / 0.18, 2.2); s = 0.95 - 2.35 * k; lift = 0.08 - 0.12 * k; push = 0.05 - 0.17 * k; }
+      else if (u < 0.58) { const k = (u - 0.5) / 0.08; s = -1.4 + Math.sin(k * Math.PI) * (a.strike ? 0.28 : 0.1); lift = -0.04; push = -0.12; if (!a.hitDone) { a.hitDone = true; this.shake(a.strike ? 0.12 : 0.05); if (a.strike) this.axeSparks(); } }
+      else { const k = ease(Math.min(1, (u - 0.58) / 0.42)); s = -1.4 * (1 - k); lift = -0.04 * (1 - k); push = -0.12 * (1 - k); }
+      if (u >= 1) this.vmAnim = null;
+    } else if (a && a.kind === 'set') {
+      a.t += dt; const k = Math.sin(Math.min(1, a.t / 0.45) * Math.PI);
+      vm.halligan.position.z -= k * 0.18; vm.halligan.position.y += k * 0.04;
+      if (a.t > 0.45) this.vmAnim = null;
     }
+    // in forcible entry the axe comes from above and to the right to hit the halligan's end
+    const axeBase = b.a.clone().lerp(V(0.16, -0.3, -0.5), fb);
+    vm.axe.position.copy(axeBase).add(V(0, lift, push)).addScaledVector(this.vmOff || V(), 1 - fb);
+    vm.axe.rotation.set(b.ar.x + s + fb * 0.35, b.ar.y - fb * 0.4, b.ar.z + fb * 0.2);
+    if (pry > 0) vm.axe.position.y -= 0.12 * fb; // axe tucked down while both hands pry
+    // right hand on the axe handle near the knob, left hand on the halligan bar
+    const rq = vm.right.quaternion, lq = vm.left.quaternion;
+    vm.right.rotation.set(b.rr.x + s * 0.75, b.rr.y, b.rr.z);
+    const gripR = V(0, 0.12, 0).applyQuaternion(vm.axe.quaternion).add(vm.axe.position);
+    vm.right.position.copy(gripR).sub(V(0, -0.03, -0.1).applyQuaternion(rq));
+    vm.left.rotation.set(b.lr.x + fb * 0.4 - pry * 0.3, b.lr.y + fb * 0.3 - pry * 0.5, b.lr.z);
+    const gripL = V(0, 0.5 + fb * 0.12, 0).applyQuaternion(vm.halligan.quaternion).add(vm.halligan.position);
+    vm.left.position.copy(gripL).sub(V(0, -0.03, -0.1).applyQuaternion(lq));
+  }
+  axeSparks() {
+    const tip = this.vm.halligan.localToWorld(V(0, 0.74, 0));
+    for (let i = 0; i < 14; i++) this.fx.embers.spawn({ pos: tip.clone(), vel: V((Math.random() - 0.5) * 3, Math.random() * 2.5, (Math.random() - 0.5) * 3), life: 0.25 + Math.random() * 0.3, size0: 0.012, size1: 0.004, alpha: 1, color: new THREE.Color().setHSL(0.1, 1, 0.7), drag: 0.6, gravity: -6, stretch: 2.5 });
   }
 
   updateAudio(dt, moving) {
