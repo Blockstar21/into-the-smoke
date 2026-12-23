@@ -407,3 +407,15 @@ export function knurl() {
     return { map: toTex(c, [1, 6]) };
   });
 }
+
+// A single tongue of flame: bright teardrop with a soft edge, for rising flame particles.
+export function flameTongue() {
+  return make('tongue', () => {
+    const w = 64, h = 128, c = canvas(w, h), x = c.getContext('2d');
+    const g = x.createRadialGradient(w / 2, h * 0.68, 2, w / 2, h * 0.62, h * 0.5);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.beginPath(); x.moveTo(w / 2, 4); x.bezierCurveTo(w * 0.95, h * 0.45, w * 0.9, h * 0.95, w / 2, h - 4); x.bezierCurveTo(w * 0.1, h * 0.95, w * 0.05, h * 0.45, w / 2, 4); x.fill();
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}

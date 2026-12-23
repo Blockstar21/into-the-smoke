@@ -98,23 +98,31 @@ float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
 float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=0.5; } return v; }
 void main(){
   vec2 uv = vUv;
-  float t = time * 1.6 + seed * 10.0;
-  vec2 q = vec2(uv.x * 3.0, uv.y * 2.0 - t);
-  float n = fbm(q + fbm(q * 1.3 + t * 0.3));
-  float x = (uv.x - 0.5) * 2.0;
-  x += (n - 0.5) * 0.9 * uv.y;
-  float width = mix(0.95, 0.05, pow(uv.y, 0.85));
-  float body = 1.0 - smoothstep(width * 0.55, width, abs(x));
-  float top = 1.0 - smoothstep(0.35, 1.0, uv.y + (n - 0.5) * 0.6);
-  float bottom = smoothstep(0.0, 0.08, uv.y);
-  float f = body * top * bottom * intensity;
-  f *= 0.6 + n * 0.8;
-  vec3 col = mix(vec3(0.75, 0.08, 0.0), vec3(1.0, 0.45, 0.05), smoothstep(0.1, 0.5, f));
-  col = mix(col, vec3(1.0, 0.85, 0.45), smoothstep(0.55, 0.95, f));
-  col = mix(col, vec3(1.0, 0.97, 0.85), smoothstep(0.95, 1.3, f));
-  float a = clamp(f * 1.4, 0.0, 1.0);
+  float t = time * 1.7 + seed * 17.0;
+  // domain-warped noise rising upward, faster near the top
+  vec2 q = vec2(uv.x * 2.6, uv.y * 1.6 - t * (0.9 + uv.y * 0.6));
+  vec2 w = vec2(fbm(q * 1.2 + vec2(0.0, t * 0.2)), fbm(q * 1.2 + vec2(5.2, -t * 0.15)));
+  float n = fbm(q + w * 1.6);
+  // several tongues: the flame splits as it rises
+  float x = (uv.x - 0.5) * 2.0 + (w.x - 0.5) * 0.7 * uv.y;
+  float tongues = 0.5 + 0.5 * sin(x * 7.0 + seed * 6.0 + n * 4.0);
+  float width = mix(0.92, 0.12, pow(uv.y, 0.7)) * mix(1.0, 0.55 + 0.45 * tongues, smoothstep(0.25, 0.8, uv.y));
+  float body = 1.0 - smoothstep(width * 0.45, width, abs(x));
+  float top = 1.0 - smoothstep(0.25, 1.0, uv.y + (n - 0.5) * 0.75);
+  float bottom = smoothstep(0.0, 0.06, uv.y);
+  float f = body * top * bottom;
+  f *= 0.55 + n * 0.95;
+  f *= intensity;
+  // colour by temperature: white-yellow core at the base, orange body, deep red tips
+  float heat = f * (1.25 - uv.y * 0.65);
+  vec3 col = mix(vec3(0.55, 0.05, 0.0), vec3(1.0, 0.36, 0.04), smoothstep(0.08, 0.42, heat));
+  col = mix(col, vec3(1.0, 0.72, 0.28), smoothstep(0.42, 0.8, heat));
+  col = mix(col, vec3(1.0, 0.95, 0.78), smoothstep(0.8, 1.2, heat));
+  // a hint of blue where fuel meets air at the very base
+  col = mix(col, vec3(0.25, 0.4, 1.0), (1.0 - smoothstep(0.0, 0.07, uv.y)) * body * 0.5);
+  float a = clamp(f * 1.5, 0.0, 1.0);
   if (a < 0.01) discard;
-  gl_FragColor = vec4(col * (1.2 + f), a);
+  gl_FragColor = vec4(col * (1.1 + heat * 0.9), a);
 }`;
 
 function flameMaterial(seed) {
@@ -159,7 +167,8 @@ export class FireSystem {
     this.water = new ParticleLayer(700, { map: TX.glow(), nearFade: 0.05, order: 4 });
     this.burst = new ParticleLayer(260, { map: TX.puff(), additive: true, nearFade: 0.3, order: 9 });
     this.glass = new ParticleLayer(120, { map: TX.glow(), nearFade: 0.05, order: 4 });
-    for (const l of [this.smoke, this.steam, this.embers, this.water, this.burst, this.glass]) this.group.add(l.mesh);
+    this.licks = new ParticleLayer(260, { map: TX.flameTongue(), additive: true, nearFade: 0.2, order: 4 });
+    for (const l of [this.smoke, this.steam, this.embers, this.water, this.burst, this.glass, this.licks]) this.group.add(l.mesh);
     this.lights = [];
     for (let i = 0; i < 4; i++) {
       const l = new THREE.PointLight('#ff7a2a', 0, 14, 1.6);
@@ -177,15 +186,24 @@ export class FireSystem {
     fire.max = Math.max(fire.max, fire.intensity);
     fire.group = new THREE.Group(); fire.group.position.copy(fire.pos); this.group.add(fire.group);
     fire.quads = [];
-    const n = Math.max(2, Math.round(fire.radius * 4));
+    const n = Math.max(3, Math.round(fire.radius * 5));
     for (let i = 0; i < n; i++) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flameMaterial(Math.random()));
       m.renderOrder = 3;
-      const a = (i / n) * Math.PI * 2, r = i === 0 ? 0 : fire.radius * (0.3 + Math.random() * 0.5);
+      const a = (i / n) * Math.PI * 2 + Math.random(), r = i === 0 ? 0 : fire.radius * (0.25 + Math.random() * 0.55);
       m.userData.off = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
-      m.userData.s = (i === 0 ? 1 : 0.55 + Math.random() * 0.4);
+      m.userData.s = (i === 0 ? 1 : 0.5 + Math.random() * 0.45);
+      m.userData.ph = Math.random() * 10;
       fire.group.add(m); fire.quads.push(m);
     }
+    // warm glow cast on the floor around the fire, and a scorch mark that grows while it burns
+    fire.glow = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ map: TX.glow(), color: '#ff6a20', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    fire.glow.rotation.x = -Math.PI / 2; fire.glow.position.y = 0.03 - fire.pos.y + 0.0; fire.glow.renderOrder = 1;
+    fire.group.add(fire.glow);
+    fire.scorch = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ map: TX.char(), color: '#000000', transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    fire.scorch.rotation.x = -Math.PI / 2; fire.scorch.position.y = 0.025 - fire.pos.y; fire.scorch.renderOrder = 1;
+    this.group.add(fire.scorch); fire.scorch.position.set(fire.pos.x, 0.025, fire.pos.z);
+    fire.burnT = 0;
     this.fires.push(fire);
     return fire;
   }
@@ -195,7 +213,8 @@ export class FireSystem {
   clear() {
     for (const f of this.fires) this.group.remove(f.group);
     this.fires = [];
-    for (const l of [this.smoke, this.steam, this.embers, this.water, this.burst, this.glass]) l.clear();
+    for (const l of [this.smoke, this.steam, this.embers, this.water, this.burst, this.glass, this.licks]) l.clear();
+    for (const f of this.fires) if (f.scorch) this.group.remove(f.scorch);
   }
 
   // Ignite or reignite.
@@ -261,18 +280,26 @@ export class FireSystem {
       if (f.steamT > 0.25 && Math.random() < 0.6) { this.spawnSteam(f.pos, 0.8); f.steamT = 0; }
       const vis = !f.out && f.intensity > 0.01 && !f.hidden;
       f.group.visible = vis;
+      if (f.scorch) { if (vis) f.burnT += dt * f.intensity; f.scorch.material.opacity = Math.min(0.85, f.burnT / 25); const sc = f.radius * (1.2 + Math.min(1, f.burnT / 40)); f.scorch.scale.set(sc, sc, sc); f.scorch.visible = f.pos.y < 1.3 && !f.noScorch; }
       if (!vis) continue;
       const I = f.intensity;
       f.quads.forEach((q, i) => {
-        const s = q.userData.s;
-        const h = f.height * s * (0.5 + I * 0.6) * (0.9 + Math.sin(t * 7 + i * 3) * 0.08);
-        const w = f.radius * 2 * s * (0.7 + I * 0.4) + 0.3;
+        const s = q.userData.s, ph = q.userData.ph;
+        const h = f.height * s * (0.45 + I * 0.65) * (0.88 + Math.sin(t * 6.3 + ph) * 0.07 + Math.sin(t * 13.1 + ph * 2) * 0.04);
+        const w = f.radius * 2 * s * (0.65 + I * 0.45) + 0.3;
         q.scale.set(w, h, 1);
         q.position.copy(q.userData.off); q.position.y = h * 0.5 - 0.05;
+        q.position.x += Math.sin(t * 2.1 + ph) * 0.04 * f.radius; q.position.z += Math.cos(t * 1.7 + ph) * 0.04 * f.radius;
         q.quaternion.copy(camQ);
         q.material.uniforms.time.value = t;
-        q.material.uniforms.intensity.value = Math.min(1.2, 0.55 + I * 0.7);
+        q.material.uniforms.intensity.value = Math.min(1.25, 0.5 + I * 0.75);
       });
+      if (f.glow) { const gs = f.radius * (2.2 + I * 1.5); f.glow.scale.set(gs, gs, gs); f.glow.material.opacity = (0.32 + Math.sin(t * 11 + f.radius) * 0.06) * I; f.glow.visible = f.pos.y < 1.3; }
+      // tongues of flame that break off and rise
+      if (Math.random() < dt * 22 * I * (0.5 + f.radius)) {
+        const p = f.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * f.radius * 1.4, f.height * (0.2 + Math.random() * 0.4), (Math.random() - 0.5) * f.radius * 1.4));
+        this.licks.spawn({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 0.5, 1.6 + Math.random() * 1.6, (Math.random() - 0.5) * 0.5), life: 0.35 + Math.random() * 0.35, size0: 0.25 + f.radius * 0.45, size1: 0.08, alpha: 0.85, color: new THREE.Color().setHSL(0.07 + Math.random() * 0.05, 1, 0.55), drag: 0.5, rot: (Math.random() - 0.5) * 0.4, spin: (Math.random() - 0.5) * 0.8, stretch: 1.6, fadePow: 1.3 });
+      }
       // smoke from flames
       const room = f.room;
       const ceiling = room && room.ceiling ? room.ceiling : 30;
@@ -284,7 +311,7 @@ export class FireSystem {
       }
       if (Math.random() < dt * 14 * I) {
         const p = f.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * f.radius, f.height * 0.5, (Math.random() - 0.5) * f.radius));
-        this.embers.spawn({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 0.8), life: 1 + Math.random() * 1.5, size0: 0.05, size1: 0.02, alpha: 1, color: new THREE.Color('#ffa040'), drag: 0.3, ceiling });
+        this.embers.spawn({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 1.2, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 1.2), life: 1 + Math.random() * 2, size0: 0.035 + Math.random() * 0.04, size1: 0.012, alpha: 1, color: new THREE.Color().setHSL(0.06 + Math.random() * 0.06, 1, 0.55 + Math.random() * 0.2), drag: 0.25, ceiling, stretch: 1.8, spin: (Math.random() - 0.5) * 6 });
       }
     }
     // fire lights: brightest nearby fires
@@ -306,6 +333,7 @@ export class FireSystem {
     this.steam.update(dt);
     this.embers.update(dt, p => { if (p.ceiling && p.pos.y > p.ceiling - 0.1) return false; });
     this.burst.update(dt);
+    this.licks.update(dt);
     this.glass.update(dt, p => { if (p.pos.y < 0.02) { p.pos.y = 0.02; p.vel.set(0, 0, 0); } });
   }
 }
