@@ -82,6 +82,8 @@ export class Game {
     this.helmetLight.position.set(0.1, 0.12, 0); this.camera.add(this.helmetLight); this.camera.add(this.helmetLight.target);
     this.helmetLight.target.position.set(0, -0.6, -5);
     this.vm = MD.makeViewModel(); this.camera.add(this.vm.root);
+    // soft close-range fill so your own gloves and tools stay readable in dark smoke
+    this.handFill = new THREE.PointLight('#ffe9d2', 0.9, 1.3, 2); this.handFill.position.set(0.05, 0.12, -0.15); this.camera.add(this.handFill);
     this.hoseMat = MD.mat('#b3261e', 0.85);
     this.stream = null;
     this.clock = new THREE.Clock();
@@ -1010,7 +1012,11 @@ export class Game {
     if (this.vmSwap) { this.vmSwap.t += dt; const u = Math.min(1, this.vmSwap.t / 0.38); swapY = -0.32 * (1 - u) * (1 - u); if (u >= 1) this.vmSwap = null; }
     const sb = this.sprintBlend;
     vm.root.rotation.set(this.vmLag.p * 0.8 + sb * 0.18, this.vmLag.y, sb * 0.12 + bob2 * 0.02 * sb);
-    vm.root.position.set(sb * 0.03, breath + swapY - sb * 0.05 + (P.crouch ? -0.01 : 0), sb * 0.02);
+    const ck = Math.max(0, Math.min(1, (STAND - P.eye) / (STAND - CROUCH)));
+    // shaky hands when you're exhausted, low on air or hurt
+    const shake = Math.min(1, Math.max(0, ex - 1.2) * 0.6 + (P.lowAir ? 0.5 : 0) + Math.max(0, 40 - P.health) / 60);
+    const tr = shake > 0.02 ? V(Math.sin(t * 31) * 0.0025, Math.sin(t * 37 + 1) * 0.0025, 0).multiplyScalar(shake) : V();
+    vm.root.position.set(sb * 0.03 + tr.x, breath + swapY - sb * 0.05 - ck * 0.025 + tr.y, sb * 0.02 + ck * 0.02);
 
     const kick = (this.sprayKick || 0) * 0.02 * (P.pattern === 'straight' ? 1 : 0.6);
     vm.nozzle.position.copy(b.n).add(off).add(V((Math.random() - 0.5) * kick * 0.3, (Math.random() - 0.5) * kick * 0.3, kick));
@@ -1038,8 +1044,14 @@ export class Game {
         vm.left.userData.glove.userData.curl([0.55 + open * 0.3, 0.6 + open * 0.3, 0.66 + open * 0.25, 0.72 + open * 0.2], 0.45 + open * 0.4, 0.25 - open * 0.15);
       }
     } else if (P.tool === 'hands') {
-      // empty hands swing a little with each step and open and close slightly
+      // empty hands swing a little with each step and the fingers flex now and then
       const sw = bob * 0.04 * k;
+      if (!this.handAnim && !(this.V && this.V.dragging)) {
+        const f = Math.max(0, Math.sin(t * 0.7)) ** 6, f2 = Math.max(0, Math.sin(t * 0.53 + 2)) ** 6;
+        const gr = vm.right.userData.glove, gl = vm.left.userData.glove;
+        if (gr) gr.userData.curl([0.2 + f * 0.4, 0.28 + f * 0.35, 0.34 + f * 0.3, 0.4 + f * 0.25], 0.25 + f * 0.2, 0.35 - f * 0.2);
+        if (gl) gl.userData.curl([0.22 + f2 * 0.4, 0.3 + f2 * 0.35, 0.36 + f2 * 0.3, 0.42 + f2 * 0.25], 0.25 + f2 * 0.2, 0.35 - f2 * 0.2);
+      }
       vm.right.position.z = b.r.z + sw; vm.left.position.z = b.l.z - sw;
       vm.right.rotation.set(b.rr.x + sw * 1.5, b.rr.y, b.rr.z); vm.left.rotation.set(b.lr.x - sw * 1.5, b.lr.y, b.lr.z);
     }
