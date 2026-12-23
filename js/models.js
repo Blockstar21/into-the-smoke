@@ -120,6 +120,7 @@ export function makePerson(opts = {}) {
   const build = o.build ?? (o.height < 1.4 ? 0.95 : 0.9 + hsh * 0.24);
   const bulk = (o.outfit === 'turnout' ? 1.22 : 1) * build;
   const shoulderW = o.female ? 0.92 : 1.04;
+  let capParts = null;
 
   // pelvis
   const pelvis = mesh(lathe([[0, -0.1], [0.14, -0.08], [0.17, 0], [0.16, 0.1], [0, 0.12]], 20), pantsM);
@@ -257,6 +258,35 @@ export function makePerson(opts = {}) {
     for (const y of [0.1, 0.24]) { const b = mesh(new THREE.TorusGeometry(0.163 * bulk, 0.011, 4, 30), M.silverTape); b.rotation.x = Math.PI / 2; b.scale.set(1.02, 0.66, 1); b.position.y = y; spine.add(b); }
     const lbl = rbox(0.2, 0.05, 0.006, 0.004, mat('#1a1a1a', 0.6)); at(lbl, 0, 0.36, -0.12 * bulk); spine.add(lbl);
   }
+  // bystanders dressed for a night outside: a hoodie, an open jacket, or a ball cap, picked from their look
+  if (o.outfit === 'casual' && o.height >= 1.4) {
+    const style = o.style ?? ['hoodie', 'jacket', 'plain', 'hoodie', 'jacket'][Math.floor(hsh * 997) % 5];
+    if (style === 'hoodie') {
+      const hood = mesh(clothFolds(lathe([[0.07, 0.47], [0.11, 0.5], [0.12, 0.54], [0.09, 0.58]], 22), [[0.52, 0.04, 2]], 0.006), shirtM);
+      hood.scale.set(1.1, 1, 1.1); hood.position.z = -0.035; spine.add(hood);
+      const pocket = mesh(new THREE.CylinderGeometry(0.165 * bulk, 0.16 * bulk, 0.13, 16, 1, true, -0.7, 1.4), shirtM); pocket.scale.z = 0.66; pocket.position.y = 0.11; pocket.material = shirtM; spine.add(pocket);
+      for (const sx of [-1, 1]) { const dr = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.12, 4), mat('#e8e4dc', 0.7)); dr.position.set(sx * 0.03, 0.43, 0.105 * bulk); spine.add(dr); }
+    } else if (style === 'jacket') {
+      const jc = new THREE.Color(['#2a2c30', '#3a4a2a', '#5a3a24', '#1e2a40'][Math.floor(hsh * 53) % 4]);
+      const jm = mat(jc.getStyle(), 0.7, 0, { physical: true, sheen: 0.3, sheenColor: new THREE.Color('#ffffff') });
+      // two open front panels with a gap showing the shirt, a stand collar and a zip on each edge
+      for (const sx of [-1, 1]) {
+        const panel = mesh(new THREE.CylinderGeometry(0.168 * bulk, 0.162 * bulk, 0.46, 14, 1, true, sx > 0 ? 0.12 : -Math.PI + 0.0, Math.PI - 0.12), jm);
+        panel.material = jm; panel.material.side = THREE.DoubleSide; panel.scale.z = 0.68; panel.position.y = 0.24; spine.add(panel);
+        const zip = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.44, 4), mat('#9a9a9a', 0.3, 0.9)); zip.position.set(sx * 0.02, 0.24, 0.112 * bulk); spine.add(zip);
+      }
+      const col = mesh(lathe([[0.075, 0.47], [0.085, 0.5], [0.083, 0.54]], 20), jm); col.scale.z = 0.9; spine.add(col);
+      shirtM = jm;
+    }
+    if (!o.female && hsh > 0.62) {
+      // ball cap with a curved brim
+      const capM = mat(['#1a2a4a', '#6a1a1a', '#2a2a2a'][Math.floor(hsh * 31) % 3], 0.75);
+      const crown = mesh(new THREE.SphereGeometry(0.106, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), capM); crown.position.set(0, 0.07, -0.004); crown.scale.set(0.95, 0.9, 1.05);
+      const brimG = new THREE.CylinderGeometry(0.075, 0.075, 0.006, 20, 1, false, -Math.PI / 2, Math.PI); const brim = mesh(brimG, capM); brim.scale.set(1, 1, 1.25); brim.position.set(0, 0.065, 0.09); brim.rotation.x = 0.12;
+      const btn = sphere(0.008, capM, 6, 4); btn.position.set(0, 0.165, -0.004);
+      capParts = [crown, brim, btn];
+    }
+  }
   if (o.vest) {
     // stethoscope draped round the neck, a radio clipped at the shoulder, and a trauma shears pocket
     const steth = mat('#1a1a1a', 0.4, 0.1), chromeS = M.chrome;
@@ -286,6 +316,7 @@ export function makePerson(opts = {}) {
     const helmet = makeHelmet(o.helmet); helmet.position.y = 0.11; head.add(helmet);
   }
   head.userData.lids = face.userData.lids; head.userData.face = face;
+  if (capParts) { const cg = new THREE.Group(); capParts.forEach(c2 => cg.add(c2)); cg.position.y = face.position.y; head.add(cg); }
 
   // arms: tapered, muscled limbs that hang from each shoulder
   const limb = (len, radii, m, flat = 0.86) => {
