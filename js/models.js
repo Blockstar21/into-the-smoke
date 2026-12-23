@@ -187,7 +187,7 @@ export function makePerson(opts = {}) {
     if (!o.masked) {
       const hoodM = mat('#2a2826', 0.95, 0, { physical: true, sheen: 0.6, sheenColor: new THREE.Color('#6a6660') });
       const hood = mesh(clothFolds(lathe([[0.066, 0.48], [0.082, 0.5], [0.09, 0.53], [0.08, 0.565], [0.062, 0.58]], 24), [[0.53, 0.04, 2.2]], 0.006), hoodM);
-      hood.scale.z = 0.9; spine.add(hood);
+      hood.scale.z = 0.9; spine.add(hood); spine.userData.hood = hood;
     }
     // SCBA facepiece hanging on its strap at the chest, with the low-pressure hose looping to the regulator
     if (!o.masked) {
@@ -202,7 +202,7 @@ export function makePerson(opts = {}) {
       fp.position.set(0.02, 0.15, 0.17 * bulk); fp.rotation.set(-0.25, 0, 0.12); spine.add(fp); spine.userData.mask = fp;
       const neckStrap = mesh(new THREE.TorusGeometry(0.11, 0.005, 4, 20, Math.PI), M.black); neckStrap.position.set(0.01, 0.33, 0.07); neckStrap.rotation.set(-0.5, 0, Math.PI); neckStrap.scale.set(0.9, 1.4, 1); spine.add(neckStrap);
       const lp = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.02, 0.09, 0.19 * bulk), new THREE.Vector3(0.1, -0.02, 0.18 * bulk), new THREE.Vector3(0.17, 0.05, 0.12 * bulk), new THREE.Vector3(0.19, 0.25, 0.05)]), 24, 0.011, 8), rubber);
-      spine.add(lp);
+      spine.add(lp); spine.userData.lpHose = lp;
     }
     // shoulder reinforcement patches where the SCBA straps rub, in darker leather-look material
     for (const sx of [-1, 1]) { const pad = mesh(new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), M.turnoutDark); at(pad, sx * 0.13, 0.43, 0); pad.scale.set(0.9, 0.5, 0.8); pad.rotation.z = -sx * 0.5; spine.add(pad); }

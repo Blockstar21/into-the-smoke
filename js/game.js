@@ -528,16 +528,16 @@ export class Game {
   // You see it when you look down, and it casts your shadow. Legs step as you walk and fold when you stay low.
   updateBodyModel() {
     if (!this.bodyModel) {
-      const b = MD.makePerson({ outfit: 'turnout', skin: '#c58c66', height: 1.8 });
+      const b = MD.makePerson({ outfit: 'turnout', skin: '#c58c66', height: 1.8, worn: true, build: 1 });
       const p = b.parts;
       p.head.visible = false; p.neck.visible = false; p.L.sh.visible = false; p.R.sh.visible = false;
-      // regulator hose from the mask down to the pack's waist strap, and the waist belt buckle
+      // regulator hose from the mask down to the pack's waist strap (shown once the mask is on)
       const hoseM = MD.mat('#1a1a1a', 0.7);
+      const regG = new THREE.Group();
       const reg = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.04, 0.5, 0.12), V(0.1, 0.36, 0.17), V(0.15, 0.12, 0.15), V(0.14, -0.08, 0.1)]), 20, 0.014, 8), hoseM);
-      p.spine.add(reg);
-      for (let k = 0; k < 10; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0155, 0.003, 4, 10), hoseM); const pt = reg.geometry.parameters.path.getPoint(k / 10); r.position.copy(pt); p.spine.add(r); }
-      const belt = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.02, 6, 30), MD.M.black); belt.rotation.x = Math.PI / 2; belt.scale.set(1.18, 0.75, 1); belt.position.y = -0.02; p.spine.add(belt);
-      const buckle = MD.rbox(0.07, 0.05, 0.02, 0.006, MD.M.chrome); buckle.position.set(0, -0.02, 0.17); p.spine.add(buckle);
+      regG.add(reg);
+      for (let k = 0; k < 10; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0155, 0.003, 4, 10), hoseM); const pt = reg.geometry.parameters.path.getPoint(k / 10); r.position.copy(pt); regG.add(r); }
+      p.spine.add(regG); p.spine.userData.regOn = regG;
       b.group.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
       b.group.rotation.y = Math.PI;
       this.rig.add(b.group);
@@ -546,6 +546,11 @@ export class Game {
     const b = this.bodyModel, p = b.parts, P = this.P;
     b.group.visible = !this.xr.session && !this.preview && !!this.W;
     if (!b.group.visible) return;
+    // before you go on air the mask hangs at your chest and the hood sits at your neck; once masked they're on your face
+    const sd = p.spine.userData;
+    if (sd.mask) sd.mask.visible = !P.masked; if (sd.lpHose) sd.lpHose.visible = !P.masked; if (sd.hood) sd.hood.visible = !P.masked;
+    if (sd.regOn) sd.regOn.visible = !!P.masked;
+    if (sd.mask && !P.masked) { const t = this.time || 0, mv = Math.min(1, (P.speedNow || 0) / 2.6); sd.mask.rotation.z = 0.12 + Math.sin((this.bobT || 0) * 0.5) * 0.12 * mv + Math.sin(t * 1.1) * 0.03; }
     const ck = Math.max(0, Math.min(1, (STAND - P.eye) / (STAND - CROUCH)));
     const moving = (P.speedNow || 0) > 0.2, ph = (this.bobT || 0) * 0.5, k = moving ? Math.min(1, P.speedNow / 2.6) : 0;
     const sw = Math.sin(ph) * 0.55 * k;
