@@ -828,7 +828,7 @@ const L5 = {
         const vp = G.V.obj.group.position;
         if (G.V.found && Math.abs(vp.x - 1.8) < 2.6 && vp.z > 7.6 && vp.z < 11.5) {
           delivered = true; G.drop(); G.done('rescue');
-          const momN = W.npcs.find(n => n.name === 'Mother'); if (momN) momN.poseName = 'stand';
+          const momN = W.npcs.find(n => n.name === 'Mother'); if (momN) { momN.poseName = 'comfort'; momN.group.position.set(1.75, 0, 9.35); momN.group.rotation.y = 0; }
           G.V.obj.group.visible = false;
           const c2 = MD.makePerson({ outfit: 'pajamas', skin: '#e2b896', hair: '#6b4a2a', shirt: '#4a7ab0', pants: '#2d4f80', height: 1.22, soot: 1, toy: true });
           MD.pose(c2, 'lie'); W.add(c2.group, 1.6, 0.8, 10.6, Math.PI / 2); c2.poseName = 'lie'; c2.talk = 0; c2.still = true; W.npcs.push(c2); MD.addOxygen(c2, W.root, V(2.05, 0.92, 9.4));
@@ -1034,7 +1034,7 @@ const L6 = {
           delivered = true; G.drop(); G.done('rescue'); G.V.obj.group.visible = false;
           const w2 = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1, balding: true, glasses: true, hearingAid: true });
           MD.pose(w2, 'lie'); W.add(w2.group, 2.2, 0.8, 9.6, Math.PI / 2); w2.poseName = 'lie'; w2.talk = 0; w2.still = true; W.npcs.push(w2); MD.addOxygen(w2, W.root, V(2.65, 0.92, 8.2));
-          const d = W.npcs.find(n => n.name === 'Daughter'); if (d) d.poseName = 'stand';
+          const d = W.npcs.find(n => n.name === 'Daughter'); if (d) { d.poseName = 'comfort'; d.group.position.set(2.2, 0, 10.35); d.group.rotation.y = Math.PI; }
           G.S.victimCondition = Math.round(G.V.condition);
           G.radio('Medic', `I have him. ${G.V.condition > 50 ? 'He\'s talking to me. Good job.' : 'Weak, but breathing.'} Go put that fire out.`); G.audio.ding();
         }
