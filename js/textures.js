@@ -417,6 +417,26 @@ export function knurl() {
   });
 }
 
+// Aluminium diamond (tread) plate: raised lozenges in alternating directions.
+export function diamondPlate() {
+  return make('diamond', () => {
+    const S = 128, r = rng(55), c = canvas(S, S), x = c.getContext('2d');
+    x.fillStyle = '#a9aeb4'; x.fillRect(0, 0, S, S);
+    noiseFill(x, S, S, r, 170, 40, 0.25, 1);
+    const hc = canvas(S, S), hx = hc.getContext('2d');
+    hx.fillStyle = '#505050'; hx.fillRect(0, 0, S, S);
+    const lozenge = (cx, cy, ang, ctx, col) => { ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 11, 2.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); };
+    for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) {
+      const cx = xx * 32 + 16, cy = yy * 32 + 16, a = (xx + yy) % 2 ? Math.PI / 4 : -Math.PI / 4;
+      lozenge(cx, cy, a, hx, '#f0f0f0'); lozenge(cx, cy, a, x, 'rgba(235,238,242,0.8)');
+      lozenge(cx + 1, cy + 1.5, a, x, 'rgba(60,62,66,0.25)');
+    }
+    const t = toTex(c, [2, 2]);
+    const n = toTex(heightToNormal(hc, 3), [2, 2], false);
+    return { map: t, normalMap: n };
+  });
+}
+
 // A single tongue of flame: bright teardrop with a soft edge, for rising flame particles.
 export function flameTongue() {
   return make('tongue', () => {

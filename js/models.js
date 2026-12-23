@@ -623,9 +623,80 @@ export function makeEngine(opts = {}) {
   // ladder on top
   for (const sz of [-0.42, 0.42]) { const r = capsule(0.035, 7.4, mat('#cfd2d6', 0.3, 0.9), 8); r.rotation.z = Math.PI / 2; at(r, -1.2, 2.95, sz); g.add(r); }
   for (let i = 0; i < 20; i++) { const rung = capsule(0.018, 0.8, mat('#cfd2d6', 0.3, 0.9), 6); rung.rotation.x = Math.PI / 2; at(rung, -4.8 + i * 0.37, 2.95, 0); g.add(rung); }
-  // hose bed (rear)
-  for (let i = 0; i < 5; i++) {
-    const fold = rbox(0.6, 0.12, 1.9, 0.06, mat(i % 2 ? '#c7261d' : '#e6c21f', 0.85)); at(fold, -4.9, 1.4 + i * 0.13, 0, 0, 0, 0); fold.position.x = -5.05; g.add(fold);
+  // hose bed (rear): flaked double-jacket hose loaded accordion style; the folds show at the back
+  {
+    const hj = TX.hoseJacket();
+    const hm = mat('#ffffff', 0.85, 0, { map: hj.map, normalMap: hj.normalMap });
+    const cols = 19, layers = 14, runLen = 1.1, xEnd = -5.22, y0 = 1.48, dy = 0.045, dz = 0.1;
+    const runGeo = new THREE.CapsuleGeometry(0.045, runLen, 3, 10); runGeo.rotateZ(Math.PI / 2); runGeo.scale(1, 0.4, 1);
+    const bendGeo = new THREE.TorusGeometry(dy / 2, 0.018, 6, 10, Math.PI); bendGeo.rotateZ(Math.PI / 2); bendGeo.scale(1, 1, 2.5);
+    const runs = new THREE.InstancedMesh(runGeo, hm, cols * layers);
+    const bends = new THREE.InstancedMesh(bendGeo, hm, cols * Math.ceil(layers / 2));
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), ps = new THREE.Vector3();
+    const red = new THREE.Color('#c7261d'), yel = new THREE.Color('#e6c21f');
+    let ri = 0, bi = 0;
+    for (let c = 0; c < cols; c++) {
+      const z = (c - (cols - 1) / 2) * dz, col = c < cols / 2 ? red : yel;
+      for (let l = 0; l < layers; l++) {
+        ps.set(xEnd + runLen / 2 + 0.03, y0 + l * dy, z); m4.compose(ps, q, sc); runs.setMatrixAt(ri, m4); runs.setColorAt(ri++, col);
+        if (l % 2 === 0 && l + 1 < layers) { ps.set(xEnd + 0.03, y0 + (l + 0.5) * dy, z); m4.compose(ps, q, sc); bends.setMatrixAt(bi, m4); bends.setColorAt(bi++, col); }
+      }
+    }
+    runs.count = ri; bends.count = bi; g.add(runs); g.add(bends);
+    // hose bed dividers and the brass couplings tucked in at the back
+    for (const z of [-1.0, 0, 1.0]) { const dv = rbox(0.5, 0.72, 0.02, 0.01, M.chrome); at(dv, xEnd + 0.22, y0 + 0.3, z); g.add(dv); }
+    for (const z of [-0.55, 0.5]) { const cp = cyl(0.055, 0.055, 0.1, mat('#b8862e', 0.3, 1), 14); at(cp, xEnd - 0.02, y0 + layers * dy + 0.04, z, 0, 0, Math.PI / 2); g.add(cp); }
+  }
+  // tailboard and rear steps in diamond plate, rear lights, grab rails, mud flaps
+  const dp = TX.diamondPlate();
+  const plateM = mat('#ffffff', 0.35, 0.9, { map: dp.map, normalMap: dp.normalMap });
+  const tail = rbox(0.55, 0.08, W + 0.05, 0.02, plateM); at(tail, -5.3, 0.88, 0); g.add(tail);
+  for (const y of [0.55]) { const st = rbox(0.35, 0.05, 1.2, 0.015, plateM); at(st, -5.42, y, 0); g.add(st); }
+  for (const sz of [-1, 1]) {
+    const tl = rbox(0.04, 0.22, 0.14, 0.02, mat('#ff2020', 0.2, 0, { emissive: '#ff1010', emissiveIntensity: 0.9 })); at(tl, -5.12, 1.25, sz * 1.05); g.add(tl);
+    const amb = rbox(0.04, 0.12, 0.14, 0.02, mat('#ffae2a', 0.2, 0, { emissive: '#ff9010', emissiveIntensity: 0.7 })); at(amb, -5.12, 1.5, sz * 1.05); g.add(amb);
+    const rfl = rbox(0.04, 0.22, 0.14, 0.02, mat('#ff1a1a', 0.2, 0, { emissive: '#ff1010', emissiveIntensity: 2 }).clone()); at(rfl, -5.12, 2.45, sz * 1.05); g.add(rfl); flashers.push(rfl);
+    const grab = capsule(0.018, 1.1, M.chrome, 8); at(grab, -5.14, 1.7, sz * 0.75); g.add(grab);
+    for (const wx of [3.4, -4.4]) { const flap = rbox(0.02, 0.45, 0.42, 0.01, M.rubber); at(flap, wx, 0.35, sz * 1.08); g.add(flap); }
+    // cab steps, grab handle and door handle
+    for (const [y, x] of [[0.55, 3.8], [0.8, 3.8]]) { const st = rbox(0.6, 0.04, 0.22, 0.012, plateM); at(st, x, y, sz * (W / 2 + 0.04)); g.add(st); }
+    const cgrab = capsule(0.016, 0.7, M.chrome, 8); at(cgrab, 4.95, 1.9, sz * (W / 2 + 0.05)); g.add(cgrab);
+    const dh = capsule(0.012, 0.12, M.chrome, 6); dh.rotation.z = Math.PI / 2; at(dh, 3.85, 1.75, sz * (W / 2 + 0.05)); g.add(dh);
+    // west-coast mirror on a chrome arm
+    const arm1 = capsule(0.014, 0.35, M.chrome, 6); arm1.rotation.x = Math.PI / 2; at(arm1, 4.85, 2.55, sz * (W / 2 + 0.17)); g.add(arm1);
+    const arm2 = capsule(0.014, 0.35, M.chrome, 6); arm2.rotation.x = Math.PI / 2; at(arm2, 4.85, 1.95, sz * (W / 2 + 0.17)); g.add(arm2);
+    const mirror = rbox(0.06, 0.55, 0.2, 0.025, M.black); at(mirror, 4.85, 2.25, sz * (W / 2 + 0.34)); g.add(mirror);
+    const glassM = rbox(0.01, 0.5, 0.17, 0.01, mat('#cfd8de', 0.02, 1)); at(glassM, 4.81, 2.25, sz * (W / 2 + 0.34)); g.add(glassM);
+    // LED scene lights on each rear corner
+    const sl = rbox(0.06, 0.12, 0.35, 0.02, mat('#f4f6ff', 0.1, 0, { emissive: '#ffffff', emissiveIntensity: 1.1 })); at(sl, -4.9, 2.78, sz * (W / 2 + 0.03)); g.add(sl);
+  }
+  // front: chrome mechanical siren, air horns and a front intake on the bumper
+  const siren = mesh(lathe([[0, -0.11], [0.11, -0.1], [0.12, 0], [0.11, 0.1], [0, 0.11]], 22), M.chrome); at(siren, 5.38, 0.95, 0.35, 0, 0, Math.PI / 2); g.add(siren);
+  const grilleS = mesh(new THREE.CircleGeometry(0.1, 20), M.black); at(grilleS, 5.5, 0.95, 0.35, 0, Math.PI / 2); g.add(grilleS);
+  for (const z of [-0.45, -0.7]) { const horn = mesh(lathe([[0.02, -0.3], [0.03, -0.1], [0.06, 0.05], [0.09, 0.1]], 16), M.chrome); at(horn, 5.38, 0.95, z, 0, 0, -Math.PI / 2); g.add(horn); }
+  const intake = cyl(0.07, 0.07, 0.12, M.chrome, 16); at(intake, 5.42, 0.82, -1.0, 0, 0, Math.PI / 2); g.add(intake);
+  const intakeCap = cyl(0.09, 0.09, 0.04, mat('#b8862e', 0.3, 1), 16); at(intakeCap, 5.5, 0.82, -1.0, 0, 0, Math.PI / 2); g.add(intakeCap);
+  // exhaust stack behind the cab
+  const stack = cyl(0.06, 0.06, 1.4, M.chrome, 14); at(stack, 2.66, 2.3, 1.05); g.add(stack);
+  // pump panel hardware: gauges, discharge valves with pull handles, large intake with cap
+  {
+    const pz = -(W / 2 + 0.09);
+    for (let i = 0; i < 4; i++) {
+      const gb = cyl(0.06, 0.06, 0.03, M.chrome, 18); at(gb, 1.85 + i * 0.22, 2.05, pz, Math.PI / 2); g.add(gb);
+      const face = mesh(new THREE.CircleGeometry(0.05, 18), mat('#f4f2ea', 0.4, 0, { emissive: '#3a3a30', emissiveIntensity: 0.3 })); at(face, 1.85 + i * 0.22, 2.05, pz - 0.017, 0, Math.PI); g.add(face);
+      const needle = rbox(0.004, 0.04, 0.003, 0.001, M.black); at(needle, 1.85 + i * 0.22, 2.06, pz - 0.02, 0, 0, 0.6 - i * 0.4); g.add(needle);
+    }
+    for (let i = 0; i < 4; i++) {
+      const rod = capsule(0.012, 0.18, M.chrome, 6); rod.rotation.x = Math.PI / 2; at(rod, 1.85 + i * 0.22, 1.72, pz - 0.08); g.add(rod);
+      const tee = capsule(0.018, 0.12, mat(['#d8261d', '#2a6fd8', '#e6c21f', '#2ea84a'][i], 0.4), 6); tee.rotation.z = Math.PI / 2; at(tee, 1.85 + i * 0.22, 1.72, pz - 0.17); g.add(tee);
+    }
+    const steamer = cyl(0.13, 0.13, 0.16, M.chrome, 22); at(steamer, 2.0, 1.25, pz - 0.05, Math.PI / 2); g.add(steamer);
+    const cap = cyl(0.16, 0.16, 0.06, mat('#b8862e', 0.3, 1), 22); at(cap, 2.0, 1.25, pz - 0.15, Math.PI / 2); g.add(cap);
+    for (let k = 0; k < 3; k++) { const lug = capsule(0.02, 0.07, mat('#b8862e', 0.3, 1), 6); const a = k / 3 * Math.PI * 2; at(lug, 2.0 + Math.cos(a) * 0.17, 1.25 + Math.sin(a) * 0.17, pz - 0.15, 0, 0, a); g.add(lug); }
+    for (const x of [2.5, 1.6]) { const d = cyl(0.06, 0.06, 0.12, M.chrome, 16); at(d, x, 1.3, pz - 0.03, Math.PI / 2); g.add(d); const dc = cyl(0.075, 0.075, 0.04, mat('#b8862e', 0.3, 1), 16); at(dc, x, 1.3, pz - 0.1, Math.PI / 2); g.add(dc); }
+    // crosslay preconnect hose bundled above the panel
+    const hj = TX.hoseJacket();
+    for (let i = 0; i < 3; i++) { const cl = capsule(0.045, W - 0.3, mat(i % 2 ? '#e6c21f' : '#2a6fd8', 0.85, 0, { map: hj.map }), 8); cl.rotation.x = Math.PI / 2; cl.scale.set(1, 1, 0.55); at(cl, 2.2 + (i - 1) * 0.1, 2.58, 0); g.add(cl); }
   }
   // wheels
   const wheel = () => {
