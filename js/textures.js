@@ -363,3 +363,47 @@ export function char() {
     return toTex(c);
   });
 }
+
+// Glove leather: dark, creased, with a little sheen variation.
+export function leather() {
+  return make('leather', () => {
+    const w = 256, h = 256, r = rng(91);
+    const c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = '#2a221c'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5000; i++) { const v = 25 + r() * 35; x.fillStyle = `rgba(${v + 8 | 0},${v | 0},${v - 4 | 0},0.5)`; x.fillRect(r() * w, r() * h, 2, 2); }
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    hx.fillStyle = '#808080'; hx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      hx.strokeStyle = `rgba(30,30,30,${0.3 + r() * 0.4})`; hx.lineWidth = 1 + r() * 2; hx.beginPath();
+      let px = r() * w, py = r() * h; hx.moveTo(px, py);
+      for (let k = 0; k < 4; k++) { px += (r() - 0.5) * 40; py += (r() - 0.3) * 14; hx.lineTo(px, py); }
+      hx.stroke();
+    }
+    noiseFill(hx, w, h, r, 128, 90, 0.5, 1);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 2.5), [1, 1], false) };
+  });
+}
+
+// Woven hose jacket.
+export function hoseJacket(color = [168, 34, 28]) {
+  return make('hose' + color, () => {
+    const w = 64, h = 64, c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = `rgb(${color})`; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < h; i += 4) { x.fillStyle = 'rgba(0,0,0,0.18)'; x.fillRect(0, i, w, 2); }
+    for (let i = 0; i < w; i += 4) { x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(i, 0, 1, h); }
+    const hc = canvas(w, h), hx = hc.getContext('2d');
+    for (let i = 0; i < h; i += 4) { hx.fillStyle = '#c0c0c0'; hx.fillRect(0, i, w, 2); hx.fillStyle = '#404040'; hx.fillRect(0, i + 2, w, 2); }
+    return { map: toTex(c, [1, 1]), normalMap: toTex(heightToNormal(hc, 2), [1, 1], false) };
+  });
+}
+
+// Knurled steel for tool grips.
+export function knurl() {
+  return make('knurl', () => {
+    const s = 64, c = canvas(s, s), x = c.getContext('2d');
+    x.fillStyle = '#7a7e85'; x.fillRect(0, 0, s, s);
+    x.strokeStyle = 'rgba(30,30,30,0.6)'; x.lineWidth = 1.5;
+    for (let i = -s; i < s * 2; i += 6) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + s, s); x.stroke(); x.beginPath(); x.moveTo(i, s); x.lineTo(i + s, 0); x.stroke(); }
+    return { map: toTex(c, [1, 6]) };
+  });
+}

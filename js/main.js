@@ -7,6 +7,7 @@ import { LEVELS } from './levels.js';
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'into-the-smoke:save';
 const SAVE_VERSION = 1;
+const BUILD = 'Update 2';
 
 // ------------------------------------------------------------ saves (never lose progress across updates)
 function blankSave() {
@@ -266,6 +267,7 @@ async function boot() {
   fill(90);
   applySettings();
   renderMissions();
+  $('ver').textContent = BUILD;
   // preview scene behind the menu
   game.load(4); game.paused = true; game.running = false; game.over = true; game.preview = true; game.applyPlayer();
   setTimeout(() => { fill(100); show('menu'); }, 150);

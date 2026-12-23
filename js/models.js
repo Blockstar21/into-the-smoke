@@ -205,72 +205,148 @@ export function makeHelmet(color = '#151515') {
 }
 
 // ---------------------------------------------------------------- first person gear
+// A gloved hand with jointed fingers. curl() bends the fingers around a grip (0 open, 1 fist).
+export function makeGlove(side = 1) {
+  const g = new THREE.Group();
+  const lt = TX.leather();
+  const leatherM = mat('#ffffff', 0.62, 0, { physical: true, map: lt.map, normalMap: lt.normalMap, sheen: 0.25, sheenColor: new THREE.Color('#6a5a4a') });
+  const seamM = mat('#b8902a', 0.6);
+  // palm: a flattened lathe so the back of the hand is domed
+  const palm = mesh(lathe([[0, -0.055], [0.03, -0.054], [0.042, -0.04], [0.046, -0.01], [0.045, 0.025], [0.038, 0.05], [0, 0.056]], 18), leatherM);
+  palm.rotation.x = Math.PI / 2; palm.scale.set(1, 1, 0.5); palm.position.z = -0.045; g.add(palm);
+  const seam = mesh(new THREE.TorusGeometry(0.038, 0.0022, 4, 24, Math.PI * 1.2), seamM); seam.position.set(0, 0.022, -0.05); seam.rotation.x = Math.PI / 2; g.add(seam);
+  const fingers = [];
+  const fx = [-0.03, -0.01, 0.01, 0.03], fl = [0.034, 0.04, 0.038, 0.03];
+  for (let i = 0; i < 4; i++) {
+    const base = new THREE.Group(); base.position.set(fx[i] * side, 0, -0.1); g.add(base);
+    const p1 = capsule(0.0105, fl[i], leatherM, 8); p1.rotation.x = Math.PI / 2; p1.position.z = -fl[i] / 2 - 0.004; base.add(p1);
+    const knuck = sphere(0.0115, leatherM, 10, 8); base.add(knuck);
+    const mid = new THREE.Group(); mid.position.z = -fl[i] - 0.008; base.add(mid);
+    const p2 = capsule(0.0098, fl[i] * 0.75, leatherM, 8); p2.rotation.x = Math.PI / 2; p2.position.z = -fl[i] * 0.375 - 0.004; mid.add(p2);
+    fingers.push({ base, mid });
+  }
+  const thumbBase = new THREE.Group(); thumbBase.position.set(-0.04 * side, -0.006, -0.05); thumbBase.rotation.set(0.2, side * 0.7, side * 0.5); g.add(thumbBase);
+  const t1 = capsule(0.012, 0.035, leatherM, 8); t1.rotation.x = Math.PI / 2; t1.position.z = -0.02; thumbBase.add(t1);
+  const thumbTip = new THREE.Group(); thumbTip.position.z = -0.042; thumbBase.add(thumbTip);
+  const t2 = capsule(0.011, 0.025, leatherM, 8); t2.rotation.x = Math.PI / 2; t2.position.z = -0.015; thumbTip.add(t2);
+  // gauntlet cuff with a strip of reflective tape and the knit wristlet showing inside
+  const gaunt = mesh(lathe([[0.046, 0], [0.056, 0.04], [0.064, 0.085], [0.066, 0.1], [0.06, 0.1]], 22), leatherM);
+  gaunt.rotation.x = -Math.PI / 2; gaunt.position.z = 0.0; gaunt.scale.set(1, 1, 0.82); g.add(gaunt);
+  const tape = mesh(new THREE.CylinderGeometry(0.063, 0.059, 0.018, 22, 1, true), M.reflect); tape.rotation.x = Math.PI / 2; tape.position.z = 0.065; tape.scale.set(1, 1, 0.82); g.add(tape);
+  const knit = mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 22), mat('#3a352f', 1)); knit.position.z = 0.1; knit.scale.set(1, 0.82, 1); g.add(knit);
+  g.userData.curl = (c, thumb = c) => {
+    fingers.forEach((f, i) => { f.base.rotation.x = -c * (1.25 + i * 0.05); f.mid.rotation.x = -c * 1.35; });
+    thumbBase.rotation.x = 0.2 - thumb * 0.6; thumbTip.rotation.x = -thumb * 0.8;
+  };
+  g.userData.curl(0.3);
+  return g;
+}
+
+function sleeve(side) {
+  const g = new THREE.Group();
+  // coat sleeve: tapered, with soft folds pressed into it
+  const geo = lathe([[0.062, 0], [0.068, 0.06], [0.074, 0.2], [0.08, 0.42], [0.085, 0.5]], 22);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const a = Math.atan2(z, x), fold = 1 + Math.sin(y * 38 + a * 2) * 0.035 * Math.min(1, y * 6) + Math.sin(a * 5 + y * 9) * 0.02;
+    pos.setXYZ(i, x * fold, y, z * fold);
+  }
+  geo.computeVertexNormals();
+  const s = mesh(geo, M.turnout); s.rotation.x = Math.PI / 2; s.position.z = 0.08; g.add(s);
+  const cuff = mesh(new THREE.TorusGeometry(0.063, 0.014, 8, 24), M.turnoutDark); cuff.position.z = 0.085; g.add(cuff);
+  // triple trim band: yellow, silver, yellow
+  [[0.24, M.reflect, 0.012], [0.262, M.silverTape, 0.009], [0.284, M.reflect, 0.012]].forEach(([z, m, w]) => {
+    const b = mesh(new THREE.CylinderGeometry(0.078, 0.078, w * 2, 24, 1, true), m); b.rotation.x = Math.PI / 2; b.position.z = z; g.add(b);
+  });
+  const glove = makeGlove(side); glove.position.z = -0.02; g.add(glove);
+  g.userData.glove = glove;
+  return g;
+}
+
 export function makeViewModel() {
   const root = new THREE.Group();
-  const right = new THREE.Group(); const left = new THREE.Group();
+  const right = sleeve(1), left = sleeve(-1);
   root.add(right, left);
-  const sleeve = (g, side) => {
-    const s = capsule(0.055, 0.42, M.turnout, 14); s.rotation.x = Math.PI / 2; s.position.set(0, 0, 0.26); g.add(s);
-    const cuff = mesh(new THREE.TorusGeometry(0.056, 0.02, 8, 20), M.turnoutDark); cuff.position.set(0, 0, 0.04); g.add(cuff);
-    const band = mesh(new THREE.TorusGeometry(0.058, 0.012, 6, 20), M.reflect); band.position.set(0, 0, 0.16); g.add(band);
-    const band2 = mesh(new THREE.TorusGeometry(0.058, 0.006, 6, 20), M.silverTape); band2.position.set(0, 0, 0.18); g.add(band2);
-    const glove = new THREE.Group(); glove.position.set(0, 0, -0.02); g.add(glove);
-    const palm = rbox(0.085, 0.045, 0.1, 0.02, M.leather); palm.position.z = -0.05; glove.add(palm);
-    const gaunt = mesh(lathe([[0.05, 0], [0.062, 0.06], [0.06, 0.1]], 18), M.leather); gaunt.rotation.x = -Math.PI / 2; gaunt.position.z = 0.04; glove.add(gaunt);
-    for (let i = 0; i < 4; i++) {
-      const f = capsule(0.013, 0.05, M.leather, 8); f.rotation.set(Math.PI / 2 + 0.9, 0, 0); f.position.set(-0.03 + i * 0.02, -0.02, -0.11); glove.add(f);
-    }
-    const th = capsule(0.015, 0.045, M.leather, 8); th.rotation.set(Math.PI / 2, 0, side * 0.9); th.position.set(side * -0.05, 0, -0.06); glove.add(th);
-    const stitch = mesh(new THREE.TorusGeometry(0.03, 0.003, 4, 16), mat('#c9a24a', 0.6)); stitch.position.set(0, 0.024, -0.05); stitch.rotation.x = Math.PI / 2; glove.add(stitch);
-    return glove;
-  };
-  sleeve(right, 1); sleeve(left, -1);
 
-  // Nozzle (pistol grip, bale, fog tip)
+  // Combination nozzle: pistol grip, bale shutoff, rotating fog ring with rubber bumper
   const nozzle = new THREE.Group();
-  const body = mesh(lathe([[0.03, 0], [0.034, 0.03], [0.034, 0.12], [0.03, 0.15], [0.027, 0.2]], 20), mat('#3a3d42', 0.4, 0.8));
+  const gun = mat('#2b2e33', 0.38, 0.75);
+  const body = mesh(lathe([[0.028, 0], [0.033, 0.01], [0.033, 0.05], [0.036, 0.055], [0.036, 0.1], [0.032, 0.12], [0.03, 0.2]], 24), gun);
   body.rotation.x = -Math.PI / 2; nozzle.add(body);
-  const tip = mesh(lathe([[0.027, 0], [0.04, 0.02], [0.046, 0.05], [0.044, 0.08], [0.036, 0.1]], 24), M.chrome);
-  tip.rotation.x = -Math.PI / 2; tip.position.z = -0.2; nozzle.add(tip);
-  for (let i = 0; i < 16; i++) {
-    const tooth = rbox(0.008, 0.012, 0.02, 0.003, mat('#202226', 0.5, 0.4));
-    const a = (i / 16) * Math.PI * 2; tooth.position.set(Math.cos(a) * 0.043, Math.sin(a) * 0.043, -0.3); tooth.rotation.z = a; nozzle.add(tooth);
+  for (let i = 0; i < 3; i++) { const groove = mesh(new THREE.TorusGeometry(0.0335, 0.002, 4, 24), mat('#1a1c1f', 0.5, 0.5)); groove.position.z = -0.015 - i * 0.012; nozzle.add(groove); }
+  const ring = mesh(lathe([[0.03, 0], [0.044, 0.01], [0.047, 0.05], [0.045, 0.075], [0.038, 0.09]], 28), M.chrome);
+  ring.rotation.x = -Math.PI / 2; ring.position.z = -0.2; nozzle.add(ring);
+  const bumper = mesh(new THREE.TorusGeometry(0.046, 0.012, 10, 28), M.rubber); bumper.position.z = -0.29; nozzle.add(bumper);
+  for (let i = 0; i < 12; i++) {
+    const stud = sphere(0.009, M.rubber, 8, 6); const a = (i / 12) * Math.PI * 2;
+    stud.position.set(Math.cos(a) * 0.056, Math.sin(a) * 0.056, -0.29); nozzle.add(stud);
   }
-  const bale = mesh(new THREE.TorusGeometry(0.06, 0.008, 8, 24, Math.PI), mat('#c0141c', 0.4, 0.3));
-  bale.position.set(0, 0.02, -0.08); bale.rotation.set(0, Math.PI / 2, 0); nozzle.add(bale);
+  const mouth = mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.01, 20), mat('#0c0c0c', 0.4, 0.4)); mouth.rotation.x = Math.PI / 2; mouth.position.z = -0.296; nozzle.add(mouth);
+  const marks = mesh(new THREE.CylinderGeometry(0.0455, 0.0455, 0.008, 28, 1, true), mat('#c9a22a', 0.5, 0.6)); marks.rotation.x = Math.PI / 2; marks.position.z = -0.24; nozzle.add(marks);
+  // bale handle: a bent tube that swings back to open
+  const bale = new THREE.Group(); bale.position.set(0, 0.03, -0.1); nozzle.add(bale);
+  const baleCurve = new THREE.CatmullRomCurve3([V3(-0.04, 0, 0), V3(-0.05, 0.05, 0.02), V3(-0.02, 0.09, 0.05), V3(0.02, 0.09, 0.05), V3(0.05, 0.05, 0.02), V3(0.04, 0, 0)]);
+  bale.add(mesh(new THREE.TubeGeometry(baleCurve, 24, 0.007, 8), mat('#b0141c', 0.35, 0.3, { physical: true, clearcoat: 0.6 })));
+  const knob = sphere(0.016, mat('#b0141c', 0.35, 0.3, { physical: true, clearcoat: 0.6 })); knob.position.set(0, 0.095, 0.055); bale.add(knob);
   nozzle.userData.bale = bale;
-  const grip = capsule(0.022, 0.08, M.rubber); grip.position.set(0, -0.07, 0.03); grip.rotation.x = 0.25; nozzle.add(grip);
-  const coupling = mesh(lathe([[0.034, 0], [0.042, 0.01], [0.042, 0.05], [0.034, 0.06]], 20), mat('#9a8a5a', 0.35, 0.9));
-  coupling.rotation.x = -Math.PI / 2; coupling.position.z = 0.06; nozzle.add(coupling);
-  for (let i = 0; i < 3; i++) { const lug = capsule(0.008, 0.02, mat('#9a8a5a', 0.35, 0.9), 6); const a = i * 2.09; lug.position.set(Math.cos(a) * 0.045, Math.sin(a) * 0.045, 0.035); lug.rotation.x = Math.PI / 2; nozzle.add(lug); }
-  const hoseCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0.12), new THREE.Vector3(0.02, -0.05, 0.4), new THREE.Vector3(0.05, -0.3, 0.6), new THREE.Vector3(0.1, -0.8, 0.5)]);
-  const hose = mesh(new THREE.TubeGeometry(hoseCurve, 24, 0.035, 10), mat('#b3261e', 0.85)); nozzle.add(hose);
+  // pistol grip with finger grooves
+  const gripGeo = lathe([[0.02, 0], [0.024, 0.02], [0.02, 0.035], [0.024, 0.05], [0.02, 0.065], [0.024, 0.08], [0.022, 0.1], [0, 0.11]], 16);
+  const grip = mesh(gripGeo, M.rubber); grip.position.set(0, -0.12, 0.04); grip.rotation.x = 0.28; grip.scale.set(1, 1, 0.8); nozzle.add(grip);
+  // swivel coupling with rocker lugs
+  const brass = mat('#a88a4a', 0.3, 0.9);
+  const coupling = mesh(lathe([[0.034, 0], [0.043, 0.008], [0.043, 0.05], [0.036, 0.058]], 24), brass); coupling.rotation.x = -Math.PI / 2; coupling.position.z = 0.065; nozzle.add(coupling);
+  for (let i = 0; i < 3; i++) { const a = i * 2.094; const lug = rbox(0.012, 0.02, 0.04, 0.005, brass); lug.position.set(Math.cos(a) * 0.048, Math.sin(a) * 0.048, 0.04); lug.rotation.z = a; nozzle.add(lug); }
+  const hj = TX.hoseJacket();
+  const hoseM = mat('#ffffff', 0.85, 0, { map: hj.map, normalMap: hj.normalMap });
+  hoseM.map.repeat.set(1, 14);
+  const hoseCurve = new THREE.CatmullRomCurve3([V3(0, 0, 0.12), V3(0.02, -0.04, 0.4), V3(0.06, -0.28, 0.62), V3(0.12, -0.85, 0.55)]);
+  nozzle.add(mesh(new THREE.TubeGeometry(hoseCurve, 32, 0.034, 12), hoseM));
   root.add(nozzle);
 
-  // Axe (flathead) and halligan
+  // Flathead axe: fiberglass handle with a rubber grip, painted head with a bare steel edge
   const axe = new THREE.Group();
-  const handle = mesh(lathe([[0.016, 0], [0.019, 0.1], [0.017, 0.5], [0.02, 0.78], [0.017, 0.82]], 14), mat('#d8b22a', 0.4, 0, { physical: true, clearcoat: 0.6 }));
-  axe.add(handle);
+  const fiber = mat('#d9b326', 0.35, 0, { physical: true, clearcoat: 0.7, clearcoatRoughness: 0.2 });
+  axe.add(mesh(lathe([[0.015, 0], [0.019, 0.02], [0.018, 0.1], [0.016, 0.5], [0.018, 0.74], [0.021, 0.8], [0.017, 0.84]], 14), fiber));
+  const ag = mesh(lathe([[0.021, 0], [0.022, 0.02], [0.021, 0.2], [0.019, 0.22]], 14), M.rubber); ag.position.y = 0.02; axe.add(ag);
+  for (let i = 0; i < 10; i++) { const r = mesh(new THREE.TorusGeometry(0.0215, 0.002, 4, 14), mat('#0a0a0a', 0.9)); r.rotation.x = Math.PI / 2; r.position.y = 0.05 + i * 0.018; axe.add(r); }
   const headShape = new THREE.Shape();
-  headShape.moveTo(-0.035, 0.0); headShape.lineTo(0.06, -0.015); headShape.quadraticCurveTo(0.14, -0.05, 0.17, -0.07);
-  headShape.lineTo(0.18, 0.08); headShape.quadraticCurveTo(0.12, 0.05, 0.06, 0.05); headShape.lineTo(-0.05, 0.05); headShape.lineTo(-0.06, 0.02);
-  const head = mesh(new THREE.ExtrudeGeometry(headShape, { depth: 0.024, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2 }), mat('#a3141a', 0.45, 0.4));
-  head.position.set(0, 0.76, -0.012); axe.add(head);
-  const edge = rbox(0.012, 0.15, 0.02, 0.003, M.steel); edge.position.set(0.178, 0.765, 0); axe.add(edge);
+  headShape.moveTo(-0.07, 0.035); headShape.lineTo(-0.035, 0.05); headShape.lineTo(0.06, 0.05); headShape.quadraticCurveTo(0.12, 0.06, 0.175, 0.105);
+  headShape.lineTo(0.185, -0.085); headShape.quadraticCurveTo(0.12, -0.04, 0.06, -0.02); headShape.lineTo(-0.035, -0.02); headShape.lineTo(-0.07, -0.005);
+  const head = mesh(new THREE.ExtrudeGeometry(headShape, { depth: 0.022, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.008, bevelSegments: 3 }), mat('#a8121a', 0.42, 0.35, { physical: true, clearcoat: 0.5 }));
+  head.position.set(0, 0.765, -0.011); axe.add(head);
+  const edgeShape = new THREE.Shape(); edgeShape.moveTo(0.16, 0.098); edgeShape.lineTo(0.185, 0.105); edgeShape.lineTo(0.195, -0.09); edgeShape.lineTo(0.17, -0.078);
+  const edge = mesh(new THREE.ExtrudeGeometry(edgeShape, { depth: 0.01, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.008, bevelSegments: 2 }), mat('#c9ced4', 0.2, 1));
+  edge.position.set(0, 0.765, -0.005); axe.add(edge);
   root.add(axe);
 
+  // Halligan: knurled bar, curved fork, adze and pike
   const halligan = new THREE.Group();
-  const bar = mesh(lathe([[0.014, 0], [0.016, 0.02], [0.016, 0.72], [0.014, 0.75]], 8), mat('#6d7077', 0.35, 0.9));
+  const forged = mat('#5f636a', 0.32, 0.9);
+  const kn = TX.knurl();
+  const bar = mesh(lathe([[0.0145, 0], [0.0165, 0.03], [0.0165, 0.7], [0.0145, 0.74]], 12), mat('#ffffff', 0.35, 0.9, { map: kn.map }));
   halligan.add(bar);
-  const fork = rbox(0.06, 0.012, 0.1, 0.005, mat('#6d7077', 0.35, 0.9)); fork.position.set(0, 0.0, -0.04); fork.rotation.x = 0.2; halligan.add(fork);
-  const adze = rbox(0.05, 0.1, 0.012, 0.005, mat('#6d7077', 0.35, 0.9)); adze.position.set(0, 0.76, -0.03); halligan.add(adze);
-  const pick = mesh(new THREE.ConeGeometry(0.012, 0.12, 8), mat('#6d7077', 0.35, 0.9)); pick.rotation.x = Math.PI / 2; pick.position.set(0, 0.76, 0.06); halligan.add(pick);
+  const forkShape = new THREE.Shape();
+  forkShape.moveTo(-0.022, 0); forkShape.lineTo(-0.03, -0.09); forkShape.quadraticCurveTo(-0.02, -0.12, -0.006, -0.125); forkShape.lineTo(-0.004, -0.08);
+  forkShape.lineTo(0.004, -0.08); forkShape.lineTo(0.006, -0.125); forkShape.quadraticCurveTo(0.02, -0.12, 0.03, -0.09); forkShape.lineTo(0.022, 0);
+  const fork = mesh(new THREE.ExtrudeGeometry(forkShape, { depth: 0.012, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2 }), forged);
+  fork.rotation.set(-0.25, 0, 0); fork.position.set(0, 0.01, -0.006); halligan.add(fork);
+  const adzeShape = new THREE.Shape(); adzeShape.moveTo(0, -0.02); adzeShape.lineTo(0.11, -0.012); adzeShape.quadraticCurveTo(0.13, 0, 0.11, 0.012); adzeShape.lineTo(0, 0.02);
+  const adze = mesh(new THREE.ExtrudeGeometry(adzeShape, { depth: 0.035, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 }), forged);
+  adze.rotation.y = Math.PI / 2; adze.position.set(-0.0175, 0.74, 0); halligan.add(adze);
+  const pike = mesh(new THREE.ConeGeometry(0.014, 0.12, 10), forged); pike.rotation.x = -Math.PI / 2; pike.position.set(0, 0.74, 0.07); halligan.add(pike);
   root.add(halligan);
 
-  // Thermal imaging camera and flashlight on the left hand at rest
   root.traverse(c => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = false; } });
-  return { root, right, left, nozzle, axe, halligan };
+  const grips = { nozzle: [0.85, 0.7, 0.55, 0.5], axe: [0.95, 0.9, 0.95, 0.9], hands: [0.35, 0.3, 0.3, 0.3] };
+  const setGrip = (tool) => {
+    const g = grips[tool] || grips.hands;
+    right.userData.glove.userData.curl(g[0], g[1]);
+    left.userData.glove.userData.curl(g[2], g[3]);
+  };
+  return { root, right, left, nozzle, axe, halligan, setGrip };
 }
+function V3(x, y, z) { return new THREE.Vector3(x, y, z); }
 
 // ---------------------------------------------------------------- fire engine
 export function makeEngine(opts = {}) {

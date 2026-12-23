@@ -295,6 +295,7 @@ export class Game {
     this.P.tool = t;
     const vm = this.vm;
     vm.nozzle.visible = t === 'nozzle'; vm.axe.visible = t === 'axe'; vm.halligan.visible = t === 'axe';
+    if (vm.setGrip) vm.setGrip(t);
     this.ui.tool(t, this.P.pattern);
     this.layoutVM();
   }
@@ -671,7 +672,7 @@ export class Game {
     const kick = (this.sprayKick || 0) * 0.02 * (this.P.pattern === 'straight' ? 1 : 0.6);
     vm.nozzle.position.copy(b.n).add(off).add(V((Math.random() - 0.5) * kick * 0.3, (Math.random() - 0.5) * kick * 0.3, kick));
     vm.right.position.copy(b.r).add(off); vm.left.position.copy(b.l).add(off);
-    if (vm.nozzle.userData.bale) vm.nozzle.userData.bale.rotation.x = this.spraying ? -1.2 : 0;
+    if (vm.nozzle.userData.bale) { const b = vm.nozzle.userData.bale; b.rotation.x += ((this.spraying ? 0.95 : 0) - b.rotation.x) * Math.min(1, dt * 14); }
     vm.axe.position.copy(b.a).add(off); vm.axe.rotation.copy(b.ar); vm.halligan.position.copy(b.h).add(off);
     if (this.vmAnim) {
       const a = this.vmAnim; a.t += dt;
