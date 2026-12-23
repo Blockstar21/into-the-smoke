@@ -763,7 +763,7 @@ export class Game {
     } else {
       this.holdFrac = 0;
       this.ui.prompt(label, 0, this.input.lastDevice);
-      if (press) { if (!this.handAnim) this.handAnim = { kind: best.anim || 'reach', t: 0, dur: best.anim === 'feel' ? 1.1 : 0.55 }; best.on(this); }
+      if (press) { if (!this.handAnim) this.handAnim = { kind: best.anim || 'reach', t: 0, dur: ({ feel: 1.1, pull: 0.9, push: 0.6 })[best.anim] || 0.55 }; best.on(this); }
     }
   }
 
