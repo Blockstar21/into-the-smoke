@@ -8,7 +8,7 @@ import { Visor } from './visor.js';
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'into-the-smoke:save';
 const SAVE_VERSION = 1;
-const BUILD = 'Update 52';
+const BUILD = 'Update 53';
 
 // ------------------------------------------------------------ saves (never lose progress across updates)
 function blankSave() {

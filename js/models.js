@@ -138,8 +138,22 @@ export function makePerson(opts = {}) {
       band.rotation.x = Math.PI / 2; band.scale.set(1, 0.64, 1); band.position.y = y; spine.add(band);
     }
     // SCBA cylinder and harness
-    const tank = capsule(0.085, 0.42, mat('#2c2f33', 0.35, 0.6)); at(tank, 0, 0.27, -0.2); spine.add(tank);
-    const valve = cyl(0.03, 0.03, 0.06, M.chrome); at(valve, 0, 0.02, -0.2); spine.add(valve);
+    // carbon-wrapped cylinder on a moulded backplate, valve and gauge at the bottom, strap band across it
+    const ct = TX.airCylinder();
+    const tank = mesh(lathe([[0, -0.29], [0.04, -0.285], [0.075, -0.26], [0.085, -0.22], [0.085, 0.2], [0.075, 0.25], [0.045, 0.28], [0, 0.29]], 28), mat('#ffffff', 0.3, 0.1, { physical: true, map: ct.map, normalMap: ct.normalMap, clearcoat: 0.9, clearcoatRoughness: 0.2 }));
+    at(tank, 0, 0.27, -0.21); spine.add(tank);
+    const plateShape = new THREE.Shape(); plateShape.moveTo(-0.1, -0.24); plateShape.quadraticCurveTo(-0.13, 0, -0.11, 0.24); plateShape.quadraticCurveTo(0, 0.29, 0.11, 0.24); plateShape.quadraticCurveTo(0.13, 0, 0.1, -0.24); plateShape.quadraticCurveTo(0, -0.28, -0.1, -0.24);
+    const plate = mesh(new THREE.ExtrudeGeometry(plateShape, { depth: 0.02, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.006, bevelSegments: 2, curveSegments: 14 }), mat('#1a1b1d', 0.55, 0.1));
+    at(plate, 0, 0.27, -0.13 * bulk); plate.position.z = -0.115 * bulk - 0.02; spine.add(plate);
+    const band = mesh(new THREE.TorusGeometry(0.088, 0.008, 6, 24), mat('#202020', 0.6)); band.rotation.x = Math.PI / 2; at(band, 0, 0.32, -0.21); spine.add(band);
+    const buckleB = rbox(0.03, 0.02, 0.012, 0.004, M.chrome); at(buckleB, 0, 0.32, -0.3); spine.add(buckleB);
+    const valve = cyl(0.026, 0.03, 0.05, M.chrome); at(valve, 0, -0.04, -0.21); spine.add(valve);
+    const hand = mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 14), mat('#202020', 0.6)); at(hand, 0.03, -0.045, -0.21); hand.rotation.y = Math.PI / 2; spine.add(hand);
+    const gauge = cyl(0.018, 0.018, 0.012, mat('#202020', 0.4, 0.3)); gauge.rotation.x = Math.PI / 2; at(gauge, -0.035, -0.045, -0.24); spine.add(gauge);
+    const gf = mesh(new THREE.CircleGeometry(0.014, 14), mat('#f0f0e8', 0.2, 0, { emissive: '#5a8a40', emissiveIntensity: 0.3 })); at(gf, -0.035, -0.045, -0.247); gf.rotation.y = Math.PI; spine.add(gf);
+    // waist belt with buckle
+    const belt = mesh(new THREE.TorusGeometry(0.172 * bulk, 0.014, 6, 30), M.black); belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.66, 1); belt.position.y = -0.02; spine.add(belt);
+    const bk = rbox(0.06, 0.04, 0.015, 0.006, M.chrome); at(bk, 0, -0.02, 0.118 * bulk); spine.add(bk);
     for (const sx of [-0.09, 0.09]) {
       const strap = mesh(new THREE.TorusGeometry(0.15, 0.016, 6, 24, Math.PI), M.black);
       strap.rotation.set(0, Math.PI / 2, 0); strap.scale.set(1, 1.3, 0.9); at(strap, sx, 0.32, -0.02); strap.rotation.y = Math.PI / 2; spine.add(strap);

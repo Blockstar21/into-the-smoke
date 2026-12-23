@@ -813,6 +813,26 @@ export function helmetWear(color = '#151515') {
   });
 }
 
+// Carbon-wrapped air cylinder: woven fibre under a clear coat, a printed label band, and scuffs.
+export function airCylinder() {
+  return make('aircyl', () => {
+    const w = 256, h = 512, r = rng(201), c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = '#2b2e31'; x.fillRect(0, 0, w, h);
+    for (let yy = 0; yy < h; yy += 8) for (let xx = 0; xx < w; xx += 8) { const on = ((xx + yy) / 8) % 2; x.fillStyle = on ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.12)'; x.fillRect(xx, yy, 8, 8); }
+    // label band
+    x.fillStyle = '#d8d4c8'; x.fillRect(0, h * 0.42, w, h * 0.16);
+    x.fillStyle = '#b02020'; x.fillRect(0, h * 0.42, w, 6); x.fillRect(0, h * 0.58 - 6, w, 6);
+    x.fillStyle = '#202020'; x.font = 'bold 20px Arial'; x.fillText('COMPRESSED AIR', 30, h * 0.48); x.font = '14px Arial'; x.fillText('4500 PSI   45 MIN', 40, h * 0.53);
+    x.fillStyle = '#f0e8d0'; x.fillRect(w * 0.7, h * 0.12, 36, 18);
+    for (let i = 0; i < 120; i++) { x.strokeStyle = `rgba(200,200,190,${0.05 + r() * 0.12})`; x.lineWidth = 0.7; const px = r() * w, py = r() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - 0.5) * 20, py + (r() - 0.5) * 10); x.stroke(); }
+    const sg = x.createLinearGradient(0, 0, 0, h); sg.addColorStop(0, 'rgba(20,16,12,0)'); sg.addColorStop(1, 'rgba(20,16,12,0.3)'); x.fillStyle = sg; x.fillRect(0, 0, w, h);
+    const hc = canvas(w, h), hx = hc.getContext('2d'); hx.fillStyle = '#808080'; hx.fillRect(0, 0, w, h);
+    for (let yy = 0; yy < h; yy += 8) for (let xx = 0; xx < w; xx += 8) { hx.fillStyle = ((xx + yy) / 8) % 2 ? '#a0a0a0' : '#606060'; hx.fillRect(xx, yy, 8, 8); }
+    hx.fillStyle = '#808080'; hx.fillRect(0, h * 0.42, w, h * 0.16);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 0.7), [1, 1], false) };
+  });
+}
+
 // Hair: fine strands running one way.
 export function hair(color = '#2b1d14') {
   return make('hair' + color, () => {
