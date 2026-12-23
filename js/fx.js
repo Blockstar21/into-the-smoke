@@ -232,6 +232,8 @@ export class FireSystem {
   remove(fire) { this.group.remove(fire.group); this.fires = this.fires.filter(f => f !== fire); }
 
   clear() {
+    if (this.shards) { this.shards.count = 0; this.shardN = 0; }
+    if (this.debris) { for (const m of this.debris) { this.group.remove(m); m.geometry.dispose(); } this.debris = []; }
     for (const f of this.fires) { this.group.remove(f.group); if (f.scorch) this.group.remove(f.scorch); if (f.vmark) this.group.remove(f.vmark); }
     this.fires = [];
     for (const l of [this.smoke, this.steam, this.embers, this.water, this.burst, this.glass, this.licks]) l.clear();
@@ -283,12 +285,54 @@ export class FireSystem {
     for (let i = 0; i < 60 * power; i++) this.spawnSmokeAt(origin, dir.clone().multiplyScalar(3 + Math.random() * 4).add(new THREE.Vector3(0, 1.5, 0)), { size1: 4.5, alpha: 0.7, life: 3 + Math.random() * 2 });
   }
 
+  // Chunks of ceiling drywall that break loose in a flashover or backdraft, fall and stay on the floor.
+  dropDebris(center, spread = 2, count = 14, ceiling = 2.6) {
+    if (!this.debris) this.debris = [];
+    if (!this.debrisM) this.debrisM = [new THREE.MeshStandardMaterial({ color: '#d8d4cc', roughness: 0.95 }), new THREE.MeshStandardMaterial({ color: '#3a332c', roughness: 1 })];
+    for (let i = 0; i < count; i++) {
+      const sh = new THREE.Shape(); const n = 5 + (Math.random() * 3 | 0), r = 0.08 + Math.random() * 0.18;
+      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, rr = r * (0.6 + Math.random() * 0.5); k ? sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.013, bevelEnabled: false }); geo.rotateX(Math.PI / 2);
+      const m = new THREE.Mesh(geo, this.debrisM[Math.random() < 0.4 ? 1 : 0]); m.castShadow = true; m.receiveShadow = true;
+      m.position.set(center.x + (Math.random() - 0.5) * spread * 2, ceiling - 0.05, center.z + (Math.random() - 0.5) * spread * 2);
+      m.userData = { vy: -Math.random() * 0.5, delay: Math.random() * 0.8, spin: new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 6), rest: false };
+      this.group.add(m); this.debris.push(m);
+      if (this.debris.length > 80) { const old = this.debris.shift(); this.group.remove(old); old.geometry.dispose(); }
+    }
+    for (let i = 0; i < 10; i++) this.spawnSmokeAt(new THREE.Vector3(center.x + (Math.random() - 0.5) * spread, ceiling - 0.2, center.z + (Math.random() - 0.5) * spread), new THREE.Vector3(0, -0.4, 0), { ceiling, color: new THREE.Color('#b8b2a8'), life: 2.5 });
+  }
+  updateDebris(dt) {
+    if (!this.debris) return;
+    for (const m of this.debris) {
+      const u = m.userData; if (u.rest) continue;
+      if (u.delay > 0) { u.delay -= dt; continue; }
+      u.vy -= 9.8 * dt; m.position.y += u.vy * dt;
+      m.rotation.x += u.spin.x * dt; m.rotation.y += u.spin.y * dt; m.rotation.z += u.spin.z * dt;
+      if (m.position.y <= 0.02) { m.position.y = 0.012 + Math.random() * 0.01; m.rotation.x = (Math.random() - 0.5) * 0.2; m.rotation.z = (Math.random() - 0.5) * 0.2; u.rest = true; }
+    }
+  }
+
+  // Broken glass that stays on the floor and glints in your light.
+  addShard(pos) {
+    if (!this.shards) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.05, 0, 0.012, 0.018, 0, 0.045], 3)); g.computeVertexNormals();
+      g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+      this.shards = new THREE.InstancedMesh(g, new THREE.MeshPhysicalMaterial({ color: '#d8e8f0', roughness: 0.02, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.75, side: THREE.DoubleSide }), 400);
+      this.shards.count = 0; this.shards.frustumCulled = false; this.group.add(this.shards); this.shardN = 0;
+    }
+    if (pos.y > 0.4) return;
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random() - 0.5) * 0.3, Math.random() * 6.28, (Math.random() - 0.5) * 0.3)), s = 0.5 + Math.random() * 1.2;
+    m4.compose(new THREE.Vector3(pos.x, 0.022, pos.z), q, new THREE.Vector3(s, 1, s));
+    const i = this.shardN % 400; this.shards.setMatrixAt(i, m4); this.shardN++; this.shards.count = Math.min(400, this.shardN); this.shards.instanceMatrix.needsUpdate = true;
+  }
+
   shatterGlass(pos, normal) {
     for (let i = 0; i < 60; i++) {
       this.glass.spawn({
         pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1, (Math.random() - 0.5) * 1, (Math.random() - 0.5) * 0.2)),
         vel: normal.clone().multiplyScalar(1 + Math.random() * 3).add(new THREE.Vector3((Math.random() - 0.5) * 2, Math.random() * 2, (Math.random() - 0.5) * 2)),
-        life: 1.2, size0: 0.05, size1: 0.04, alpha: 0.9, color: new THREE.Color('#cfe6f2'), gravity: -9.8, stretch: 2,
+        life: 1.2, size0: 0.05, size1: 0.04, alpha: 0.9, color: new THREE.Color('#cfe6f2'), gravity: -9.8, stretch: 2, shard: true,
       });
     }
   }
@@ -380,7 +424,8 @@ export class FireSystem {
     this.embers.update(dt, p => { if (p.ceiling && p.pos.y > p.ceiling - 0.1) return false; });
     this.burst.update(dt);
     this.licks.update(dt);
-    this.glass.update(dt, p => { if (p.pos.y < 0.02) { p.pos.y = 0.02; p.vel.set(0, 0, 0); } });
+    this.updateDebris(dt);
+    this.glass.update(dt, p => { if (p.pos.y < 0.02) { if (p.shard && !p.landed) { p.landed = true; this.addShard(p.pos); } p.pos.y = 0.02; p.vel.set(0, 0, 0); } });
   }
 }
 

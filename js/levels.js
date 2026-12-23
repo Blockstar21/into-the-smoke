@@ -717,7 +717,7 @@ const L5 = {
           G.tip('Air is rushing IN under you...', 1.2);
           G.after(1.1, () => {
             G.audio.boom(); G.shake(1.4);
-            G.fx.fireball(V(4, 1.3, -1.6), V(0, 0.1, 1), 1);
+            G.fx.fireball(V(4, 1.3, -1.6), V(0, 0.1, 1), 1); G.fx.dropDebris(V(4, 0, -1.0), 1.2, 12, H);
             const p = G.P.pos; const dz = Math.abs(p.z + 0.6), dx = Math.abs(p.x - 4);
             if (dx < 3.5 && p.z > -1.4 && p.z < 1.5) G.hurt(G.P.crouch ? 42 : 75, 'Backdraft');
             ignite(masterF, 1); master.temp = 760; master.smoke = 1;
@@ -769,7 +769,7 @@ const L5 = {
         flashT += dt; if (flashT > 2.2) {
           flashed = true; G.S.flashover = true;
           ignite(sofaF, 1); ignite(chairF, 1); ignite(shelfF, 1); living.temp = 900;
-          G.audio.boom(); G.shake(0.8); G.fx.fireball(V(-3.5, 1.8, 2.5), V(0, 0.2, 0), 0.6);
+          G.audio.boom(); G.shake(0.8); G.fx.fireball(V(-3.5, 1.8, 2.5), V(0, 0.2, 0), 0.6); G.fx.dropDebris(V(-3.5, 0, 2.5), 2.2, 18, H);
           G.radio('Hale', 'FLASHOVER! Get out of that room!');
           winLiv1.breakGlass(G.fx); winLiv2.breakGlass(G.fx);
         }
