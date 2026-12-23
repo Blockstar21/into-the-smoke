@@ -195,7 +195,7 @@ export function makePerson(opts = {}) {
       const regPort = cyl(0.026, 0.03, 0.03, rubber, 16); regPort.rotation.x = Math.PI / 2; regPort.position.set(0, -0.06, 0.02); fp.add(regPort);
       const ring = mesh(new THREE.TorusGeometry(0.027, 0.004, 6, 16), M.chrome); ring.position.set(0, -0.06, 0.036); fp.add(ring);
       for (const sx of [-1, 1]) { const vm = cyl(0.012, 0.012, 0.01, rubber, 10); vm.rotation.z = Math.PI / 2; vm.position.set(sx * 0.05, -0.04, 0.0); fp.add(vm); }
-      fp.position.set(0.02, 0.15, 0.17 * bulk); fp.rotation.set(-0.25, 0, 0.12); spine.add(fp);
+      fp.position.set(0.02, 0.15, 0.17 * bulk); fp.rotation.set(-0.25, 0, 0.12); spine.add(fp); spine.userData.mask = fp;
       const neckStrap = mesh(new THREE.TorusGeometry(0.11, 0.005, 4, 20, Math.PI), M.black); neckStrap.position.set(0.01, 0.33, 0.07); neckStrap.rotation.set(-0.5, 0, Math.PI); neckStrap.scale.set(0.9, 1.4, 1); spine.add(neckStrap);
       const lp = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.02, 0.09, 0.19 * bulk), new THREE.Vector3(0.1, -0.02, 0.18 * bulk), new THREE.Vector3(0.17, 0.05, 0.12 * bulk), new THREE.Vector3(0.19, 0.25, 0.05)]), 24, 0.011, 8), rubber);
       spine.add(lp);
@@ -488,7 +488,7 @@ export function makeHead(o, skin) {
   }
   g.userData.lids = lids; g.userData.globes = globes; g.userData.brows = brows; g.userData.mouth = { up, lo, upY: up.position.y, loY: lo.position.y };
   brows.forEach(b => { b.userData.y0 = b.position.y; });
-  if (o.outfit !== 'turnout') g.add(makeHair(o));
+  if (o.outfit !== 'turnout') { const hr = makeHair(o); g.add(hr); g.userData.hair = hr; }
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
   return g;
 }
@@ -535,10 +535,12 @@ function makeHair(o) {
     const sc = 0.8 + rr() * 0.5; m4.scale(new THREE.Vector3(sc, sc * (o.female && n.y < 0.3 ? 1.4 : 1), 1));
     locks.setMatrixAt(k++, m4);
   }
-  locks.count = k; locks.castShadow = true; g.add(locks);
+  locks.count = k; locks.castShadow = true; g.add(locks); g.userData.locks = locks;
   if (o.female) {
     const tail = mesh(lathe([[0, 0], [0.03, 0.02], [0.042, 0.08], [0.035, 0.14], [0.015, 0.19], [0, 0.2]], 16), hm);
-    tail.rotation.x = Math.PI - 0.35; tail.position.set(0, 0.02, -0.095); g.add(tail);
+    tail.rotation.x = Math.PI - 0.35; tail.position.set(0, 0.02, -0.095);
+    // the ponytail hangs from a pivot at the tie so it can swing
+    const piv = new THREE.Group(); piv.position.set(0, 0.02, -0.095); tail.position.set(0, 0, 0); piv.add(tail); g.add(piv); g.userData.tail = piv;
     const tie = mesh(new THREE.TorusGeometry(0.02, 0.005, 6, 14), mat('#202020', 0.6)); tie.position.set(0, 0.005, -0.1); tie.rotation.x = 0.5; g.add(tie);
   }
   return g;
@@ -582,6 +584,17 @@ export function pose(person, name, t = 0) {
     const lift = name === 'frantic' ? 0.005 : talk > 0 ? talk * Math.max(0, Math.sin(tt * 2.3)) * 0.002 : 0;
     (fd.brows || []).forEach(b => { b.position.y = b.userData.y0 + lift; });
   }
+  // hair: the ponytail swings with head turns and steps and lifts in the breeze; locks stir a little
+  if (fd && fd.hair) {
+    const hr = fd.hair.userData, st = person._hair || (person._hair = { a: 0, v: 0, yaw: 0 });
+    const yaw = p.head.rotation.y + p.neck.rotation.y, dyaw = yaw - st.yaw; st.yaw = yaw;
+    st.v += (-st.a * 40 - st.v * 4 - dyaw * 60) * 0.016; st.a += st.v * 0.016; st.a = Math.max(-0.6, Math.min(0.6, st.a));
+    const breeze = Math.sin(tt * 1.3) * 0.04 + Math.sin(tt * 3.1) * 0.015;
+    if (hr.tail) { hr.tail.rotation.z = st.a + breeze; hr.tail.rotation.x = (name === 'frantic' ? Math.sin(tt * 5.2) * 0.15 : 0) + Math.abs(breeze) * 0.5; }
+    if (hr.locks) hr.locks.rotation.z = breeze * 0.05;
+  }
+  // the air mask hanging at a firefighter's chest swings a little as they breathe and move
+  if (p.spine.userData.mask) { const mk = p.spine.userData.mask; mk.rotation.z = 0.12 + Math.sin(tt * 1.1) * 0.05 + (p.spine.rotation.z || 0) * -1.2; mk.rotation.x = -0.25 + Math.sin(tt * 1.6) * 0.03; }
   const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave';
   if (upright) {
     // weight on one leg: hips slide and tilt, the other knee softens
