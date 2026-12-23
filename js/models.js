@@ -501,7 +501,19 @@ export function makePerson(opts = {}) {
     const cam = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 12), mat('#111', 0.2, 0.5)); cam.rotation.x = Math.PI / 2; cam.position.set(-pw * 0.5, ph * 0.72, -0.0055); phone.add(cam);
     phone.position.set(0, -0.09, 0.03); phone.rotation.set(-1.5, 0, 0); phone.visible = false; parts.R.wr.add(phone);
   }
-  return { group: root, parts, kid: o.height < 1.4, phone };
+  // a captain carries a command board: a clipboard with the crew roster and a grease-pencil sketch of the building
+  let board = null;
+  if (o.outfit === 'turnout' && o.helmet === '#f2f2f0') {
+    board = new THREE.Group();
+    const bs = new THREE.Shape(), bw = 0.12, bh = 0.16, br = 0.012;
+    bs.moveTo(-bw + br, -bh); bs.lineTo(bw - br, -bh); bs.quadraticCurveTo(bw, -bh, bw, -bh + br); bs.lineTo(bw, bh - br); bs.quadraticCurveTo(bw, bh, bw - br, bh); bs.lineTo(-bw + br, bh); bs.quadraticCurveTo(-bw, bh, -bw, bh - br); bs.lineTo(-bw, -bh + br); bs.quadraticCurveTo(-bw, -bh, -bw + br, -bh);
+    const plate = mesh(new THREE.ExtrudeGeometry(bs, { depth: 0.008, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 1 }), mat('#2a2c30', 0.5, 0.2)); board.add(plate);
+    const cv = TX.commandBoard ? TX.commandBoard() : null;
+    const sheet = mesh(new THREE.PlaneGeometry(0.2, 0.26), new THREE.MeshStandardMaterial({ map: cv, color: cv ? '#ffffff' : '#f0ece0', roughness: 0.8 }), false); sheet.position.set(0, -0.01, 0.0112); board.add(sheet);
+    const clamp = rbox(0.09, 0.025, 0.014, 0.005, M.chrome); clamp.position.set(0, 0.145, 0.014); board.add(clamp);
+    board.position.set(0.0, -0.11, 0.05); board.rotation.set(-1.2, 0, 0.2); parts.L.wr.add(board);
+  }
+  return { group: root, parts, kid: o.height < 1.4, phone, board };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -754,7 +766,7 @@ export function pose(person, name, t = 0) {
     if (name === 'point') {
       // pointing, then dropping the arm to check the radio now and then
       const cyc = (tt * 0.12) % 1;
-      if (cyc < 0.6) { p.R.sh.rotation.set(-1.35 + Math.sin(tt * 1.3) * 0.05, 0, -0.25); p.R.el.rotation.x = -0.12; p.spine.rotation.y = -0.15; }
+      if (cyc < 0.6) { p.R.sh.rotation.set(-1.35 + Math.sin(tt * 1.3) * 0.05, 0, -0.25); p.R.el.rotation.x = -0.12; p.spine.rotation.y = -0.15; if (person.board) { p.L.sh.rotation.set(-0.55, 0, 0.18); p.L.el.rotation.x = -1.25; } }
       else { p.L.sh.rotation.set(-0.9, 0, 0.5); p.L.el.rotation.x = -1.7; p.head.rotation.x = 0.25; p.head.rotation.y = 0.35; }
     }
     if (name === 'arms_folded') { p.L.sh.rotation.set(-0.5, 0, 0.35 + br * 0.02); p.L.el.rotation.set(-1.9, 0, 0); p.R.sh.rotation.set(-0.5, 0, -0.35 - br * 0.02); p.R.el.rotation.set(-1.9, 0, 0); }

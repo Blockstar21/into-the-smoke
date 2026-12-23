@@ -833,6 +833,25 @@ export function airCylinder() {
   });
 }
 
+// The captain's command sheet: a crew roster with times, and a grease-pencil sketch of a house with arrows.
+export function commandBoard() {
+  return make('cmdboard', () => {
+    const w = 128, h = 166, c = canvas(w, h), x = c.getContext('2d'), r = rng(211);
+    x.fillStyle = '#f2eee2'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#2a2a2a'; x.font = 'bold 11px Arial'; x.fillText('COMMAND', 8, 14);
+    x.strokeStyle = 'rgba(40,60,120,0.35)'; x.lineWidth = 1;
+    for (let y = 22; y < 74; y += 10) { x.beginPath(); x.moveTo(6, y); x.lineTo(w - 6, y); x.stroke(); }
+    x.font = '8px Arial'; x.fillStyle = '#1a2a6a';
+    ['E3  HALE', 'E3  PROBIE', 'E3  ENGINEER', 'MED 1'].forEach((t, i) => { x.fillText(t, 8, 30 + i * 10); x.fillText(String(2 + i) + ':' + String(10 + (r() * 49 | 0)), w - 36, 30 + i * 10); });
+    x.strokeStyle = '#c0281e'; x.lineWidth = 2;
+    x.strokeRect(22, 92, 70, 46); x.beginPath(); x.moveTo(22, 92); x.lineTo(57, 78); x.lineTo(92, 92); x.stroke();
+    x.beginPath(); x.moveTo(57, 152); x.lineTo(57, 140); x.stroke(); x.beginPath(); x.moveTo(52, 145); x.lineTo(57, 140); x.lineTo(62, 145); x.stroke();
+    x.fillStyle = '#c0281e'; x.font = 'bold 10px Arial'; x.fillText('X', 74, 108);
+    noiseFill(x, w, h, r, 128, 30, 0.04, 1);
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
+
 // Hair: fine strands running one way.
 export function hair(color = '#2b1d14') {
   return make('hair' + color, () => {
