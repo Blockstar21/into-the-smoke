@@ -73,7 +73,8 @@ export const M = {
   get leather() { return mat('#1e1a17', 0.65, 0, { physical: true, sheen: 0.3 }); },
   get reflect() { return mat('#d9e04a', 0.35, 0.3, { emissive: '#3a3b10', emissiveIntensity: 0.6 }); },
   get silverTape() { return mat('#cfd3d6', 0.25, 0.7, { emissive: '#222', emissiveIntensity: 0.4 }); },
-  get turnout() { const t = TX.fabric([176, 150, 96]); return mat('#ffffff', 0.9, 0, { map: t.map, normalMap: t.normalMap }); },
+  get turnout() { const t = TX.turnoutShell(1); return mat('#ffffff', 0.92, 0, { physical: true, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, sheen: 0.25, sheenColor: new THREE.Color('#ffe8b8') }); },
+  get turnoutWorn() { const t = TX.turnoutShell(2, 173); return mat('#ffffff', 0.94, 0, { physical: true, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, sheen: 0.2, sheenColor: new THREE.Color('#ffe8b8') }); },
   get turnoutDark() { const t = TX.fabric([60, 56, 50], 62); return mat('#ffffff', 0.9, 0, { map: t.map, normalMap: t.normalMap }); },
   get engineRed() { return mat('#a50d12', 0.32, 0.25, { physical: true, clearcoat: 1, clearcoatRoughness: 0.08 }); },
   get wood() { return mat('#6e4a2e', 0.6, 0); },
@@ -105,7 +106,7 @@ export function makePerson(opts = {}) {
     const f = TX.fabric(rgb, seed); f.map.repeat.set(4, 4); f.normalMap.repeat.set(4, 4);
     return mat('#ffffff', 0.86, 0, { physical: true, map: f.map, normalMap: f.normalMap, sheen: kind === 'knit' ? 0.5 : 0.2, sheenColor: new THREE.Color('#ffffff') });
   };
-  if (o.outfit === 'turnout') { shirtM = M.turnout; pantsM = M.turnout; shoeM = M.rubber; }
+  if (o.outfit === 'turnout') { shirtM = o.worn ? M.turnoutWorn : M.turnout; pantsM = M.turnoutWorn; shoeM = M.rubber; }
   else if (o.outfit === 'instructor') { shirtM = cloth('#1f2a3c', 'twill', 63); pantsM = cloth('#1c222d', 'twill', 64); shoeM = M.leather; }
   else if (o.outfit === 'pajamas') { shirtM = o.height < 1.4 ? cloth(o.shirt, 'pj') : cloth(o.shirt, 'knit', 65); pantsM = o.height < 1.4 ? cloth(o.pants, 'pj') : cloth(o.pants, 'knit', 66); shoeM = skin; }
   else { shirtM = cloth(o.shirt, 'knit', 67); pantsM = /3a|2f|2d|2b/.test(o.pants) ? cloth('#2f4a6e', 'denim') : cloth(o.pants, 'twill', 68); shoeM = mat('#3a2a20', 0.6); }
@@ -158,6 +159,14 @@ export function makePerson(opts = {}) {
     // right-angle flashlight on the left chest
     const light = rbox(0.045, 0.1, 0.04, 0.01, mat('#e0a51a', 0.4, 0.1)); at(light, -0.09, 0.34, 0.12); spine.add(light);
     const lens = cyl(0.016, 0.016, 0.01, mat('#fff7d0', 0.1, 0, { emissive: '#fff0b0', emissiveIntensity: 0.6 })); at(lens, -0.09, 0.36, 0.142, Math.PI / 2); spine.add(lens);
+    // shoulder reinforcement patches where the SCBA straps rub, in darker leather-look material
+    for (const sx of [-1, 1]) { const pad = mesh(new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), M.turnoutDark); at(pad, sx * 0.13, 0.43, 0); pad.scale.set(0.9, 0.5, 0.8); pad.rotation.z = -sx * 0.5; spine.add(pad); }
+    // drag-rescue strap loop at the back of the collar
+    const drd = mesh(new THREE.TorusGeometry(0.03, 0.007, 6, 14, Math.PI), mat('#a11d1d', 0.7)); at(drd, 0, 0.52, -0.08); drd.rotation.x = 0.3; spine.add(drd);
+    // silver stripe in the middle of each yellow reflective band, like real triple trim
+    for (const y of [0.06, 0.34]) { const mid = mesh(new THREE.TorusGeometry(0.169 * bulk, 0.007, 4, 30), M.silverTape); mid.rotation.x = Math.PI / 2; mid.scale.set(1, 0.64, 1); mid.position.y = y; spine.add(mid); }
+    // sleeve cuff wristlets (dark knit) are added on the arms; a small carabiner on the coat
+    const cara = mesh(new THREE.TorusGeometry(0.012, 0.003, 6, 12), M.chrome); at(cara, 0.15, -0.02, 0.09); cara.scale.y = 1.5; spine.add(cara);
     // reflective lettering block on the back below the cylinder
     const tag = rbox(0.22, 0.05, 0.01, 0.006, M.reflect); at(tag, 0, -0.06, -0.12 * bulk); spine.add(tag);
   } else if (o.outfit === 'instructor') {
@@ -226,6 +235,9 @@ export function makePerson(opts = {}) {
     if (o.outfit === 'turnout') {
       for (const [y, m] of [[-0.26, M.reflect], [-0.275, M.silverTape], [-0.29, M.reflect]]) { const bnd = mesh(new THREE.CylinderGeometry(0.068, 0.066, 0.014, 18, 1, true), m); bnd.position.y = y; sh_noop(); kn.add(bnd); }
       const boot = mesh(lathe([[0, -0.34], [0.06, -0.33], [0.058, -0.2], [0.05, 0]], 18), M.rubber); boot.position.y = -0.1; kn.add(boot);
+      // padded knee reinforcement in the darker shell material, and boot pull-loops
+      const kp = mesh(new THREE.SphereGeometry(0.062 * bulk, 14, 10, -Math.PI * 0.45, Math.PI * 0.9, Math.PI * 0.2, Math.PI * 0.6), M.turnoutDark); kp.position.set(0, -0.02, 0.006); kp.scale.set(1, 1.5, 1.05); kn.add(kp);
+      for (const sx of [-1, 1]) { const loop = mesh(new THREE.TorusGeometry(0.014, 0.004, 5, 10, Math.PI), M.black); loop.position.set(sx * 0.058, -0.1, 0); loop.rotation.y = Math.PI / 2; kn.add(loop); }
     }
     const an = new THREE.Group(); an.position.y = -0.42; kn.add(an);
     let shoe;

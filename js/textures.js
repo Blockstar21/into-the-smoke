@@ -658,6 +658,39 @@ export function pajamaPrint(color = '#4a7ab0') {
   });
 }
 
+// Turnout shell: tan aramid canvas with a ripstop grid, stitched seams, soot that collects low,
+// scorched patches and scuffs. dirt 0..2 sets how hard the gear has been used.
+export function turnoutShell(dirt = 1, seed = 171) {
+  return make('turnout' + dirt + '_' + seed, () => {
+    const S = 256, r = rng(seed), c = canvas(S, S), x = c.getContext('2d');
+    x.fillStyle = 'rgb(178,152,98)'; x.fillRect(0, 0, S, S);
+    // canvas weave
+    for (let i = 0; i < S; i += 2) { x.fillStyle = `rgba(0,0,0,${0.05 + r() * 0.04})`; x.fillRect(i, 0, 1, S); x.fillStyle = `rgba(255,240,200,${0.03 + r() * 0.03})`; x.fillRect(0, i, S, 1); }
+    // ripstop grid
+    x.strokeStyle = 'rgba(90,70,40,0.18)'; x.lineWidth = 1;
+    for (let i = 0; i < S; i += 16) { x.beginPath(); x.moveTo(i + 0.5, 0); x.lineTo(i + 0.5, S); x.stroke(); x.beginPath(); x.moveTo(0, i + 0.5); x.lineTo(S, i + 0.5); x.stroke(); }
+    noiseFill(x, S, S, r, 128, 80, 0.07, 2);
+    // a seam with double stitching
+    for (const sy of [S * 0.3, S * 0.78]) { x.fillStyle = 'rgba(70,55,30,0.35)'; x.fillRect(0, sy, S, 2); x.fillStyle = 'rgba(230,200,120,0.5)'; for (let i = 0; i < S; i += 5) { x.fillRect(i, sy - 3, 3, 1); x.fillRect(i + 2, sy + 4, 3, 1); } }
+    // soot: heavier toward the bottom of the texture, plus blotches and hand smears
+    const sg = x.createLinearGradient(0, 0, 0, S); sg.addColorStop(0, `rgba(30,24,18,${0.05 * dirt})`); sg.addColorStop(1, `rgba(20,16,12,${0.28 * dirt})`); x.fillStyle = sg; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 26 * dirt; i++) { const px = r() * S, py = S * (0.3 + r() * 0.7), rad = 8 + r() * 40; const g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, `rgba(18,14,10,${0.25 + r() * 0.25})`); g.addColorStop(1, 'rgba(18,14,10,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
+    for (let i = 0; i < 6 * dirt; i++) { x.strokeStyle = `rgba(20,15,10,${0.2 + r() * 0.2})`; x.lineWidth = 3 + r() * 5; x.lineCap = 'round'; const px = r() * S, py = r() * S; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + (r() - 0.5) * 30, py + 15, px + (r() - 0.5) * 40, py + 30 + r() * 30); x.stroke(); }
+    // scorch: browned edges where heat hit
+    for (let i = 0; i < 3 * dirt; i++) { const px = r() * S, py = r() * S * 0.6, rad = 10 + r() * 22; const g = x.createRadialGradient(px, py, rad * 0.3, px, py, rad); g.addColorStop(0, 'rgba(110,70,30,0.35)'); g.addColorStop(0.7, 'rgba(70,40,15,0.25)'); g.addColorStop(1, 'rgba(70,40,15,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
+    // scuffs: lighter worn spots where fibres are rubbed
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(230,210,160,${r() * 0.12})`; x.fillRect(r() * S, r() * S, 2 + r() * 6, 1 + r() * 2); }
+    const hc = canvas(S, S), hx = hc.getContext('2d'); hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S);
+    for (let i = 0; i < S; i += 2) { hx.fillStyle = i % 4 ? '#9a9a9a' : '#666'; hx.fillRect(i, 0, 1, S); hx.fillStyle = (i % 4 ? 'rgba(160,160,160,0.5)' : 'rgba(90,90,90,0.5)'); hx.fillRect(0, i, S, 1); }
+    hx.strokeStyle = '#b8b8b8'; for (let i = 0; i < S; i += 16) { hx.beginPath(); hx.moveTo(i + 0.5, 0); hx.lineTo(i + 0.5, S); hx.stroke(); hx.beginPath(); hx.moveTo(0, i + 0.5); hx.lineTo(S, i + 0.5); hx.stroke(); }
+    for (const sy of [S * 0.3, S * 0.78]) { hx.fillStyle = '#404040'; hx.fillRect(0, sy, S, 2); hx.fillStyle = '#c0c0c0'; for (let i = 0; i < S; i += 5) { hx.fillRect(i, sy - 3, 3, 1); hx.fillRect(i + 2, sy + 4, 3, 1); } }
+    // roughness: soot is duller, worn spots a touch shinier
+    const rc = canvas(S, S), rx = rc.getContext('2d'); rx.fillStyle = '#e0e0e0'; rx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 200; i++) { const v = 200 + r() * 55; rx.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; rx.fillRect(r() * S, r() * S, 4 + r() * 10, 4 + r() * 10); }
+    return { map: toTex(c, [2, 2]), normalMap: toTex(heightToNormal(hc, 1.4), [2, 2], false), roughnessMap: toTex(rc, [2, 2], false) };
+  });
+}
+
 // Hair: fine strands running one way.
 export function hair(color = '#2b1d14') {
   return make('hair' + color, () => {
