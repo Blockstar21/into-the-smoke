@@ -977,6 +977,24 @@ export class Game {
       vm.right.rotation.set(b.rr.x + sw * 1.5, b.rr.y, b.rr.z); vm.left.rotation.set(b.lr.x - sw * 1.5, b.lr.y, b.lr.z);
     }
     this.vmOff = off;
+    // dragging a victim: both fists locked on the collar and air-pack straps, tugging with every step
+    if (this.V && this.V.dragging && P.tool === 'hands') {
+      const ph = this.bobT || 0, tug = moving ? Math.max(0, Math.sin(ph)) : 0, strain = (Math.random() - 0.5) * 0.004 * (moving ? 1 : 0.3);
+      const Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
+      for (const [arm, sd] of [[vm.left, -1], [vm.right, 1]]) {
+        const q = Q(0.95 - tug * 0.25, sd * 0.18, -sd * 0.25);
+        const target = V(sd * 0.11, -0.56 + tug * 0.03 + strain, -0.5 + tug * 0.07 + (sd > 0 ? 0.01 : 0));
+        arm.quaternion.copy(q); arm.position.copy(target).sub(V(0, 0, -0.085).applyQuaternion(q));
+      }
+      if (!this.dragGrip) { this.dragGrip = true; vm.left.userData.glove.userData.curl([0.9, 0.95, 0.97, 1.0], 0.9, 0); vm.right.userData.glove.userData.curl([0.9, 0.95, 0.97, 1.0], 0.9, 0); }
+      vm.root.rotation.x += 0.12; // look down a little at the victim
+    } else if (this.dragGrip) { this.dragGrip = false; if (vm.setGrip) vm.setGrip(P.tool); this.gripT = -1; }
+    // a line at full stretch pulls back on your arms
+    if (P.tool === 'nozzle' && P.hose && P.hose.max && P.hose.len > P.hose.max - 2.5) {
+      const k = Math.min(1, (P.hose.len - (P.hose.max - 2.5)) / 2.5), j = (Math.random() - 0.5) * 0.006 * k;
+      vm.nozzle.position.z += 0.06 * k; vm.nozzle.position.x += j;
+      vm.right.position.z += 0.06 * k; vm.left.position.z += 0.06 * k; vm.right.position.x += j; vm.left.position.x += j;
+    }
     if (P.tool === 'axe' && vm.axe.visible) this.animateAxe(dt, b);
     else if (this.vmAnim) { this.vmAnim.t += dt; if (this.vmAnim.t > 0.7) this.vmAnim = null; }
     this.applyHandAnim(dt);
