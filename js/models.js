@@ -401,7 +401,20 @@ export function makePerson(opts = {}) {
     }
     bear.position.set(0, -0.08, 0.04); bear.rotation.x = 0.4; parts.R.wr.add(bear);
   }
-  return { group: root, parts, kid: o.height < 1.4 };
+  // some bystanders hold up a phone to film: rounded slab, camera bump, and a glowing screen facing them
+  const wantsPhone = o.phone ?? (o.outfit === 'casual' && hsh > 0.45);
+  let phone = null;
+  if (wantsPhone) {
+    phone = new THREE.Group();
+    const ps = new THREE.Shape(), pw = 0.036, ph = 0.074, pr = 0.008;
+    ps.moveTo(-pw + pr, -ph); ps.lineTo(pw - pr, -ph); ps.quadraticCurveTo(pw, -ph, pw, -ph + pr); ps.lineTo(pw, ph - pr); ps.quadraticCurveTo(pw, ph, pw - pr, ph); ps.lineTo(-pw + pr, ph); ps.quadraticCurveTo(-pw, ph, -pw, ph - pr); ps.lineTo(-pw, -ph + pr); ps.quadraticCurveTo(-pw, -ph, -pw + pr, -ph);
+    const body = mesh(new THREE.ExtrudeGeometry(ps, { depth: 0.006, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 8 }), mat(['#1c1d20', '#d8d4cc', '#2a3a4a'][Math.floor(hsh * 30) % 3], 0.3, 0.4, { physical: true, clearcoat: 1 }));
+    body.position.z = -0.003; phone.add(body);
+    const scr = mesh(new THREE.PlaneGeometry(pw * 1.8, ph * 1.86), new THREE.MeshStandardMaterial({ color: '#0a0a0a', emissive: '#ffb070', emissiveIntensity: 0.9, roughness: 0.1 })); scr.position.z = 0.0052; phone.add(scr);
+    const cam = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 12), mat('#111', 0.2, 0.5)); cam.rotation.x = Math.PI / 2; cam.position.set(-pw * 0.5, ph * 0.72, -0.0055); phone.add(cam);
+    phone.position.set(0, -0.09, 0.03); phone.rotation.set(-1.5, 0, 0); phone.visible = false; parts.R.wr.add(phone);
+  }
+  return { group: root, parts, kid: o.height < 1.4, phone };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -617,8 +630,14 @@ export function pose(person, name, t = 0) {
     p.L.sh.rotation.set(br * 0.01, 0, 0.1 + br * 0.01); p.R.sh.rotation.set(br * 0.01, 0, -0.1 - br * 0.01);
     p.L.el.rotation.x = -0.22; p.R.el.rotation.x = -0.22;
     p.L.wr.rotation.x = -0.1; p.R.wr.rotation.x = -0.1;
-    // each person has their own way of standing when idle
-    if (name === 'stand' && talk < 0.3 && person.group && !person.kid) {
+    // a bystander filming: phone raised in both hands at chest height, screen toward the face, small drift as they track the fire
+    if (person.phone) person.phone.visible = name === 'stand' && talk < 0.3;
+    if (person.phone && person.phone.visible) {
+      const drift = Math.sin(tt * 0.5) * 0.06;
+      p.R.sh.rotation.set(-0.95 + drift * 0.3, 0, -0.18); p.R.el.rotation.set(-1.25, 0, 0); p.R.wr.rotation.set(0.15, 0, 0);
+      p.L.sh.rotation.set(-0.85, 0, 0.32); p.L.el.rotation.set(-1.35, 0, 0); p.L.wr.rotation.set(0.1, 0, 0.3);
+      p.head.rotation.x = 0.18; p.neck.rotation.y *= 0.3; p.head.rotation.y *= 0.3; p.spine.rotation.y = drift;
+    } else if (name === 'stand' && talk < 0.3 && person.group && !person.kid) {
       const v = Math.floor(seed * 7) % 4;
       if (v === 1) { // hands on hips
         for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(0.15, 0, sgn * 0.55); S.el.rotation.set(-1.5, 0, 0); S.wr.rotation.set(-0.3, 0, sgn * 0.3); }
