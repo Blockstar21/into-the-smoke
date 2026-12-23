@@ -323,7 +323,7 @@ export class Game {
       pos: o.pos.clone().add(V(0, 0.4, 0)), r: 1.6, priority: 3, follow: person.group,
       when: () => !V_.dragging && !V_.saved,
       label: () => `Grab ${V_.name} and drag`,
-      on: () => { V_.found = true; V_.dragging = true; this.prevTool = this.P.tool; this.setTool('hands'); this.audio.thud(); MD.pose(person, 'drag'); this.tip('Dragging. Back out toward the exit. Press ACT to set down.', 4); },
+      anim: 'grab', on: () => { V_.found = true; V_.dragging = true; this.prevTool = this.P.tool; this.setTool('hands'); this.audio.thud(); MD.pose(person, 'drag'); this.tip('Dragging. Back out toward the exit. Press ACT to set down.', 4); },
     });
   }
   drop() {
@@ -351,7 +351,7 @@ export class Game {
     door.mustFeel = true;
     this.act({
       pos: door.pos.clone().add(V(0, 0, door.name === 'bedroom door' ? 0.6 : 0.75)), r: 1.5, priority: 2,
-      when: () => !door.felt && door.target === 0,
+      when: () => !door.felt && door.target === 0, anim: 'feel',
       label: 'Feel the door with the back of your glove',
       on: () => {
         door.felt = true; this.S.feltDoors = (this.S.feltDoors || 0) + 1;
@@ -515,7 +515,7 @@ export class Game {
     if (this.input.take('pattern') || (xr && xr.pattern)) { P.pattern = P.pattern === 'straight' ? 'fog' : 'straight'; this.T.pattern++; this.audio.click(); this.ui.tool(P.tool, P.pattern); }
     if (this.input.take('mayday') || (xr && xr.mayday)) this.mayday();
     if (this.input.take('wipe') && P.masked && !this.xr.session) {
-      this.visorWipe = true; this.audio.click(); this.shake(0.15); this.T.wipe = (this.T.wipe || 0) + 1;
+      this.handAnim = { kind: 'wipe', t: 0, dur: 0.7 }; this.audio.click(); this.T.wipe = (this.T.wipe || 0) + 1;
     }
     this.input.take('radio'); this.input.take('confirm'); this.input.take('up'); this.input.take('down'); this.input.take('back');
     const actPress = this.input.take('act') || (xr && xr.act);
@@ -683,7 +683,7 @@ export class Game {
     } else {
       this.holdFrac = 0;
       this.ui.prompt(label, 0, this.input.lastDevice);
-      if (press) best.on(this);
+      if (press) { if (!this.handAnim) this.handAnim = { kind: best.anim || 'reach', t: 0, dur: best.anim === 'feel' ? 1.1 : 0.55 }; best.on(this); }
     }
   }
 
@@ -903,6 +903,7 @@ export class Game {
   }
 
   mayday() {
+    this.handAnim = { kind: 'radio', t: 0, dur: 1.6 };
     if (this.over) return;
     this.T.mayday++;
     if (!this.level.practiceMayday) this.S.mayday = true;
@@ -923,7 +924,7 @@ export class Game {
   }
 
   updateVM(dt, moving) {
-    const vm = this.vm, b = vm.base; if (!b || this.xr.session) return;
+    const vm = this.vm, b = vm.base; if (!b || this.xr.session) { this.handAnim = null; return; }
     const P = this.P;
     const bob = Math.sin(this.bobT || 0), bob2 = Math.cos((this.bobT || 0) * 0.5);
     const k = moving ? (this.sprintNow ? 1.8 : 1) : 0.2;
@@ -978,6 +979,52 @@ export class Game {
     this.vmOff = off;
     if (P.tool === 'axe' && vm.axe.visible) this.animateAxe(dt, b);
     else if (this.vmAnim) { this.vmAnim.t += dt; if (this.vmAnim.t > 0.7) this.vmAnim = null; }
+    this.applyHandAnim(dt);
+  }
+
+  // One-shot hand movements: reaching for things, feeling a door with the back of the glove,
+  // wiping the mask lens, keying the radio for a mayday, grabbing a victim.
+  applyHandAnim(dt) {
+    const h = this.handAnim; if (!h) return;
+    h.t += dt; const u = Math.min(1, h.t / h.dur);
+    const vm = this.vm;
+    const env = u < 0.3 ? Math.sin(u / 0.3 * Math.PI / 2) : u > 0.75 ? Math.cos((u - 0.75) / 0.25 * Math.PI / 2) : 1;
+    const place = (arm, target, q, w) => {
+      const pos = target.clone().sub(V(0, 0, -0.085).applyQuaternion(q));
+      arm.position.lerp(pos, w); arm.quaternion.slerp(q, w);
+    };
+    const Q = (x, y, z, o = 'YXZ') => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, o));
+    const gl = vm.left.userData.glove, gr = vm.right.userData.glove;
+    if (h.kind === 'feel') {
+      // back of the left glove pressed flat to the door, fingers up
+      const press = Math.min(1, u * 3) * (u > 0.7 ? 1 - (u - 0.7) / 0.3 : 1);
+      place(vm.left, V(-0.04, -0.02, -0.46 + press * 0.03), Q(Math.PI / 2, Math.PI, 0.08), env);
+      if (gl) gl.userData.curl(0.08, 0.1, 0.2);
+    } else if (h.kind === 'wipe') {
+      // palm sweeps across the lens from right to left
+      const x = 0.2 - u * 0.48, y = -0.03 + Math.sin(u * Math.PI) * 0.04;
+      place(vm.left, V(x, y, -0.2), Q(Math.PI / 2, Math.PI, 0.3 - u * 0.6), env);
+      if (gl) gl.userData.curl(0.15, 0.2, 0.1);
+      if (!h.cleaned && u > 0.5) { h.cleaned = true; this.visorWipe = true; }
+    } else if (h.kind === 'radio') {
+      // left hand up to the lapel mic, thumb on the talk button
+      place(vm.left, V(-0.13, -0.3, -0.2), Q(1.15, -0.4, 0.7), env);
+      if (gl) gl.userData.curl([0.7, 0.8, 0.85, 0.9], 0.2, 0);
+    } else if (h.kind === 'grab') {
+      // both hands reach down and close on the victim's collar
+      const c = Math.min(1, u * 2);
+      place(vm.left, V(-0.12, -0.5, -0.5), Q(0.5, 0.1, -0.2), env);
+      place(vm.right, V(0.12, -0.5, -0.5), Q(0.5, -0.1, 0.2), env);
+      if (gl) gl.userData.curl(0.2 + c * 0.7, 0.3 + c * 0.5, 0.1);
+      if (gr) gr.userData.curl(0.2 + c * 0.7, 0.3 + c * 0.5, 0.1);
+    } else {
+      // reach forward with the free hand and close the fingers on whatever it is
+      const arm = this.P.tool === 'nozzle' ? vm.left : vm.right, glove = arm.userData.glove;
+      const side = arm === vm.left ? -1 : 1;
+      place(arm, V(side * 0.06, -0.14, -0.56), Q(0.25, side * 0.1, 0), env);
+      if (glove) { const c = u < 0.5 ? 0.15 : 0.15 + (u - 0.5) * 1.4; glove.userData.curl(Math.min(0.85, c), Math.min(0.8, c), 0.2); }
+    }
+    if (u >= 1) { this.handAnim = null; if (this.vm.setGrip) this.vm.setGrip(this.P.tool); this.gripT = -1; }
   }
 
   // Axe and halligan: wind-up, strike, impact and recovery; forcible entry holds the halligan
