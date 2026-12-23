@@ -775,6 +775,15 @@ export class Game {
     const eyeY = P.pos.y + P.eye;
     for (const r of this.W.rooms) {
       if (!r.layerMesh) continue;
+      // soot slowly stains the ceiling of any room that holds smoke, and stays after it clears
+      if (!r.training && r.maxX !== undefined) {
+        r.stain = Math.min(0.75, (r.stain || 0) + dt * 0.006 * Math.max(0, r.smoke - 0.2) * (1 + Math.max(0, r.temp - 150) / 300));
+        if (r.stain > 0.01 && !r.stainMesh) {
+          r.stainMesh = new THREE.Mesh(new THREE.PlaneGeometry(r.maxX - r.minX - 0.1, r.maxZ - r.minZ - 0.1), new THREE.MeshStandardMaterial({ color: '#100d0b', roughness: 1, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+          r.stainMesh.rotation.x = Math.PI / 2; r.stainMesh.position.set((r.minX + r.maxX) / 2, r.ceiling - 0.012, (r.minZ + r.maxZ) / 2); this.W.root.add(r.stainMesh);
+        }
+        if (r.stainMesh) r.stainMesh.material.opacity = r.stain;
+      }
       const vis = r.smoke > 0.05;
       r.layerMesh.visible = vis;
       if (r.layerMesh2) r.layerMesh2.visible = vis;

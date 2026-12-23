@@ -157,6 +157,8 @@ export function smokeLayerMaterial() {
 }
 
 // ------------------------------------------------------------ fire system
+const CHAR_C = new THREE.Color('#120e0b'), EMBER_C = new THREE.Color('#ff5a14');
+
 export class FireSystem {
   constructor(scene, audio) {
     this.scene = scene; this.audio = audio;
@@ -205,6 +207,24 @@ export class FireSystem {
     fire.scorch.rotation.x = -Math.PI / 2; fire.scorch.position.y = 0.025 - fire.pos.y; fire.scorch.renderOrder = 1;
     this.group.add(fire.scorch); fire.scorch.position.set(fire.pos.x, 0.025, fire.pos.z);
     fire.burnT = 0;
+    // things that char as this fire burns them: their materials darken, glow with embers, then cool
+    if (fire.burns) {
+      fire.burnMats = []; const seen = new Map();
+      fire.burns.traverse(o => {
+        if (!o.isMesh || !o.material || o.material.isShaderMaterial || Array.isArray(o.material)) return;
+        const m0 = o.material;
+        if ((m0.transparent && m0.opacity < 0.9) || (m0.emissiveIntensity || 0) > 0.3 || !m0.color) return;
+        let m = seen.get(m0);
+        if (!m) { m = m0.clone(); seen.set(m0, m); fire.burnMats.push({ m, c: m0.color.clone(), r: m0.roughness ?? 1, ph: Math.random() * 6 }); }
+        o.material = m;
+      });
+    }
+    // V-shaped burn pattern on the wall behind the fire
+    if (fire.wallMark) {
+      const wm = fire.wallMark;
+      fire.vmark = new THREE.Mesh(new THREE.PlaneGeometry(wm.w || 2.4, wm.h || 2.4), new THREE.MeshStandardMaterial({ map: TX.vBurn(), color: '#ffffff', roughness: 1, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+      fire.vmark.position.copy(wm.pos); fire.vmark.rotation.y = wm.ry || 0; fire.vmark.renderOrder = 1; this.group.add(fire.vmark);
+    }
     this.fires.push(fire);
     return fire;
   }
@@ -212,10 +232,10 @@ export class FireSystem {
   remove(fire) { this.group.remove(fire.group); this.fires = this.fires.filter(f => f !== fire); }
 
   clear() {
-    for (const f of this.fires) this.group.remove(f.group);
+    for (const f of this.fires) { this.group.remove(f.group); if (f.scorch) this.group.remove(f.scorch); if (f.vmark) this.group.remove(f.vmark); }
     this.fires = [];
     for (const l of [this.smoke, this.steam, this.embers, this.water, this.burst, this.glass, this.licks]) l.clear();
-    for (const f of this.fires) if (f.scorch) this.group.remove(f.scorch);
+    for (const f of this.fires) { if (f.scorch) this.group.remove(f.scorch); if (f.vmark) this.group.remove(f.vmark); }
   }
 
   // Ignite or reignite.
@@ -229,7 +249,7 @@ export class FireSystem {
     fire.wetT = 0.6;
     fire.steamT += power;
     if (fire.intensity <= 0) {
-      fire.intensity = 0; fire.out = true;
+      fire.intensity = 0; fire.out = true; fire.emberT = 1; fire.smolder = Math.min(45, fire.burnT * 1.5);
       for (let i = 0; i < 14; i++) this.spawnSteam(fire.pos, 1.4);
       if (fire.onOut) fire.onOut(fire);
     }
@@ -285,6 +305,27 @@ export class FireSystem {
       const vis = !f.out && f.intensity > 0.01 && !f.hidden;
       f.group.visible = vis;
       if (f.scorch) { if (vis) f.burnT += dt * f.intensity; f.scorch.material.opacity = Math.min(0.85, f.burnT / 25); const sc = f.radius * (1.2 + Math.min(1, f.burnT / 40)); f.scorch.scale.set(sc, sc, sc); f.scorch.visible = f.pos.y < 1.3 && !f.noScorch; }
+      if (f.vmark) f.vmark.material.opacity = Math.min(0.92, f.burnT / 28);
+      if (f.burnMats) {
+        const k = Math.min(1, f.burnT / 40);
+        if (f.out && f.emberT > 0) f.emberT = Math.max(0, f.emberT - dt / 35);
+        const ember = vis ? f.intensity : (f.out ? (f.emberT || 0) * 0.6 : 0);
+        for (const b of f.burnMats) {
+          b.m.color.copy(b.c).lerp(CHAR_C, k * 0.92);
+          if (b.m.roughness !== undefined) b.m.roughness = b.r + (1 - b.r) * k;
+          if (b.m.sheen !== undefined) b.m.sheen = Math.max(0, (b.m.sheen || 0) * (1 - k * 0.05));
+          if (b.m.emissive) { b.m.emissive.copy(EMBER_C); b.m.emissiveIntensity = k * ember * 0.7 * (0.7 + 0.3 * Math.sin(t * 2.3 + b.ph)); }
+        }
+      }
+      // after knockdown a charred fuel package keeps smouldering for a while: thin grey wisps
+      if (f.out && f.smolder > 0) {
+        f.smolder -= dt;
+        if (Math.random() < dt * 3 * (0.25 + f.smolder / 45)) {
+          const p = f.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * f.radius * 1.2, 0.1, (Math.random() - 0.5) * f.radius * 1.2));
+          this.spawnSmokeAt(p, new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.45 + Math.random() * 0.4, (Math.random() - 0.5) * 0.2), { ceiling: f.room && f.room.ceiling ? f.room.ceiling : 30, color: new THREE.Color('#7d7872').multiplyScalar(0.7 + Math.random() * 0.3), life: 4 });
+        }
+        if (f.emberT > 0.3 && Math.random() < dt * 1.2) this.embers.spawn({ pos: f.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * f.radius, 0.15, (Math.random() - 0.5) * f.radius)), vel: new THREE.Vector3(0, 0.6 + Math.random() * 0.6, 0), life: 0.8, size0: 0.025, size1: 0.01, alpha: 1, color: new THREE.Color('#ff7a2a'), drag: 0.4 });
+      }
       if (!vis) continue;
       const I = f.intensity;
       f.quads.forEach((q, i) => {

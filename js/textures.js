@@ -457,6 +457,32 @@ export function painting(seed = 1) {
   });
 }
 
+// Fire's V-shaped burn mark on a wall: dark soot fanning up from the seat of the fire,
+// with a pale "clean burn" core where the flames touched.
+export function vBurn() {
+  return make('vburn', () => {
+    const w = 256, h = 256, r = rng(66), c = canvas(w, h), x = c.getContext('2d');
+    x.clearRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) {
+      const t = r(), y = h - t * h, spread = 20 + t * w * 0.48;
+      const px = w / 2 + (r() - 0.5) * 2 * spread, rad = 10 + r() * 30 * (0.4 + t);
+      const g = x.createRadialGradient(px, y, 0, px, y, rad);
+      const a = 0.07 + 0.08 * (1 - Math.abs(px - w / 2) / (spread + 1));
+      g.addColorStop(0, `rgba(14,11,9,${a})`); g.addColorStop(1, 'rgba(14,11,9,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(px, y, rad, 0, Math.PI * 2); x.fill();
+    }
+    // charred base where the fire sat
+    const b = x.createRadialGradient(w / 2, h, 0, w / 2, h, w * 0.28);
+    b.addColorStop(0, 'rgba(8,6,5,0.85)'); b.addColorStop(1, 'rgba(8,6,5,0)'); x.fillStyle = b; x.fillRect(0, 0, w, h);
+    // clean-burn core
+    x.globalCompositeOperation = 'destination-out';
+    const cb = x.createRadialGradient(w / 2, h * 0.55, 0, w / 2, h * 0.55, w * 0.12);
+    cb.addColorStop(0, 'rgba(0,0,0,0.5)'); cb.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = cb; x.fillRect(0, 0, w, h);
+    x.globalCompositeOperation = 'source-over';
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
+
 // A single tongue of flame: bright teardrop with a soft edge, for rising flame particles.
 export function flameTongue() {
   return make('tongue', () => {

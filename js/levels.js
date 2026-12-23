@@ -481,7 +481,8 @@ const L4 = {
     G.P.masked = true; G.P.onAir = true; G.P.tools = ['axe'];
     G.audio.siren(5);
 
-    const cabin = G.fx.add({ pos: V(5.6, 0.8, -3.3), radius: 0.95, height: 1.5, intensity: 1, toughness: 3, regrow: 0.05, smokeColor: new THREE.Color('#151413') });
+    const cabin = G.fx.add({ pos: V(5.6, 0.8, -3.3), radius: 0.95, height: 1.5, intensity: 1, toughness: 3, regrow: 0.05, smokeColor: new THREE.Color('#151413'), burns: car });
+    cabin.burnT = 18; // already well involved when you pull up
     const engF = G.fx.add({ pos: V(7.6, 0.75, -3.3), radius: 0.6, height: 1.1, intensity: 1, toughness: 2.2, regrow: 0.08, protectedBy: 'hood' });
     const ground = G.fx.add({ pos: V(6.2, 0.05, -3.3), radius: 1.3, height: 0.55, intensity: 0.7, toughness: 1.6, regrow: 0.07 });
     G.obj('pull', 'Pull the attack line from the engine');
@@ -657,10 +658,11 @@ const L5 = {
     const heatShare = { 'kitchen': 0.42, 'hallway': 0.5, 'kid\'s bedroom': 0.3, 'bathroom': 0.28 };
 
     // fires
-    const sofaF = G.fx.add({ pos: V(-3.6, 0.5, 4.0), radius: 1.05, height: 1.9, intensity: 0.85, toughness: 3.2, regrow: 0.02, room: living, heat: 430 });
-    const chairF = G.fx.add({ pos: V(-6.2, 0.45, 2.6), radius: 0.6, height: 1.3, intensity: 0.3, toughness: 1.8, regrow: 0.008, room: living, heat: 180 });
-    const shelfF = G.fx.add({ pos: V(-6.6, 0.6, 0.6), radius: 0.5, height: 1.5, intensity: 0, toughness: 1.8, regrow: 0.02, room: living, heat: 160, out: true });
-    const masterF = G.fx.add({ pos: V(4.7, 0.45, -3.6), radius: 0.9, height: 0.8, intensity: 0.22, toughness: 3, regrow: 0, room: master, heat: 0 });
+    const sofaF = G.fx.add({ pos: V(-3.6, 0.5, 4.0), radius: 1.05, height: 1.9, intensity: 0.85, toughness: 3.2, regrow: 0.02, room: living, heat: 430, burns: sofa, wallMark: { pos: V(-3.6, 1.35, 4.885), ry: Math.PI, w: 3.0, h: 2.5 } });
+    const chairF = G.fx.add({ pos: V(-6.2, 0.45, 2.6), radius: 0.6, height: 1.3, intensity: 0.3, toughness: 1.8, regrow: 0.008, room: living, heat: 180, burns: chair, wallMark: { pos: V(-6.885, 1.2, 2.6), ry: Math.PI / 2, w: 1.8, h: 2.0 } });
+    const shelfF = G.fx.add({ pos: V(-6.6, 0.6, 0.6), radius: 0.5, height: 1.5, intensity: 0, toughness: 1.8, regrow: 0.02, room: living, heat: 160, out: true, burns: shelf });
+    const masterF = G.fx.add({ pos: V(4.7, 0.45, -3.6), radius: 0.9, height: 0.8, intensity: 0.22, toughness: 3, regrow: 0, room: master, heat: 0, burns: bed });
+    masterF.burnT = 30; // this room has been smouldering a while
     // rollover sheet on the living room ceiling
     const roll = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 4.6), G.flameSheet()); roll.rotation.x = Math.PI / 2; roll.position.set(-3.5, H - 0.12, 2.5); roll.visible = false; W.root.add(roll);
 
