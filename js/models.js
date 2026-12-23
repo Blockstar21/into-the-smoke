@@ -440,37 +440,80 @@ export function makeHelmet(color = '#151515') {
 
 // ---------------------------------------------------------------- first person gear
 // A gloved hand with jointed fingers. curl() bends the fingers around a grip (0 open, 1 fist).
+// Structural firefighting glove: three-jointed fingers and thumb, padded knuckle guard,
+// reinforced palm patch, stitched seams and a gauntlet cuff with reflective tape and a pull tab.
+// userData.curl(c, thumb, spread) bends the hand; c may be a single value or one value per finger.
+function leatherWrinkle(geo, amt = 0.0012, freq = 140) {
+  const pos = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const n = Math.sin(v.x * freq + v.y * 31) * Math.sin(v.z * freq * 0.8 + v.x * 17) + Math.sin(v.y * freq * 1.3) * 0.5;
+    const l = Math.hypot(v.x, v.z) || 1;
+    pos.setXYZ(i, v.x + (v.x / l) * n * amt, v.y, v.z + (v.z / l) * n * amt);
+  }
+  geo.computeVertexNormals(); return geo;
+}
 export function makeGlove(side = 1) {
   const g = new THREE.Group();
   const lt = TX.leather();
-  const leatherM = mat('#ffffff', 0.62, 0, { physical: true, map: lt.map, normalMap: lt.normalMap, sheen: 0.25, sheenColor: new THREE.Color('#6a5a4a') });
-  const seamM = mat('#b8902a', 0.6);
-  // palm: a flattened lathe so the back of the hand is domed
-  const palm = mesh(lathe([[0, -0.055], [0.03, -0.054], [0.042, -0.04], [0.046, -0.01], [0.045, 0.025], [0.038, 0.05], [0, 0.056]], 18), leatherM);
-  palm.rotation.x = Math.PI / 2; palm.scale.set(1, 1, 0.5); palm.position.z = -0.045; g.add(palm);
-  const seam = mesh(new THREE.TorusGeometry(0.038, 0.0022, 4, 24, Math.PI * 1.2), seamM); seam.position.set(0, 0.022, -0.05); seam.rotation.x = Math.PI / 2; g.add(seam);
+  const leatherM = mat('#c9a46a', 0.6, 0, { physical: true, map: lt.map, normalMap: lt.normalMap, sheen: 0.35, sheenColor: new THREE.Color('#8a6a4a') });
+  const darkM = mat('#3a2e24', 0.55, 0, { physical: true, map: lt.map, normalMap: lt.normalMap, sheen: 0.3, sheenColor: new THREE.Color('#5a4a3a') });
+  const seamM = mat('#e2c27a', 0.6);
+  const sootM = mat('#1e1a16', 0.95);
+  // back of the hand: domed, with leather creases
+  const palmGeo = leatherWrinkle(lathe([[0, -0.056], [0.03, -0.055], [0.043, -0.04], [0.047, -0.01], [0.046, 0.025], [0.039, 0.05], [0, 0.057]], 22));
+  const palm = mesh(palmGeo, leatherM); palm.rotation.x = Math.PI / 2; palm.scale.set(1, 1, 0.5); palm.position.z = -0.045; g.add(palm);
+  // reinforced palm patch underneath
+  const patch = mesh(new THREE.SphereGeometry(0.044, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), darkM); patch.rotation.x = Math.PI / 2; patch.scale.set(1.0, 1.2, 0.32); patch.position.set(0, -0.006, -0.05); g.add(patch);
+  // padded knuckle guard across the back of the hand
+  const guard = mesh(new THREE.CapsuleGeometry(0.011, 0.07, 4, 12), darkM); guard.rotation.z = Math.PI / 2; guard.scale.set(1, 1, 0.75); guard.position.set(0, 0.022, -0.088); g.add(guard);
+  const seam = mesh(new THREE.TorusGeometry(0.039, 0.0018, 4, 30, Math.PI * 1.2), seamM); seam.position.set(0, 0.024, -0.05); seam.rotation.x = Math.PI / 2; g.add(seam);
+  for (let k = 0; k < 3; k++) { const st = capsule(0.0012, 0.05, seamM, 4); st.rotation.x = Math.PI / 2; st.position.set((-0.018 + k * 0.018) * side, 0.0235, -0.06); g.add(st); }
+  // light soot smudges on the back of the hand
+  for (let k = 0; k < 4; k++) { const sm = mesh(new THREE.CircleGeometry(0.006 + k * 0.002, 10), sootM); sm.position.set((-0.02 + k * 0.013) * side, 0.0245, -0.03 - k * 0.012); sm.rotation.x = -Math.PI / 2; sm.material = sootM.clone(); sm.material.transparent = true; sm.material.opacity = 0.35; g.add(sm); }
   const fingers = [];
-  const fx = [-0.03, -0.01, 0.01, 0.03], fl = [0.034, 0.04, 0.038, 0.03];
+  const fx = [-0.031, -0.0105, 0.0105, 0.031], fl = [0.03, 0.036, 0.034, 0.027];
   for (let i = 0; i < 4; i++) {
-    const base = new THREE.Group(); base.position.set(fx[i] * side, 0, -0.1); g.add(base);
-    const p1 = capsule(0.0105, fl[i], leatherM, 8); p1.rotation.x = Math.PI / 2; p1.position.z = -fl[i] / 2 - 0.004; base.add(p1);
-    const knuck = sphere(0.0115, leatherM, 10, 8); base.add(knuck);
-    const mid = new THREE.Group(); mid.position.z = -fl[i] - 0.008; base.add(mid);
-    const p2 = capsule(0.0098, fl[i] * 0.75, leatherM, 8); p2.rotation.x = Math.PI / 2; p2.position.z = -fl[i] * 0.375 - 0.004; mid.add(p2);
-    fingers.push({ base, mid });
+    const base = new THREE.Group(); base.position.set(fx[i] * side, 0.002, -0.1); g.add(base);
+    const knuck = sphere(0.0118, leatherM, 12, 8); base.add(knuck);
+    const p1 = capsule(0.0108, fl[i], leatherM, 10); p1.rotation.x = Math.PI / 2; p1.position.z = -fl[i] / 2 - 0.004; base.add(p1);
+    const pad = capsule(0.0085, fl[i] * 0.7, darkM, 8); pad.rotation.x = Math.PI / 2; pad.position.set(0, -0.0045, -fl[i] / 2 - 0.004); base.add(pad);
+    const mid = new THREE.Group(); mid.position.z = -fl[i] - 0.009; base.add(mid);
+    const j1 = sphere(0.0104, leatherM, 10, 8); mid.add(j1);
+    const p2 = capsule(0.0101, fl[i] * 0.62, leatherM, 10); p2.rotation.x = Math.PI / 2; p2.position.z = -fl[i] * 0.31 - 0.004; mid.add(p2);
+    const tip = new THREE.Group(); tip.position.z = -fl[i] * 0.62 - 0.009; mid.add(tip);
+    const j2 = sphere(0.0098, leatherM, 10, 8); tip.add(j2);
+    const p3 = capsule(0.0095, fl[i] * 0.45, darkM, 10); p3.rotation.x = Math.PI / 2; p3.position.z = -fl[i] * 0.22 - 0.004; tip.add(p3);
+    const ts = mesh(new THREE.TorusGeometry(0.0097, 0.0011, 4, 14), seamM); ts.position.z = -0.002; tip.add(ts);
+    fingers.push({ base, mid, tip });
   }
-  const thumbBase = new THREE.Group(); thumbBase.position.set(-0.04 * side, -0.006, -0.05); thumbBase.rotation.set(0.2, side * 0.7, side * 0.5); g.add(thumbBase);
-  const t1 = capsule(0.012, 0.035, leatherM, 8); t1.rotation.x = Math.PI / 2; t1.position.z = -0.02; thumbBase.add(t1);
-  const thumbTip = new THREE.Group(); thumbTip.position.z = -0.042; thumbBase.add(thumbTip);
-  const t2 = capsule(0.011, 0.025, leatherM, 8); t2.rotation.x = Math.PI / 2; t2.position.z = -0.015; thumbTip.add(t2);
-  // gauntlet cuff with a strip of reflective tape and the knit wristlet showing inside
-  const gaunt = mesh(lathe([[0.046, 0], [0.056, 0.04], [0.064, 0.085], [0.066, 0.1], [0.06, 0.1]], 22), leatherM);
-  gaunt.rotation.x = -Math.PI / 2; gaunt.position.z = 0.0; gaunt.scale.set(1, 1, 0.82); g.add(gaunt);
-  const tape = mesh(new THREE.CylinderGeometry(0.063, 0.059, 0.018, 22, 1, true), M.reflect); tape.rotation.x = Math.PI / 2; tape.position.z = 0.065; tape.scale.set(1, 1, 0.82); g.add(tape);
+  const thumbBase = new THREE.Group(); thumbBase.position.set(-0.041 * side, -0.006, -0.05); thumbBase.rotation.set(0.2, side * 0.7, side * 0.5); g.add(thumbBase);
+  const tm = sphere(0.016, leatherM, 12, 8); tm.scale.set(1, 0.8, 1.3); tm.position.z = 0.004; thumbBase.add(tm);
+  const t1 = capsule(0.0128, 0.032, leatherM, 10); t1.rotation.x = Math.PI / 2; t1.position.z = -0.018; thumbBase.add(t1);
+  const thumbMid = new THREE.Group(); thumbMid.position.z = -0.038; thumbBase.add(thumbMid);
+  const tj = sphere(0.0118, leatherM, 10, 8); thumbMid.add(tj);
+  const t2 = capsule(0.0115, 0.022, leatherM, 10); t2.rotation.x = Math.PI / 2; t2.position.z = -0.014; thumbMid.add(t2);
+  const thumbTip = new THREE.Group(); thumbTip.position.z = -0.028; thumbMid.add(thumbTip);
+  const t3 = capsule(0.0108, 0.016, darkM, 10); t3.rotation.x = Math.PI / 2; t3.position.z = -0.01; thumbTip.add(t3);
+  // gauntlet cuff: flared leather, reflective band, pull tab, and the knit wristlet inside
+  const gaunt = mesh(leatherWrinkle(lathe([[0.047, 0], [0.056, 0.035], [0.064, 0.08], [0.068, 0.105], [0.062, 0.108]], 26), 0.0016, 90), leatherM);
+  gaunt.rotation.x = -Math.PI / 2; gaunt.scale.set(1, 1, 0.82); g.add(gaunt);
+  const tape = mesh(new THREE.CylinderGeometry(0.0645, 0.06, 0.016, 26, 1, true), M.reflect); tape.rotation.x = Math.PI / 2; tape.position.z = 0.07; tape.scale.set(1, 1, 0.82); g.add(tape);
+  const hem = mesh(new THREE.TorusGeometry(0.066, 0.004, 6, 26), darkM); hem.position.z = 0.106; hem.scale.set(1, 0.82, 1); g.add(hem);
+  const tab = rbox(0.016, 0.004, 0.04, 0.002, darkM); tab.position.set(-0.03 * side, 0.054, 0.12); tab.rotation.x = 0.4; g.add(tab);
   const knit = mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 22), mat('#3a352f', 1)); knit.position.z = 0.1; knit.scale.set(1, 0.82, 1); g.add(knit);
-  g.userData.curl = (c, thumb = c) => {
-    fingers.forEach((f, i) => { f.base.rotation.x = -c * (1.25 + i * 0.05); f.mid.rotation.x = -c * 1.35; });
-    thumbBase.rotation.x = 0.2 - thumb * 0.6; thumbTip.rotation.x = -thumb * 0.8;
+  g.userData.fingers = fingers; g.userData.thumb = { thumbBase, thumbMid, thumbTip };
+  g.userData.curl = (c, thumb, spread = 0) => {
+    const cs = Array.isArray(c) ? c : [c, c, c, c];
+    const th = thumb === undefined ? cs[1] : thumb;
+    fingers.forEach((f, i) => {
+      const v = cs[i];
+      f.base.rotation.x = -v * (1.15 + i * 0.06);
+      f.mid.rotation.x = -v * 1.4; f.tip.rotation.x = -v * 0.9;
+      f.base.rotation.y = (i - 1.5) * spread * 0.18 * side;
+    });
+    thumbBase.rotation.set(0.2 - th * 0.55, side * (0.7 - th * 0.25), side * (0.5 + th * 0.3));
+    thumbMid.rotation.x = -th * 0.6; thumbTip.rotation.x = -th * 0.7;
   };
   g.userData.curl(0.3);
   return g;
@@ -572,11 +615,16 @@ export function makeViewModel() {
   root.add(halligan);
 
   root.traverse(c => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = false; } });
-  const grips = { nozzle: [0.85, 0.7, 0.55, 0.5], axe: [0.95, 0.9, 0.95, 0.9], hands: [0.35, 0.3, 0.3, 0.3] };
+  // per-finger poses: right hand then left hand, [fingers], thumb, spread
+  const grips = {
+    nozzle: { r: [[0.78, 0.85, 0.9, 0.95], 0.7, 0.1], l: [[0.55, 0.6, 0.66, 0.72], 0.45, 0.25] },
+    axe: { r: [[0.92, 0.95, 0.97, 1.0], 0.95, 0], l: [[0.9, 0.93, 0.96, 0.98], 0.9, 0] },
+    hands: { r: [[0.2, 0.28, 0.34, 0.4], 0.25, 0.35], l: [[0.22, 0.3, 0.36, 0.42], 0.25, 0.35] },
+  };
   const setGrip = (tool) => {
     const g = grips[tool] || grips.hands;
-    right.userData.glove.userData.curl(g[0], g[1]);
-    left.userData.glove.userData.curl(g[2], g[3]);
+    right.userData.glove.userData.curl(...g.r);
+    left.userData.glove.userData.curl(...g.l);
   };
   return { root, right, left, nozzle, axe, halligan, setGrip };
 }
