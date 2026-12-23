@@ -282,7 +282,16 @@ export class Game {
     }
   }
   tip(text, sec = 3) { this.ui.tip(text, sec); }
-  act(a) { this.W.interact.push(Object.assign({ r: 1.5, priority: 0 }, a)); }
+  act(a) {
+    // pick a hand movement from what the action says, unless it names one
+    if (!a.anim && typeof a.label === 'string') {
+      const l = a.label.toLowerCase();
+      if (/pull the (attack )?(hose|line)|hose line/.test(l)) a.anim = 'pull';
+      else if (/mask|turnout gear/.test(l)) a.anim = 'mask';
+      else if (/open .*door|door open/.test(l)) a.anim = 'push';
+    }
+    this.W.interact.push(Object.assign({ r: 1.5, priority: 0 }, a));
+  }
   zone(z) { this.W.zones.push(Object.assign({ inside: false }, z)); }
   after(sec, fn) { this.timers.push({ t: this.time + sec, fn }); }
   fmt(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; }
@@ -1103,6 +1112,17 @@ export class Game {
     }
     if (P.tool === 'axe' && vm.axe.visible) this.animateAxe(dt, b);
     else if (this.vmAnim) { this.vmAnim.t += dt; if (this.vmAnim.t > 0.7) this.vmAnim = null; }
+    if (this.currentAct && this.currentAct.anim === 'mask' && (this.holdFrac || 0) > 0) {
+      // putting on the mask: both hands bring the facepiece up and pull the straps back
+      const f = this.holdFrac, Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
+      for (const [arm, sd] of [[vm.left, -1], [vm.right, 1]]) {
+        const q = Q(Math.PI / 2 - 0.2 + f * 0.6, sd * (0.5 + f * 0.6), 0);
+        const target = V(sd * (0.09 + f * 0.05), -0.08 + f * 0.08, -0.26 + f * 0.12);
+        arm.quaternion.slerp(q, Math.min(1, f * 3)); arm.position.lerp(target.sub(V(0, 0, -0.085).applyQuaternion(arm.quaternion)), Math.min(1, f * 3));
+        if (arm.userData.glove) arm.userData.glove.userData.curl(0.6 + f * 0.3, 0.6, 0);
+      }
+      this.maskDon = true;
+    } else if (this.maskDon) { this.maskDon = false; if (vm.setGrip) vm.setGrip(P.tool); this.gripT = -1; }
     this.applyHandAnim(dt);
     this.updateGloveWear(dt);
   }
@@ -1250,6 +1270,20 @@ export class Game {
       place(vm.left, target, q, env);
       if (gl) gl.userData.curl(0.55 + tw * 0.3, 0.6 + tw * 0.2, 0.05);
       h.ring0 = h.ring0 ?? (vm.nozzle.userData.ring ? vm.nozzle.userData.ring.rotation.z : 0);
+    } else if (h.kind === 'pull') {
+      // both hands reach up into the hose bed, grab the line and haul it back over the shoulder
+      const reach = u < 0.4 ? u / 0.4 : 1, haul = u < 0.4 ? 0 : (u - 0.4) / 0.6;
+      const z = -0.62 + reach * 0.05 + haul * 0.5, y = -0.12 + reach * 0.08 - haul * 0.1;
+      place(vm.left, V(-0.1, y, z), Q(0.2 + haul * 0.6, 0.15, -0.2), env);
+      place(vm.right, V(0.1, y + 0.03, z - 0.04), Q(0.2 + haul * 0.6, -0.15, 0.2), env);
+      const c = u < 0.35 ? 0.2 : 0.9;
+      if (gl) gl.userData.curl(c, c * 0.9, 0.05); if (gr) gr.userData.curl(c, c * 0.9, 0.05);
+      if (haul > 0) this.shakeAmt = Math.max(this.shakeAmt || 0, 0.02);
+    } else if (h.kind === 'push') {
+      // flat palm pushes the door open
+      const p2 = u < 0.45 ? u / 0.45 : 1;
+      place(vm.right, V(0.06, -0.06, -0.55 - p2 * 0.08), Q(Math.PI / 2, 0, 0.1), env);
+      if (gr) gr.userData.curl(0.08, 0.15, 0.3);
     } else if (h.kind === 'grab') {
       // both hands reach down and close on the victim's collar
       const c = Math.min(1, u * 2);
