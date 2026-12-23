@@ -81,14 +81,34 @@ export const M = {
 
 // ---------------------------------------------------------------- people
 // A jointed person. opts.outfit: 'pajamas' | 'turnout' | 'instructor' | 'casual'.
+// Press soft folds into a lathe-built garment: bands of wrinkles around chosen heights.
+function clothFolds(geo, bands, amt = 0.006) {
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), a = Math.atan2(z, x);
+    let k = 0;
+    for (const [cy, w, s2] of bands) { const d = (y - cy) / w; if (Math.abs(d) < 1) k += (1 - d * d) * s2 * (Math.sin(y * 160 + Math.sin(a * 3) * 2) * 0.6 + Math.sin(a * 7 + y * 40) * 0.4); }
+    if (k) { const l = Math.hypot(x, z) || 1; pos.setXYZ(i, x + (x / l) * k * amt, y, z + (z / l) * k * amt); }
+  }
+  geo.computeVertexNormals(); return geo;
+}
+
 export function makePerson(opts = {}) {
   const o = Object.assign({ outfit: 'casual', skin: '#c58c66', hair: '#2b1d14', shirt: '#4a6b8a', pants: '#2d3440', height: 1.78, helmet: '#151515', female: false }, opts);
   const skin = mat(o.skin, 0.55, 0, { physical: true, sheen: 0.35, sheenColor: new THREE.Color('#ffc0a8') });
   let shirtM, pantsM, shoeM;
+  // cloth with real weave: woven shirts, twill uniforms, denim jeans, printed knit pajamas
+  const cloth = (hex, kind, seed = 61) => {
+    const c = new THREE.Color(hex), rgb = [c.r * 255 | 0, c.g * 255 | 0, c.b * 255 | 0];
+    if (kind === 'denim') { const d = TX.denim(hex); return mat('#ffffff', 0.85, 0, { map: d.map, normalMap: d.normalMap }); }
+    if (kind === 'pj') { const d = TX.pajamaPrint(hex); return mat('#ffffff', 0.92, 0, { physical: true, map: d.map, normalMap: d.normalMap, sheen: 0.5, sheenColor: new THREE.Color('#ffffff') }); }
+    const f = TX.fabric(rgb, seed); f.map.repeat.set(4, 4); f.normalMap.repeat.set(4, 4);
+    return mat('#ffffff', 0.86, 0, { physical: true, map: f.map, normalMap: f.normalMap, sheen: kind === 'knit' ? 0.5 : 0.2, sheenColor: new THREE.Color('#ffffff') });
+  };
   if (o.outfit === 'turnout') { shirtM = M.turnout; pantsM = M.turnout; shoeM = M.rubber; }
-  else if (o.outfit === 'instructor') { shirtM = mat('#1f2a3c', 0.85); pantsM = mat('#1c222d', 0.85); shoeM = M.leather; }
-  else if (o.outfit === 'pajamas') { shirtM = mat(o.shirt, 0.9, 0, { physical: true, sheen: 0.5, sheenColor: new THREE.Color('#ffffff') }); pantsM = mat(o.pants, 0.9, 0, { physical: true, sheen: 0.5 }); shoeM = skin; }
-  else { shirtM = mat(o.shirt, 0.85); pantsM = mat(o.pants, 0.8); shoeM = mat('#3a2a20', 0.6); }
+  else if (o.outfit === 'instructor') { shirtM = cloth('#1f2a3c', 'twill', 63); pantsM = cloth('#1c222d', 'twill', 64); shoeM = M.leather; }
+  else if (o.outfit === 'pajamas') { shirtM = o.height < 1.4 ? cloth(o.shirt, 'pj') : cloth(o.shirt, 'knit', 65); pantsM = o.height < 1.4 ? cloth(o.pants, 'pj') : cloth(o.pants, 'knit', 66); shoeM = skin; }
+  else { shirtM = cloth(o.shirt, 'knit', 67); pantsM = /3a|2f|2d|2b/.test(o.pants) ? cloth('#2f4a6e', 'denim') : cloth(o.pants, 'twill', 68); shoeM = mat('#3a2a20', 0.6); }
 
   const s = o.height / 1.78;
   const root = new THREE.Group();
@@ -103,7 +123,7 @@ export function makePerson(opts = {}) {
   const torsoPts = o.female
     ? [[0, -0.02], [0.15, 0], [0.14, 0.12], [0.15, 0.28], [0.17, 0.4], [0.16, 0.48], [0.08, 0.53], [0, 0.54]]
     : [[0, -0.02], [0.15, 0], [0.145, 0.12], [0.16, 0.28], [0.185, 0.42], [0.17, 0.5], [0.08, 0.54], [0, 0.55]];
-  const torso = mesh(lathe(torsoPts, 24), shirtM);
+  const torso = mesh(clothFolds(lathe(torsoPts, 32), [[0.06, 0.08, 1.2], [0.42, 0.06, 0.7]]), shirtM);
   torso.scale.set(bulk, 1, 0.62 * bulk); spine.add(torso);
   if (o.outfit === 'turnout') {
     for (const y of [0.06, 0.34]) {
@@ -158,7 +178,9 @@ export function makePerson(opts = {}) {
   const limb = (len, radii, m, flat = 0.86) => {
     const pts = radii.map((r, i) => [r, len * i / (radii.length - 1)]);
     pts.unshift([0, -0.012]); pts.push([0, len + 0.012]);
-    const l = mesh(lathe(pts, 18), m);
+    // folds near both ends of the limb (elbow and wrist, knee and ankle)
+    const geo = m === skin ? lathe(pts, 18) : clothFolds(lathe(pts, 22), [[len * 0.08, len * 0.12, 1.0], [len * 0.92, len * 0.12, 0.8]], 0.004);
+    const l = mesh(geo, m);
     l.rotation.x = Math.PI; l.scale.z = flat; return l;
   };
   const isSkinArm = o.outfit === 'pajamas' && o.shortSleeves;

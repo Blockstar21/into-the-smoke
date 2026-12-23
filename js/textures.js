@@ -628,6 +628,36 @@ export function hairCard() {
   });
 }
 
+// Denim: diagonal twill in indigo with lighter wear.
+export function denim(color = '#2f4a6e') {
+  return make('denim' + color, () => {
+    const S = 128, r = rng(151), c = canvas(S, S), x = c.getContext('2d');
+    x.fillStyle = color; x.fillRect(0, 0, S, S);
+    for (let i = -S; i < S * 2; i += 3) { x.strokeStyle = `rgba(255,255,255,${0.05 + r() * 0.05})`; x.lineWidth = 1; x.beginPath(); x.moveTo(i, 0); x.lineTo(i + S, S); x.stroke(); }
+    noiseFill(x, S, S, r, 140, 90, 0.12, 1);
+    const hc = canvas(S, S), hx = hc.getContext('2d'); hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S);
+    for (let i = -S; i < S * 2; i += 3) { hx.strokeStyle = '#b0b0b0'; hx.beginPath(); hx.moveTo(i, 0); hx.lineTo(i + S, S); hx.stroke(); }
+    return { map: toTex(c, [3, 3]), normalMap: toTex(heightToNormal(hc, 1.2), [3, 3], false) };
+  });
+}
+// Kid's pajama print: little stars on a soft knit.
+export function pajamaPrint(color = '#4a7ab0') {
+  return make('pj' + color, () => {
+    const S = 128, r = rng(161), c = canvas(S, S), x = c.getContext('2d');
+    x.fillStyle = color; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 16; i++) {
+      const px = (i % 4) * 32 + 16 + ((i / 4 | 0) % 2) * 16, py = (i / 4 | 0) * 32 + 16;
+      x.fillStyle = 'rgba(255,240,180,0.85)'; x.beginPath();
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? 3 : 7; k ? x.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr) : x.moveTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr); }
+      x.fill();
+    }
+    noiseFill(x, S, S, r, 128, 60, 0.06, 1);
+    const hc = canvas(S, S), hx = hc.getContext('2d'); hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S);
+    for (let yy = 0; yy < S; yy += 3) { hx.fillStyle = yy % 6 ? '#909090' : '#707070'; hx.fillRect(0, yy, S, 2); }
+    return { map: toTex(c, [3, 3]), normalMap: toTex(heightToNormal(hc, 0.8), [3, 3], false) };
+  });
+}
+
 // Hair: fine strands running one way.
 export function hair(color = '#2b1d14') {
   return make('hair' + color, () => {
