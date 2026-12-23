@@ -220,6 +220,7 @@ export class Game {
       tool: { keyboard: 'Q', pad: 'X', touch: 'the TOOL button', xr: 'A on the right controller' },
       spray: { keyboard: 'Space or the left mouse button', pad: 'RT', touch: 'the SPRAY button', xr: 'the right trigger' },
       pattern: { keyboard: 'F', pad: 'Y', touch: 'the FOG button', xr: 'B on the right controller' },
+      wipe: { keyboard: 'V', pad: 'RB', touch: 'the WIPE MASK button', xr: '' },
       mayday: { keyboard: 'M', pad: 'the View button', touch: 'the MAYDAY button', xr: 'X on the left controller' },
     };
     return (map[k] || {})[d] || '';
@@ -316,6 +317,7 @@ export class Game {
     this.fx = new FireSystem(this.W.root, this.audio);
     this.stream = new Stream(this.fx);
     this.P = { pos: V(0, 0, 0), yaw: 0, pitch: 0, crouch: false, eye: STAND, air: 4500, health: 100, masked: false, onAir: false, tools: [], tool: 'hands', hose: null, pattern: 'straight', stillT: 0, breathT: 0, hurtT: 0, lowAir: false };
+    this.visorHits = 0; this.visorBreath = 0; this.visorWipe = false; if (this.ui && this.ui.visorReset) this.ui.visorReset();
     this.S = {}; this.V = null; this.objectives = []; this.timers = []; this.time = 0;
     this.puddles = []; this.streamMesh = null;
     this.T = { look: 0, moved: 0, crouch: 0, swings: 0, swaps: 0, pattern: 0, mayday: 0, spray: 0 };
@@ -421,6 +423,9 @@ export class Game {
     if (this.input.take('crouch') || (xr && xr.crouch)) { P.crouch = !P.crouch; this.T.crouch++; }
     if (this.input.take('pattern') || (xr && xr.pattern)) { P.pattern = P.pattern === 'straight' ? 'fog' : 'straight'; this.T.pattern++; this.audio.click(); this.ui.tool(P.tool, P.pattern); }
     if (this.input.take('mayday') || (xr && xr.mayday)) this.mayday();
+    if (this.input.take('wipe') && P.masked && !this.xr.session) {
+      this.visorWipe = true; this.audio.click(); this.shake(0.15); this.T.wipe = (this.T.wipe || 0) + 1;
+    }
     this.input.take('radio'); this.input.take('confirm'); this.input.take('up'); this.input.take('down'); this.input.take('back');
     const actPress = this.input.take('act') || (xr && xr.act);
     const actHeld = I.act || (xr && xr.actHeld);
@@ -623,6 +628,8 @@ export class Game {
 
   // Spray of droplets and a little mist where water hits something.
   splash(p, n) {
+    // spray bouncing back at the face beads up on the mask lens
+    if (this.P.masked) { const P = this.P, d = Math.hypot(p.pos.x - P.pos.x, p.pos.y - P.eye, p.pos.z - P.pos.z); if (d < 1.7 && Math.random() < 0.3 * (1.7 - d)) this.visorHits = (this.visorHits || 0) + 1; }
     if (Math.random() > 0.35) return;
     const fx = this.fx;
     for (let i = 0; i < 2; i++) {
@@ -845,7 +852,7 @@ export class Game {
     this.audio.setLoop('spray', this.spraying ? (P.pattern === 'fog' ? 0.35 : 0.25) : 0, P.pattern === 'fog' ? 3200 : 1900);
     if (P.masked && P.onAir) {
       P.breathT -= dt;
-      if (P.breathT <= 0) { this.audio.breath(Math.min(1, P.exertion / 1.6)); P.breathT = 3.2 - Math.min(1.6, P.exertion) * 0.9; }
+      if (P.breathT <= 0) { this.audio.breath(Math.min(1, P.exertion / 1.6)); this.visorBreath = 0.3 + Math.min(1, P.exertion / 1.6); P.breathT = 3.2 - Math.min(1.6, P.exertion) * 0.9; }
     }
   }
 

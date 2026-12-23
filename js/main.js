@@ -3,11 +3,12 @@ import { Game } from './game.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { LEVELS } from './levels.js';
+import { Visor } from './visor.js';
 
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'into-the-smoke:save';
 const SAVE_VERSION = 1;
-const BUILD = 'Update 9';
+const BUILD = 'Update 10';
 
 // ------------------------------------------------------------ saves (never lose progress across updates)
 function blankSave() {
@@ -119,7 +120,9 @@ function updateTouch() {
 }
 
 let radioTimer = 0, tipTimer = 0, lastHint = '';
+let visor = null, sootTipShown = false;
 const ui = {
+  visorReset() { if (!visor && document.getElementById('visor')) visor = new Visor(document.getElementById('visor')); if (visor) visor.reset(); sootTipShown = false; },
   objectives(list) {
     $('objList').innerHTML = list.filter(o => !o.hidden).map(o => `<li class="${o.done ? 'done' : ''} ${o.optional ? 'opt' : ''}">${esc(o.text)}${o.optional ? ' (bonus)' : ''}</li>`).join('');
   },
@@ -155,6 +158,18 @@ const ui = {
   hud(g) {
     const P = g.P;
     $('maskFrame').classList.toggle('on', !!P.masked);
+    if (!visor && document.getElementById('visor')) visor = new Visor(document.getElementById('visor'));
+    if (visor) {
+      if (g.visorHits) { visor.splash(Math.min(6, g.visorHits)); g.visorHits = 0; }
+      if (g.visorBreath) { if (P.masked) visor.breathe(g.visorBreath); g.visorBreath = 0; }
+      if (g.visorWipe) { visor.wipe(); g.visorWipe = false; }
+      const room = g.W && g.roomOf ? g.roomOf() : null;
+      const eyeSmoke = room && g.layerY ? (P.eye > g.layerY(room) - 0.2 ? room.smoke : room.smoke * 0.25) : 0;
+      visor.update({ masked: !!P.masked && !g.preview, inVR: !!(g.xr && g.xr.session), smoke: eyeSmoke, heat: P.headT || 20 });
+      const dirty = P.masked && !g.preview && visor.sootAmt > 0.3;
+      $('wipeBtn') && $('wipeBtn').classList.toggle('hidden', !(dirty && document.body.classList.contains('touch')));
+      if (dirty && !sootTipShown && !(g.xr && g.xr.session)) { sootTipShown = true; g.tip(`Soot is building up on your mask. Wipe it with your glove: ${g.ctl('wipe')}.`, 5); }
+    }
     const showAir = P.onAir;
     $('gauges').querySelector('.air').style.display = showAir ? '' : 'none';
     $('gauges').querySelector('.leds').style.display = showAir ? '' : 'none';
