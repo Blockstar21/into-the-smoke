@@ -313,7 +313,7 @@ export function makePerson(opts = {}) {
   const face = makeHead(o, skin);
   face.position.y = 0.06; head.add(face);
   if (o.outfit === 'turnout') {
-    const helmet = makeHelmet(o.helmet); helmet.position.y = 0.11; head.add(helmet);
+    const helmet = makeHelmet(o.helmet, o.shield || (o.helmet === '#f2f2f0' ? 'CAPT' : '3'), o.helmetLight !== false); helmet.position.y = 0.11; head.add(helmet);
   }
   head.userData.lids = face.userData.lids; head.userData.face = face;
   if (capParts) { const cg = new THREE.Group(); capParts.forEach(c2 => cg.add(c2)); cg.position.y = face.position.y; head.add(cg); }
@@ -823,7 +823,7 @@ export function pose(person, name, t = 0) {
   }
 }
 
-export function makeHelmet(color = '#151515', num = '01') {
+export function makeHelmet(color = '#151515', num = '01', light = false) {
   const g = new THREE.Group();
   const hw = TX.helmetWear(color);
   const shell = mat('#ffffff', 0.3, 0.05, { physical: true, map: hw.map, roughnessMap: hw.roughnessMap, clearcoat: 0.8, clearcoatRoughness: 0.25 });
@@ -857,6 +857,14 @@ export function makeHelmet(color = '#151515', num = '01') {
   const strapM = mat('#1a1a1a', 0.7);
   const strap = mesh(new THREE.TorusGeometry(0.1, 0.006, 4, 20, Math.PI), strapM); strap.rotation.set(0, Math.PI / 2, Math.PI); strap.scale.set(1, 1.25, 1); strap.position.set(0, -0.01, 0.01); g.add(strap);
   const buckle = rbox(0.02, 0.014, 0.006, 0.003, mat('#888', 0.35, 0.8)); at(buckle, 0.0, -0.135, 0.02, 0, 0); buckle.rotation.y = Math.PI / 2; buckle.position.x = 0.1; g.add(buckle);
+  // a right-angle helmet light clipped to the left side of the brim, lens glowing
+  if (light) {
+    const body = capsule(0.013, 0.05, mat('#1c1c1e', 0.5, 0.2), 8); body.rotation.x = Math.PI / 2; body.position.set(-0.118, 0.02, 0.05); g.add(body);
+    const clip = mesh(new THREE.TorusGeometry(0.012, 0.003, 4, 8, Math.PI), mat('#2a2a2a', 0.5, 0.5)); clip.position.set(-0.122, 0.0, 0.03); clip.rotation.y = Math.PI / 2; g.add(clip);
+    const lens = mesh(new THREE.CircleGeometry(0.011, 14), new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#fff0c8', emissiveIntensity: 2.2 }), false); lens.position.set(-0.118, 0.02, 0.083); g.add(lens);
+    const glowS = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.glow(), color: '#fff0c8', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glowS.scale.set(0.14, 0.14, 1); glowS.position.set(-0.118, 0.02, 0.092); g.add(glowS);
+  }
   return g;
 }
 
