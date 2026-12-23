@@ -165,6 +165,27 @@ export function makePerson(opts = {}) {
     // right-angle flashlight on the left chest
     const light = rbox(0.045, 0.1, 0.04, 0.01, mat('#e0a51a', 0.4, 0.1)); at(light, -0.09, 0.34, 0.12); spine.add(light);
     const lens = cyl(0.016, 0.016, 0.01, mat('#fff7d0', 0.1, 0, { emissive: '#fff0b0', emissiveIntensity: 0.6 })); at(lens, -0.09, 0.36, 0.142, Math.PI / 2); spine.add(lens);
+    // flash hood bunched around the neck, ready to pull up under the helmet
+    if (!o.masked) {
+      const hoodM = mat('#2a2826', 0.95, 0, { physical: true, sheen: 0.6, sheenColor: new THREE.Color('#6a6660') });
+      const hood = mesh(clothFolds(lathe([[0.066, 0.48], [0.082, 0.5], [0.09, 0.53], [0.08, 0.565], [0.062, 0.58]], 24), [[0.53, 0.04, 2.2]], 0.006), hoodM);
+      hood.scale.z = 0.9; spine.add(hood);
+    }
+    // SCBA facepiece hanging on its strap at the chest, with the low-pressure hose looping to the regulator
+    if (!o.masked) {
+      const fp = new THREE.Group();
+      const rubber = mat('#1c1c1e', 0.55, 0, { physical: true, clearcoat: 0.3 });
+      const seal = mesh(new THREE.TorusGeometry(0.068, 0.012, 8, 28), rubber); seal.scale.set(0.85, 1.15, 1); fp.add(seal);
+      const lens = mesh(new THREE.SphereGeometry(0.085, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.32), new THREE.MeshPhysicalMaterial({ color: '#c8d4dc', roughness: 0.08, transmission: 0.0, transparent: true, opacity: 0.45, clearcoat: 1 }), false);
+      lens.rotation.x = Math.PI / 2; lens.scale.set(0.82, 1.12, 0.6); lens.position.z = -0.045; fp.add(lens);
+      const regPort = cyl(0.026, 0.03, 0.03, rubber, 16); regPort.rotation.x = Math.PI / 2; regPort.position.set(0, -0.06, 0.02); fp.add(regPort);
+      const ring = mesh(new THREE.TorusGeometry(0.027, 0.004, 6, 16), M.chrome); ring.position.set(0, -0.06, 0.036); fp.add(ring);
+      for (const sx of [-1, 1]) { const vm = cyl(0.012, 0.012, 0.01, rubber, 10); vm.rotation.z = Math.PI / 2; vm.position.set(sx * 0.05, -0.04, 0.0); fp.add(vm); }
+      fp.position.set(0.02, 0.15, 0.17 * bulk); fp.rotation.set(-0.25, 0, 0.12); spine.add(fp);
+      const neckStrap = mesh(new THREE.TorusGeometry(0.11, 0.005, 4, 20, Math.PI), M.black); neckStrap.position.set(0.01, 0.33, 0.07); neckStrap.rotation.set(-0.5, 0, Math.PI); neckStrap.scale.set(0.9, 1.4, 1); spine.add(neckStrap);
+      const lp = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.02, 0.09, 0.19 * bulk), new THREE.Vector3(0.1, -0.02, 0.18 * bulk), new THREE.Vector3(0.17, 0.05, 0.12 * bulk), new THREE.Vector3(0.19, 0.25, 0.05)]), 24, 0.011, 8), rubber);
+      spine.add(lp);
+    }
     // shoulder reinforcement patches where the SCBA straps rub, in darker leather-look material
     for (const sx of [-1, 1]) { const pad = mesh(new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), M.turnoutDark); at(pad, sx * 0.13, 0.43, 0); pad.scale.set(0.9, 0.5, 0.8); pad.rotation.z = -sx * 0.5; spine.add(pad); }
     // drag-rescue strap loop at the back of the collar
