@@ -1027,6 +1027,14 @@ export class Game {
 
     // hands stay on the tool: right hand on the pistol grip, left hand on the bale
     if (P.tool === 'nozzle' && vm.nozzle.visible) {
+      // advancing the line: the nozzle drops to a carry at the hip and the left hand takes the hose;
+      // it snaps back up the moment you open it
+      this.carryIdle = moving && !this.spraying ? (this.carryIdle || 0) + dt : 0;
+      const wantCarry = this.carryIdle > 0.45 && !this.handAnim ? 1 : 0;
+      this.carryBlend = (this.carryBlend || 0) + (wantCarry - (this.carryBlend || 0)) * Math.min(1, dt * (wantCarry ? 4 : 12));
+      const cb = this.carryBlend;
+      vm.nozzle.position.add(V(0.04 * cb, -0.13 * cb, 0.12 * cb));
+      vm.nozzle.rotation.set(0.04 - 0.55 * cb + Math.sin(this.bobT || 0) * 0.03 * cb, 0.02 + 0.22 * cb, -0.15 * cb);
       const nq = vm.nozzle.quaternion;
       const grip = V(0.0, -0.075, 0.055).applyQuaternion(nq).add(vm.nozzle.position);
       const bl = vm.nozzle.userData.bale;
@@ -1034,7 +1042,8 @@ export class Game {
       const palmR = V(0, -0.03, -0.1).applyQuaternion(vm.right.quaternion);
       const palmL = V(0, -0.03, -0.1).applyQuaternion(vm.left.quaternion);
       vm.right.position.copy(grip).sub(palmR);
-      vm.left.position.copy(knob).sub(palmL);
+      const hoseGrip = V(0.012, -0.03, 0.3).applyQuaternion(nq).add(vm.nozzle.position);
+      vm.left.position.copy(knob.lerp(hoseGrip, this.carryBlend || 0)).sub(palmL);
       // the left wrist rolls back as it pulls the bale open, and the fingers tighten under pressure
       const open = bl ? bl.rotation.x / 0.95 : 0;
       vm.left.rotation.set(b.lr.x - open * 0.35, b.lr.y, b.lr.z + open * 0.15);
