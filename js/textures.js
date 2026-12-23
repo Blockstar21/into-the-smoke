@@ -614,6 +614,20 @@ export function face(tone = '#c58c66', o = {}) {
   });
 }
 
+// A lock of hair for hair cards: many fine strands with see-through gaps and tapered ends.
+export function hairCard() {
+  return make('hairCard', () => {
+    const w = 64, h = 128, r = rng(141), c = canvas(w, h), x = c.getContext('2d');
+    x.clearRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      const x0 = 6 + r() * (w - 12), len = h * (0.55 + r() * 0.45), bend = (r() - 0.5) * 10;
+      const g = x.createLinearGradient(0, 0, 0, len); g.addColorStop(0, 'rgba(255,255,255,0.0)'); g.addColorStop(0.12, `rgba(255,255,255,${0.6 + r() * 0.4})`); g.addColorStop(0.85, `rgba(255,255,255,${0.5 + r() * 0.3})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.strokeStyle = g; x.lineWidth = 1 + r() * 1.2; x.beginPath(); x.moveTo(x0, 0); x.quadraticCurveTo(x0 + bend, len / 2, x0 + bend * 1.6, len); x.stroke();
+    }
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
+
 // Hair: fine strands running one way.
 export function hair(color = '#2b1d14') {
   return make('hair' + color, () => {

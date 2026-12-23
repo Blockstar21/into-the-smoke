@@ -2,6 +2,7 @@
 // Everything is built from rounded, lathed and extruded shapes so nothing reads as a box.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 
 const matCache = new Map();
@@ -297,8 +298,17 @@ export function makeHead(o, skin) {
     const lower = mesh(new THREE.SphereGeometry(0.0143, 16, 8, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.2), skinM); eye.add(lower);
     // brows
     const browShape = new THREE.Shape(); browShape.moveTo(-0.019, -0.002); browShape.quadraticCurveTo(0, 0.005, 0.019, 0.001); browShape.lineTo(0.017, 0.005); browShape.quadraticCurveTo(0, 0.009, -0.018, 0.003);
-    const brow = mesh(new THREE.ExtrudeGeometry(browShape, { depth: 0.003, bevelEnabled: false }), mat(o.hair || '#2b1d14', 0.9));
+    const brow = mesh(new THREE.ExtrudeGeometry(browShape, { depth: 0.0015, bevelEnabled: false }), mat(o.hair || '#2b1d14', 0.9, 0, { transparent: true, opacity: 0.55 }));
     brow.position.set(sx * 0.032, 0.036, 0.097); brow.scale.x = sx; brow.rotation.y = sx * 0.25; g.add(brow);
+    // individual brow hairs angled outward
+    const bh = new THREE.MeshStandardMaterial({ color: o.hair || '#2b1d14', roughness: 0.8 });
+    const parts = [], tmp = new THREE.Object3D();
+    for (let k2 = 0; k2 < 14; k2++) {
+      const t = k2 / 13, hx = sx * (0.016 + t * 0.034), hy = 0.035 + Math.sin(t * Math.PI) * 0.005;
+      tmp.position.set(hx, hy, 0.098 - Math.abs(t - 0.4) * 0.006); tmp.rotation.set(0.3, sx * 0.25, -sx * (1.1 + t * 0.4)); tmp.updateMatrix();
+      const hg = new THREE.CapsuleGeometry(0.0007, 0.006, 2, 3); hg.applyMatrix4(tmp.matrix); parts.push(hg);
+    }
+    g.add(new THREE.Mesh(mergeGeometries(parts), bh));
     // ears
     const ear = mesh(new THREE.TorusGeometry(0.014, 0.005, 6, 14, Math.PI * 1.5), skinM); ear.position.set(sx * 0.087, 0.0, -0.005); ear.rotation.set(0, sx * Math.PI / 2, -Math.PI * 0.75); ear.scale.set(1, 1.35, 1); g.add(ear);
     const lobe = sphere(0.009, skinM, 10, 8); lobe.position.set(sx * 0.088, -0.006, -0.004); lobe.scale.set(0.5, 1.4, 1); g.add(lobe);
@@ -326,6 +336,32 @@ function makeHair(o) {
   }
   geo.computeVertexNormals();
   const cap = mesh(geo, hm); cap.position.set(0, 0.012, -0.006); cap.rotation.x = -0.22; g.add(cap);
+  // hair locks: strand cards laid over the cap, flowing back and down, so the outline is soft, not a shell
+  const lockM = new THREE.MeshStandardMaterial({ map: TX.hairCard(), color: new THREE.Color(o.hair || '#2b1d14').lerp(new THREE.Color('#ffffff'), 0.12), alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.5 });
+  const lockLen = o.female ? 0.09 : 0.04, lockW = o.female ? 0.035 : 0.028;
+  const lg = new THREE.PlaneGeometry(lockW, lockLen, 1, 3); lg.translate(0, -lockLen / 2, 0);
+  { const lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const yy = lp.getY(i); lp.setZ(i, -0.25 * (yy * yy) / lockLen); } lg.computeVertexNormals(); }
+  const count = o.female ? 220 : 140;
+  const locks = new THREE.InstancedMesh(lg, lockM, count);
+  const rr = TX.rng(((o.hair || '').length * 31) + (o.female ? 7 : 3));
+  const m4 = new THREE.Matrix4(), n = new THREE.Vector3(), flow = new THREE.Vector3(), side = new THREE.Vector3(), p0 = new THREE.Vector3();
+  const capQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, 0, 0));
+  let k = 0;
+  for (let tries = 0; tries < count * 6 && k < count; tries++) {
+    n.set(rr() * 2 - 1, rr() * 2 - 1, rr() * 2 - 1); if (n.lengthSq() > 1 || n.lengthSq() < 0.01) continue; n.normalize();
+    const minY = o.female ? -0.35 : 0.05;
+    if (n.y < minY) continue;
+    if (n.z > 0.45 && n.y < 0.5) continue;              // keep the forehead and face clear
+    if (!o.female && n.z < -0.6 && n.y < 0.2) continue; // short at the nape
+    p0.set(n.x * 0.104 * 0.9, n.y * 0.104 * 1.08, n.z * 0.104).applyQuaternion(capQ).add(new THREE.Vector3(0, 0.012 + 0.004, -0.006));
+    flow.set(0, -1, 0).addScaledVector(new THREE.Vector3(0, 0, -1), 0.6).addScaledVector(n, -flow.dot(n)).normalize();
+    if (n.y > 0.85) flow.set(rr() - 0.5, 0, -1).normalize();
+    side.crossVectors(flow, n).normalize();
+    m4.makeBasis(side, flow.clone().negate(), n); m4.setPosition(p0);
+    const sc = 0.8 + rr() * 0.5; m4.scale(new THREE.Vector3(sc, sc * (o.female && n.y < 0.3 ? 1.4 : 1), 1));
+    locks.setMatrixAt(k++, m4);
+  }
+  locks.count = k; locks.castShadow = true; g.add(locks);
   if (o.female) {
     const tail = mesh(lathe([[0, 0], [0.03, 0.02], [0.042, 0.08], [0.035, 0.14], [0.015, 0.19], [0, 0.2]], 16), hm);
     tail.rotation.x = Math.PI - 0.35; tail.position.set(0, 0.02, -0.095); g.add(tail);
