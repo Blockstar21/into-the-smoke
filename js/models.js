@@ -316,14 +316,58 @@ export function makePerson(opts = {}) {
     }
     const an = new THREE.Group(); an.position.y = -0.42; kn.add(an);
     let shoe;
+    // a footprint outline: rounded heel, narrow waist at the arch, wide ball, rounded toe (y runs heel to toe)
+    const footprint = (len, wid, y0) => {
+      const sh = new THREE.Shape(), w = wid / 2, l = len;
+      sh.moveTo(0, y0); sh.bezierCurveTo(w * 0.95, y0, w * 0.85, y0 + l * 0.25, w * 0.78, y0 + l * 0.42);
+      sh.bezierCurveTo(w * 0.85, y0 + l * 0.6, w * 1.05, y0 + l * 0.72, w * 0.95, y0 + l * 0.88);
+      sh.bezierCurveTo(w * 0.8, y0 + l * 1.0, -w * 0.5, y0 + l * 1.02, -w * 0.85, y0 + l * 0.86);
+      sh.bezierCurveTo(-w * 1.0, y0 + l * 0.72, -w * 0.75, y0 + l * 0.5, -w * 0.82, y0 + l * 0.35);
+      sh.bezierCurveTo(-w * 0.9, y0 + l * 0.15, -w * 0.9, y0, 0, y0);
+      return sh;
+    };
+    const soleMesh = (len, wid, y0, depth, m, bevel = 0.006) => {
+      const g2 = new THREE.ExtrudeGeometry(footprint(len, wid, y0), { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel * 0.7, bevelSegments: 2, curveSegments: 18 });
+      const sm = mesh(g2, m); sm.rotation.x = Math.PI / 2; sm.scale.x = -side; return sm;
+    };
     if (o.outfit === 'pajamas') {
-      shoe = mesh(lathe([[0, 0], [0.03, 0.01], [0.04, 0.06], [0.035, 0.15], [0.02, 0.19], [0, 0.2]], 14), skin);
-      shoe.rotation.x = Math.PI / 2; shoe.position.set(0, -0.03, -0.04); shoe.scale.set(1, 1, 0.65);
+      // bare foot: sculpted sole, arch, toes with nails, ankle bones
+      shoe = new THREE.Group();
+      const foot = mesh(lathe([[0, 0], [0.028, 0.01], [0.037, 0.06], [0.034, 0.13], [0.03, 0.16], [0, 0.17]], 16), skin);
+      foot.rotation.x = Math.PI / 2; foot.position.set(0, -0.032, -0.04); foot.scale.set(1, 1, 0.55); shoe.add(foot);
+      const nailF = mat(new THREE.Color(o.skin).lerp(new THREE.Color('#f4d8d0'), 0.55).getStyle(), 0.3, 0, { physical: true, clearcoat: 0.6 });
+      [[0.012, 0.0095, 0.14], [0.0, 0.0072, 0.142], [-0.011, 0.0066, 0.137], [-0.021, 0.006, 0.13], [-0.03, 0.0055, 0.12]].forEach(([tx, tr, tz]) => {
+        const toe = sphere(tr, skin, 8, 6); toe.scale.set(1, 0.8, 1.3); toe.position.set(tx * -side, -0.04, tz); shoe.add(toe);
+        const tn = sphere(tr * 0.7, nailF, 6, 4); tn.scale.set(1, 0.3, 1); tn.position.set(tx * -side, -0.034, tz + tr * 0.4); shoe.add(tn);
+      });
+      for (const sx of [-1, 1]) { const ab = sphere(0.012, skin, 8, 6); ab.position.set(sx * 0.028, 0.0, -0.01); shoe.add(ab); }
+      shoe.position.set(0, -0.0, 0);
     } else {
       shoe = new THREE.Group();
       const upper = mesh(lathe([[0, 0], [0.035, 0.01], [0.047, 0.06], [0.046, 0.18], [0.035, 0.24], [0, 0.25]], 16), shoeM);
       upper.rotation.x = Math.PI / 2; upper.scale.set(1, 1, 0.7); upper.position.set(0, 0, -0.06); shoe.add(upper);
-      const sole = rbox(0.1, 0.022, 0.26, 0.01, o.outfit === 'turnout' ? M.rubber : mat('#d8d2c6', 0.8)); sole.position.set(0, -0.032, 0.065); shoe.add(sole);
+      if (o.outfit === 'turnout') {
+        // lugged rubber sole, steel toe cap bulge and a heel kick
+        const sole = soleMesh(0.27, 0.11, -0.07, 0.026, M.rubber, 0.007); sole.position.y = -0.02; shoe.add(sole);
+        for (let k = 0; k < 7; k++) { const lug = mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.008, 12, 1, false, 0, Math.PI), M.rubber); lug.rotation.set(0, 0, Math.PI / 2); lug.position.set(0, -0.052, -0.05 + k * 0.036); lug.rotation.y = Math.PI / 2; shoe.add(lug); }
+        const cap = sphere(0.05, M.rubber, 14, 10); cap.scale.set(1, 0.55, 0.9); cap.position.set(0, -0.012, 0.155); shoe.add(cap);
+        const kick = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 14, 1, false, Math.PI * 0.6, Math.PI * 0.8), M.rubber); kick.position.set(0, -0.02, -0.055); shoe.add(kick);
+      } else if (o.outfit === 'instructor') {
+        // leather duty boot: stitched welt, heel block, short shaft and laces up the front
+        const welt = soleMesh(0.265, 0.108, -0.068, 0.01, mat('#3a2a1c', 0.7), 0.004); welt.position.y = -0.018; shoe.add(welt);
+        const sole = soleMesh(0.26, 0.104, -0.066, 0.016, mat('#141414', 0.85), 0.004); sole.position.y = -0.03; shoe.add(sole);
+        const shaft = mesh(lathe([[0.048, 0], [0.047, 0.07], [0.05, 0.11]], 16), shoeM); shaft.scale.z = 0.85; shaft.position.y = -0.005; shoe.add(shaft);
+        const lm = mat('#1a1410', 0.8);
+        for (let k = 0; k < 5; k++) { const lx = mesh(new THREE.TorusGeometry(0.016, 0.0022, 4, 10, Math.PI), lm); lx.position.set(0, 0.09 - k * 0.022, 0.044 + Math.max(0, 2 - k) * -0.004 + k * 0.012); lx.rotation.x = -0.6 - k * 0.15; shoe.add(lx); }
+      } else {
+        // sneaker: cushioned white midsole, darker outsole, tongue, heel tab and laces
+        const mid = soleMesh(0.26, 0.106, -0.066, 0.018, mat('#ecebe6', 0.7), 0.006); mid.position.y = -0.02; shoe.add(mid);
+        const out = soleMesh(0.255, 0.1, -0.064, 0.008, mat('#3a3a3a', 0.85), 0.003); out.position.y = -0.044; shoe.add(out);
+        const tongue = mesh(new THREE.SphereGeometry(0.03, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.4), shoeM); tongue.scale.set(1, 1.6, 0.6); tongue.rotation.x = -0.9; tongue.position.set(0, 0.022, 0.03); shoe.add(tongue);
+        const tab = mesh(new THREE.TorusGeometry(0.012, 0.005, 6, 10, Math.PI), mat('#ecebe6', 0.6)); tab.position.set(0, 0.024, -0.062); tab.rotation.y = Math.PI / 2; shoe.add(tab);
+        const lm = mat('#f2f0ea', 0.7);
+        for (let k = 0; k < 4; k++) { const lx = mesh(new THREE.TorusGeometry(0.017, 0.0022, 4, 10, Math.PI), lm); lx.position.set(0, 0.03 - k * 0.006, 0.02 + k * 0.022); lx.rotation.x = -0.9; shoe.add(lx); }
+      }
       shoe.position.set(0, -0.04, 0);
     }
     an.add(shoe);
