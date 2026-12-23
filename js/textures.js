@@ -781,6 +781,23 @@ export function turnoutShell(dirt = 1, seed = 171) {
   });
 }
 
+// Iris: radial fibres, a darker outer ring and a lighter band round the pupil.
+export function iris(color = '#4a3420') {
+  return make('iris' + color, () => {
+    const S = 128, r = rng(181), c = canvas(S, S), x = c.getContext('2d'), m = S / 2;
+    const base = new THREE.Color(color);
+    const g = x.createRadialGradient(m, m, 0, m, m, m);
+    g.addColorStop(0, '#000'); g.addColorStop(0.28, '#000');
+    g.addColorStop(0.32, '#' + base.clone().lerp(new THREE.Color('#e0c080'), 0.45).getHexString());
+    g.addColorStop(0.7, '#' + base.getHexString());
+    g.addColorStop(0.92, '#' + base.clone().multiplyScalar(0.45).getHexString());
+    g.addColorStop(1, '#101010');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 260; i++) { const a = r() * Math.PI * 2, r0 = m * (0.3 + r() * 0.1), r1 = m * (0.6 + r() * 0.35); x.strokeStyle = r() < 0.5 ? `rgba(255,240,210,${0.06 + r() * 0.1})` : `rgba(0,0,0,${0.1 + r() * 0.15})`; x.lineWidth = 0.6 + r(); x.beginPath(); x.moveTo(m + Math.cos(a) * r0, m + Math.sin(a) * r0); x.lineTo(m + Math.cos(a + (r() - 0.5) * 0.1) * r1, m + Math.sin(a + (r() - 0.5) * 0.1) * r1); x.stroke(); }
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
+
 // Hair: fine strands running one way.
 export function hair(color = '#2b1d14') {
   return make('hair' + color, () => {

@@ -365,8 +365,12 @@ export function makeHead(o, skin) {
   for (const sx of [-1, 1]) {
     const eye = new THREE.Group(); eye.position.set(sx * 0.031, 0.017, 0.072); g.add(eye);
     const ball = sphere(0.0135, mat('#f3efe9', 0.15, 0, { physical: true, clearcoat: 1 }), 16, 12); eye.add(ball);
-    const iris = mesh(new THREE.CircleGeometry(0.0068, 20), mat(o.eyes || '#4a3420', 0.2)); iris.position.z = 0.0132; eye.add(iris);
-    const pupil = mesh(new THREE.CircleGeometry(0.003, 14), mat('#050505', 0.1)); pupil.position.z = 0.0134; eye.add(pupil);
+    const iris = mesh(new THREE.CircleGeometry(0.0068, 24), new THREE.MeshStandardMaterial({ map: TX.iris(o.eyes || '#4a3420'), roughness: 0.3 })); iris.position.z = 0.0132; eye.add(iris);
+    // clear cornea bulging over the iris catches the light like a real wet eye
+    const cornea = mesh(new THREE.SphereGeometry(0.0078, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.4), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0, clearcoat: 1, clearcoatRoughness: 0 }), false);
+    cornea.rotation.x = Math.PI / 2; cornea.position.z = 0.0105; eye.add(cornea);
+    // pink wet line in the inner corner
+    const car = sphere(0.0022, mat('#d8888a', 0.2, 0, { physical: true, clearcoat: 1 }), 8, 6); car.position.set(-sx * 0.011, -0.001, 0.008); eye.add(car);
     const glint = mesh(new THREE.CircleGeometry(0.0012, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' })); glint.position.set(0.002, 0.002, 0.0136); eye.add(glint);
     // eyelids: an upper shell that closes over the ball
     const lid = mesh(new THREE.SphereGeometry(0.0145, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), skinM); lid.rotation.x = 0.25; eye.add(lid); lids.push(lid);
@@ -416,7 +420,7 @@ function makeHair(o) {
   const lockLen = o.female ? 0.09 : 0.04, lockW = o.female ? 0.035 : 0.028;
   const lg = new THREE.PlaneGeometry(lockW, lockLen, 1, 3); lg.translate(0, -lockLen / 2, 0);
   { const lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const yy = lp.getY(i); lp.setZ(i, -0.25 * (yy * yy) / lockLen); } lg.computeVertexNormals(); }
-  const count = o.female ? 220 : 140;
+  const count = Math.round((o.female ? 220 : 140) * Math.min(1, Math.max(0.45, DETAIL.v)));
   const locks = new THREE.InstancedMesh(lg, lockM, count);
   const rr = TX.rng(((o.hair || '').length * 31) + (o.female ? 7 : 3));
   const m4 = new THREE.Matrix4(), n = new THREE.Vector3(), flow = new THREE.Vector3(), side = new THREE.Vector3(), p0 = new THREE.Vector3();
