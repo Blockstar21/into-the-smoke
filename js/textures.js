@@ -566,7 +566,7 @@ export function skin(tone = '#c58c66') {
 // Face skin painted in the head's own UV layout (front of the face is u 0.25): blush on the cheeks
 // and nose, tinted lips, soft shadow under the eyes, painted brows, stubble for men, and age lines.
 export function face(tone = '#c58c66', o = {}) {
-  const key = 'face' + tone + (o.male ? 'm' : 'f') + (o.stubble ? 's' : '') + (o.age || 0) + (o.hair || '');
+  const key = 'face' + tone + (o.male ? 'm' : 'f') + (o.stubble ? 's' : '') + (o.age || 0) + (o.hair || '') + (o.soot || 0);
   return make(key, () => {
     const S = 512, r = rng(131 + (o.age || 0) * 7), c = canvas(S, S), x = c.getContext('2d');
     const P = (u, v) => [u * S, (1 - v) * S];
@@ -595,6 +595,16 @@ export function face(tone = '#c58c66', o = {}) {
       const du = (u - 0.25) / 0.15, dv = (v - 0.32) / 0.13; if (du * du + dv * dv > 1.1) continue;
       if (Math.abs(u - 0.25) < 0.032 && Math.abs(v - 0.338) < 0.014) continue;
       const [px, py] = P(u, v); x.fillStyle = `rgba(30,22,18,${0.15 + r() * 0.25})`; x.fillRect(px, py, 1, 1.5);
+    }
+    // soot from smoke: dark around the nose and mouth where they breathed it, smudges on cheeks and brow
+    const soot = o.soot || 0;
+    if (soot > 0) {
+      spot(0.25, 0.4, 0.045, 0.06, 'rgba(25,20,18,A)', 0.55 * soot);
+      for (const u of [0.237, 0.263]) spot(u, 0.452, 0.008, 0.008, 'rgba(10,8,8,A)', 0.7 * soot);
+      for (let i = 0; i < 7 * soot; i++) spot(0.14 + r() * 0.22, 0.4 + r() * 0.3, 0.015 + r() * 0.03, 0.01 + r() * 0.02, 'rgba(30,25,22,A)', 0.25 + r() * 0.3);
+      // sweat tracks cut through the soot
+      x.strokeStyle = 'rgba(200,160,130,0.18)'; x.lineWidth = 2;
+      for (let i = 0; i < 4 * soot; i++) { const [a, b] = P(0.16 + r() * 0.18, 0.62); x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + (r() - 0.5) * 8, b + 30, a + (r() - 0.5) * 10, b + 60); x.stroke(); }
     }
     // pores
     for (let i = 0; i < 6000; i++) { x.fillStyle = `rgba(60,30,20,${r() * 0.05})`; x.fillRect(r() * S, r() * S, 1, 1); }

@@ -108,6 +108,7 @@ export function makePerson(opts = {}) {
   };
   if (o.outfit === 'turnout') { shirtM = o.worn ? M.turnoutWorn : M.turnout; pantsM = M.turnoutWorn; shoeM = M.rubber; }
   else if (o.outfit === 'instructor') { shirtM = cloth('#1f2a3c', 'twill', 63); pantsM = cloth('#1c222d', 'twill', 64); shoeM = M.leather; }
+  else if (o.outfit === 'pajamas' && o.soot) { shirtM = cloth(o.shirt, 'pj'); pantsM = cloth(o.pants, 'pj'); shirtM.color.set('#8a847e'); pantsM.color.set('#8a847e'); shoeM = skin; }
   else if (o.outfit === 'pajamas') { shirtM = o.height < 1.4 ? cloth(o.shirt, 'pj') : cloth(o.shirt, 'knit', 65); pantsM = o.height < 1.4 ? cloth(o.pants, 'pj') : cloth(o.pants, 'knit', 66); shoeM = skin; }
   else { shirtM = cloth(o.shirt, 'knit', 67); pantsM = /3a|2f|2d|2b/.test(o.pants) ? cloth('#2f4a6e', 'denim') : cloth(o.pants, 'twill', 68); shoeM = mat('#3a2a20', 0.6); }
 
@@ -180,6 +181,23 @@ export function makePerson(opts = {}) {
 
   if (o.outfit !== 'turnout') {
     for (const sx of [-1, 1]) { const trap = mesh(new THREE.SphereGeometry(0.07 * bulk, 14, 10), shirtM); trap.scale.set(1.4 * shoulderW, 0.55, 0.85); at(trap, sx * 0.09 * bulk, 0.49, -0.01); trap.rotation.z = -sx * 0.35; spine.add(trap); }
+  }
+  if (o.vest) {
+    // high-visibility EMS vest: lime mesh with silver bands, over the uniform
+    const vm = mat('#c8e83a', 0.7, 0, { emissive: '#3a4a00', emissiveIntensity: 0.25 });
+    const vest = mesh(lathe([[0.158, 0.02], [0.156, 0.14], [0.17, 0.3], [0.19, 0.42], [0.14, 0.49]], 28, 0, Math.PI * 2), vm);
+    vest.scale.set(bulk * 1.02, 1, 0.64 * bulk); vest.material.side = THREE.DoubleSide; spine.add(vest);
+    for (const y of [0.1, 0.24]) { const b = mesh(new THREE.TorusGeometry(0.163 * bulk, 0.011, 4, 30), M.silverTape); b.rotation.x = Math.PI / 2; b.scale.set(1.02, 0.66, 1); b.position.y = y; spine.add(b); }
+    const lbl = rbox(0.2, 0.05, 0.006, 0.004, mat('#1a1a1a', 0.6)); at(lbl, 0, 0.36, -0.12 * bulk); spine.add(lbl);
+  }
+  if (o.robe) {
+    // bathrobe thrown on in a hurry: belted, hanging to the knees
+    const rm = cloth(o.robe, 'knit', 69);
+    const robe = mesh(clothFolds(lathe([[0.155, 0.45], [0.16, 0.3], [0.15, 0.1], [0.19, -0.1], [0.22, -0.45], [0.23, -0.55]], 28), [[-0.3, 0.2, 1.4]], 0.008), rm);
+    robe.scale.set(bulk * 1.03, 1, 0.66 * bulk); robe.material.side = THREE.DoubleSide; spine.add(robe);
+    const belt = mesh(new THREE.TorusGeometry(0.152 * bulk, 0.012, 6, 28), rm); belt.rotation.x = Math.PI / 2; belt.scale.set(1.03, 0.66, 1); belt.position.y = 0.06; spine.add(belt);
+    const knot = sphere(0.022, rm, 8, 6); at(knot, 0.03, 0.05, 0.105 * bulk); spine.add(knot);
+    for (const sx of [-1, 1]) { const lap = mesh(new THREE.TorusGeometry(0.11, 0.018, 6, 16, Math.PI * 0.55), rm); at(lap, sx * 0.02, 0.4, 0.06); lap.rotation.set(0.3, 0, sx > 0 ? -1.2 : 1.2 + Math.PI * 0.45); spine.add(lap); }
   }
   const neck = new THREE.Group(); neck.position.y = 0.53; spine.add(neck);
   const neckMesh = capsule(0.05, 0.06, skin); neckMesh.position.y = 0.04; neck.add(neckMesh);
@@ -275,6 +293,21 @@ export function makePerson(opts = {}) {
   root.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
   const parts = { root, hips, spine, neck, head, L, R, LL, RL };
   root.userData.parts = parts;
+  if (o.toy) {
+    // a worn plush bear held tight in one hand
+    const fur = mat('#9a6e48', 0.95, 0, { physical: true, sheen: 1, sheenColor: new THREE.Color('#d8b890') });
+    const bear = new THREE.Group();
+    const bd = sphere(0.055, fur, 14, 10); bd.scale.set(1, 1.15, 0.85); bear.add(bd);
+    const hd = sphere(0.042, fur, 14, 10); hd.position.y = 0.075; bear.add(hd);
+    const sn = sphere(0.016, mat('#c8a078', 0.9), 10, 8); sn.position.set(0, 0.07, 0.036); bear.add(sn);
+    for (const sx of [-1, 1]) {
+      const ear = sphere(0.016, fur, 8, 6); ear.position.set(sx * 0.03, 0.108, 0); bear.add(ear);
+      const eye = sphere(0.005, mat('#0a0a0a', 0.2), 6, 4); eye.position.set(sx * 0.015, 0.084, 0.035); bear.add(eye);
+      const lg = sphere(0.022, fur, 8, 6); lg.position.set(sx * 0.03, -0.06, 0.02); lg.scale.set(1, 1.2, 1); bear.add(lg);
+      const am = sphere(0.018, fur, 8, 6); am.position.set(sx * 0.055, 0.01, 0); am.scale.set(1, 1.5, 1); bear.add(am);
+    }
+    bear.position.set(0, -0.08, 0.04); bear.rotation.x = 0.4; parts.R.wr.add(bear);
+  }
   return { group: root, parts, kid: o.height < 1.4 };
 }
 
@@ -322,7 +355,7 @@ export function makeHead(o, skin) {
   const st = TX.skin(o.skin || '#c58c66');
   const skinM = mat('#ffffff', 0.58, 0, { physical: true, map: st.map, normalMap: st.normalMap, sheen: 0.35, sheenColor: new THREE.Color('#ffb8a0'), color: new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#ffffff'), 0.55) });
   // the face gets its own painted skin: blush, lips, eye shadows, brows, stubble and age lines
-  const ft = TX.face(o.skin || '#c58c66', { male: !o.female, stubble: o.stubble ?? (!o.female && o.height > 1.5), age: o.age ?? (o.outfit === 'turnout' || o.outfit === 'instructor' ? 2 : 1), hair: o.hair });
+  const ft = TX.face(o.skin || '#c58c66', { male: !o.female, stubble: o.stubble ?? (!o.female && o.height > 1.5), age: o.age ?? (o.outfit === 'turnout' || o.outfit === 'instructor' ? 2 : 1), hair: o.hair, soot: o.soot ?? (o.outfit === 'turnout' ? 1 : 0) });
   const faceM = new THREE.MeshPhysicalMaterial({ map: ft.map, normalMap: ft.normalMap, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#ffb8a0'), clearcoat: 0.08, clearcoatRoughness: 0.6, emissive: new THREE.Color(o.skin || '#c58c66').multiplyScalar(0.05), color: new THREE.Color('#ffffff').lerp(new THREE.Color(o.skin || '#c58c66'), 0.1) });
   g.add(mesh(headGeometry(o.female), faceM));
   const lips = mat(new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#a0403a'), 0.3).getStyle(), 0.35, 0, { physical: true, clearcoat: 0.4, clearcoatRoughness: 0.3 });
