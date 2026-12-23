@@ -181,7 +181,23 @@ export class Game {
     if (amount > 5) { this.shake(Math.min(1, amount / 40)); this.ui.flash(); }
     if (this.P.health <= 0) { this.P.health = 0; this.fail(`${reason || 'You went down'}. Firefighter down.`); }
   }
-  swing() { this.vmAnim = { kind: 'swing', t: 0 }; this.P.air -= 30; setTimeout(() => this.audio.axe(true), 230); }
+  swing() { this.vmAnim = { kind: 'swing', t: 0 }; if (this.P.onAir) this.P.air -= 30; this.T.swings++; setTimeout(() => this.audio.axe(true), 230); }
+  // Which button does what, in words for the device being used right now.
+  ctl(k) {
+    const d = this.xr.session ? 'xr' : this.input.lastDevice === 'pad' ? 'pad' : this.input.lastDevice === 'touch' ? 'touch' : 'keyboard';
+    const map = {
+      move: { keyboard: 'W A S D', pad: 'the left stick', touch: 'your left thumb on the left side of the screen', xr: 'the left stick' },
+      look: { keyboard: 'the mouse (click the game first, or drag if the mouse can\'t lock)', pad: 'the right stick', touch: 'your right thumb on the right side of the screen', xr: 'your head, or the right stick to turn' },
+      runHint: { keyboard: 'Hold Shift to run.', pad: 'Hold LB to run.', touch: 'Hold RUN to run.', xr: '' },
+      crouch: { keyboard: 'C', pad: 'B', touch: 'the LOW button', xr: 'crouching for real' },
+      act: { keyboard: 'E', pad: 'A', touch: 'the ACT button', xr: 'the right grip' },
+      tool: { keyboard: 'Q', pad: 'X', touch: 'the TOOL button', xr: 'A on the right controller' },
+      spray: { keyboard: 'Space or the left mouse button', pad: 'RT', touch: 'the SPRAY button', xr: 'the right trigger' },
+      pattern: { keyboard: 'F', pad: 'Y', touch: 'the FOG button', xr: 'B on the right controller' },
+      mayday: { keyboard: 'M', pad: 'the View button', touch: 'the MAYDAY button', xr: 'X on the left controller' },
+    };
+    return (map[k] || {})[d] || '';
+  }
 
   pullLine(origin, max) {
     const h = { origin: origin.clone(), max, points: [V(origin.x, 0.06, origin.z)], len: 0, mesh: null };
@@ -275,6 +291,7 @@ export class Game {
     this.stream = new Stream(this.fx);
     this.P = { pos: V(0, 0, 0), yaw: 0, pitch: 0, crouch: false, eye: STAND, air: 4500, health: 100, masked: false, onAir: false, tools: [], tool: 'hands', hose: null, pattern: 'straight', stillT: 0, breathT: 0, hurtT: 0, lowAir: false };
     this.S = {}; this.V = null; this.objectives = []; this.timers = []; this.time = 0;
+    this.T = { look: 0, moved: 0, crouch: 0, swings: 0, swaps: 0, pattern: 0, mayday: 0, spray: 0 };
     this.over = false; this.won = false; this.shakeAmt = 0; this.flash = null; this.engine = null; this.house = null;
     this.level = { def, update: null };
     this.ui.objectives([]);
@@ -374,8 +391,8 @@ export class Game {
     // edges
     if (this.input.take('pause')) { this.ui.pause(); return; }
     if (this.input.take('tool') || this.input.take('toolNext') || (xr && xr.tool)) this.cycleTool();
-    if (this.input.take('crouch') || (xr && xr.crouch)) { P.crouch = !P.crouch; }
-    if (this.input.take('pattern') || (xr && xr.pattern)) { P.pattern = P.pattern === 'straight' ? 'fog' : 'straight'; this.audio.click(); this.ui.tool(P.tool, P.pattern); }
+    if (this.input.take('crouch') || (xr && xr.crouch)) { P.crouch = !P.crouch; this.T.crouch++; }
+    if (this.input.take('pattern') || (xr && xr.pattern)) { P.pattern = P.pattern === 'straight' ? 'fog' : 'straight'; this.T.pattern++; this.audio.click(); this.ui.tool(P.tool, P.pattern); }
     if (this.input.take('mayday') || (xr && xr.mayday)) this.mayday();
     this.input.take('radio'); this.input.take('confirm'); this.input.take('up'); this.input.take('down'); this.input.take('back');
     const actPress = this.input.take('act') || (xr && xr.act);
@@ -385,7 +402,8 @@ export class Game {
     // look
     if (!inXR) {
       P.yaw -= I.lx; P.pitch = Math.max(-1.35, Math.min(1.3, P.pitch - I.ly));
-    } else if (xr.turn) P.yaw -= xr.turn;
+      this.T.look += Math.abs(I.lx) + Math.abs(I.ly);
+    } else { if (xr.turn) P.yaw -= xr.turn; this.T.look += Math.abs(xr.turn || 0) + dt * 0.3; }
     if (inXR) this.rig.rotation.set(0, P.yaw, 0);
 
     // move
@@ -424,6 +442,7 @@ export class Game {
       tail.visible = P.tool === 'nozzle' && !this.xr.session;
     }
     const moved = old.distanceTo(P.pos);
+    this.T.moved += moved;
     const moving = moved > 0.002;
     // eye height
     const targetEye = P.crouch ? CROUCH : STAND;
@@ -496,6 +515,7 @@ export class Game {
     if (!P.tools.length) return;
     const i = P.tools.indexOf(P.tool);
     this.setTool(P.tools[(i + 1) % P.tools.length]);
+    this.T.swaps++;
     this.audio.click();
   }
 
@@ -647,9 +667,10 @@ export class Game {
 
   mayday() {
     if (this.over) return;
-    this.S.mayday = true;
+    this.T.mayday++;
+    if (!this.level.practiceMayday) this.S.mayday = true;
     this.radio('You', `Mayday, mayday, mayday. Engine 3 probie, ${this.roomOf() ? this.roomOf().name || 'inside' : 'outside'}, ${Math.round(this.P.air)} psi.`);
-    this.after(2, () => this.radio('Hale', 'Copy your mayday. Stay calm, slow your breathing. Follow your hose line out: the arrows show the way. RIT is coming.'));
+    this.after(2, () => this.level.practiceMayday ? this.radio('Reyes', 'Good mayday. Who you are, where you are, how much air. Stay calm, follow the green arrows along your hose to get out.') : this.radio('Hale', 'Copy your mayday. Stay calm, slow your breathing. Follow your hose line out: the arrows show the way. RIT is coming.'));
     const P = this.P;
     const path = P.hose ? [...P.hose.points].reverse() : [P.pos.clone(), this.spawnPos.clone()];
     if (this.arrows) this.W.root.remove(this.arrows);

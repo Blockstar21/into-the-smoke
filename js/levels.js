@@ -91,14 +91,14 @@ function streetLights(G, list) {
 
 // ------------------------------------------------------------ level 1: turnout
 const L1 = {
-  id: 'academy-gear', chapter: 'Fire Academy', name: 'Turnout',
-  sub: 'Week 1. Get into full gear and go on air, fast and in order.',
+  id: 'academy-gear', chapter: 'Fire Academy', name: 'Academy Basics',
+  sub: 'Week 1. Learn the controls and your gear, one step at a time. No clock.',
   brief: [
-    'You are a recruit at the Harlan Fire Academy.',
-    'Firefighters must be fully dressed and breathing from their air pack in under two minutes.',
-    'Use the gear at your locker one step at a time, then report to Instructor Reyes at the bay door.',
+    'Instructor Reyes walks you through every control: moving, looking, staying low, your gear, the axe, the hose and calling a mayday.',
+    'Each step tells you which button to use on the device you are playing with. Take your time.',
+    'Already know the basics? Skip the academy and go straight to your first call.',
   ],
-  par: [100, 150],
+  par: [9999, 9999],
   build(G) {
     const W = G.W;
     G.env({ sky: 'day', indoor: true, sun: 1.6, ambient: 0.75 });
@@ -109,17 +109,16 @@ const L1 = {
     W.wall(-12, 9, 12, 9, { h: 6.2, t: 0.3, inner: brick, trim: false, openings: [{ at: 4, w: 1, h: 2.1 }] });
     W.wall(-12, -9, -12, 9, { h: 6.2, t: 0.3, inner: brick, trim: false });
     W.wall(12, -9, 12, 9, { h: 6.2, t: 0.3, inner: brick, trim: false, openings: [{ at: 4.5, w: 4.2, h: 4.4 }, { at: 13.5, w: 4.2, h: 4.4 }] });
-    // daylight through the open bay doors
     for (const z of [-4.5, 4.5]) {
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.4), new THREE.MeshBasicMaterial({ color: '#dfe8ee' }));
       glow.position.set(12.4, 2.2, z); glow.rotation.y = -Math.PI / 2; W.root.add(glow);
       const rl = MD.rbox(0.2, 0.5, 4.4, 0.08, MD.mat('#8a8f96', 0.4, 0.8)); rl.position.set(11.9, 4.65, z); W.root.add(rl);
     }
+    W.collider(12, 12.6, -9, 9, 'wall');
     const yellow = MD.mat('#e0b414', 0.6);
     for (const z of [-4.5, 4.5]) { const line = MD.rbox(18, 0.01, 0.12, 0.004, yellow, 1); line.position.set(1, 0.006, z - 2.4); W.root.add(line); }
     const eng = MD.makeEngine(); W.add(eng, 1.5, 0, -4.5, 0); G.engine = eng;
     W.collider(-3.7, 6.8, -5.8, -3.2, 'truck');
-    // lockers with hanging gear
     for (let i = 0; i < 6; i++) {
       const z = -2 + i * 1.5;
       const loc = new THREE.Group();
@@ -133,53 +132,78 @@ const L1 = {
       const pants = MD.rbox(0.3, 0.25, 0.42, 0.1, MD.M.turnout); pants.position.set(0.3, 0.45, 0); loc.add(pants);
       const scba = MD.rbox(0.2, 0.6, 0.3, 0.09, MD.mat('#2c2f33', 0.35, 0.6)); scba.position.set(0.12, 1.4, 0.45); loc.add(scba);
       W.add(loc, -11.6, 0, z, 0);
-      if (i === 3) G.gearLocker = loc;
     }
     W.collider(-12, -11.0, -3, 7, 'lockers');
-    const bench = MD.rbox(0.4, 0.45, 5, 0.08, MD.mat('#6b4a30', 0.5)); bench.position.set(-9.6, 0.225, 2.5); W.root.add(bench); W.solid(bench);
-    // instructor
-    const reyes = G.npc({ outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, 9.5, 6.5, -Math.PI / 2 - 0.4, 'arms_folded');
+    // tool board with an axe and halligan hanging on it
+    const board = MD.rbox(0.08, 1.4, 1.6, 0.03, MD.mat('#5a4030', 0.6)); board.position.set(-11.75, 1.5, -5); W.root.add(board);
+    const vmTools = MD.makeViewModel();
+    const shownAxe = vmTools.axe; shownAxe.position.set(-11.6, 0.9, -5.4); shownAxe.rotation.set(0, Math.PI / 2, 0); W.root.add(shownAxe);
+    const shownHal = vmTools.halligan; shownHal.position.set(-11.6, 0.95, -4.6); shownHal.rotation.set(0, Math.PI / 2, 0); W.root.add(shownHal);
+    W.collider(-12, -11.4, -6, -4, 'prop');
+    // walk-to marker ring
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 10, 40), new THREE.MeshBasicMaterial({ color: '#ffb14a', transparent: true, opacity: 0.85 }));
+    ring.rotation.x = Math.PI / 2; ring.position.set(-3.5, 0.05, 3.2); W.root.add(ring);
+    // burn barrels by the bay door
+    const barrel = (x, z) => {
+      const g = new THREE.Group();
+      const d = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.29, 0.9, 24, 1, true), MD.mat('#6a4a36', 0.8, 0.5, { side: THREE.DoubleSide })); d.position.y = 0.45; d.castShadow = true; g.add(d);
+      for (const y of [0.05, 0.3, 0.6, 0.88]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.302, 0.012, 6, 24), MD.mat('#4a3426', 0.7, 0.5)); r.rotation.x = Math.PI / 2; r.position.y = y; g.add(r); }
+      const ash = new THREE.Mesh(new THREE.CircleGeometry(0.29, 20), MD.mat('#1a1410', 1)); ash.rotation.x = -Math.PI / 2; ash.position.y = 0.7; g.add(ash);
+      W.add(g, x, 0, z); W.collider(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 'prop');
+    };
+    barrel(8.6, 1.2); barrel(8.6, 4.2);
+    const bayRoom = { ceiling: 6.0 };
+    const b1 = G.fx.add({ pos: V(8.6, 0.8, 1.2), radius: 0.35, height: 1.1, intensity: 0, out: true, toughness: 0.8, regrow: 0.02, room: bayRoom, noScorch: true });
+    const b2 = G.fx.add({ pos: V(8.6, 0.8, 4.2), radius: 0.35, height: 1.1, intensity: 0, out: true, toughness: 0.8, regrow: 0.02, room: bayRoom, noScorch: true });
+    const reyes = G.npc({ outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, 9.5, 7.2, -Math.PI / 2 - 0.4, 'arms_folded');
     G.label(reyes, 'Instructor Reyes');
-    // lights
     G.lamp([V(-6, 5.8, 0), V(4, 5.8, 3)], '#fff4e0', 18);
-    G.spawn(-9.0, 2.6, Math.PI / 2);
-    G.P.masked = false; G.P.onAir = false; G.P.tools = []; G.P.gearStage = 0;
+    G.spawn(-8.5, 2.6, Math.PI / 2 + 0.6);
+    G.P.masked = false; G.P.onAir = false; G.P.tools = []; G.level.practiceMayday = true;
 
+    const c = k => G.ctl(k);
+    let base = {};
+    const mark = () => { base = Object.assign({}, G.T); };
     const steps = [
-      ['Step into boots and pull up the pants', 0, 'Boots and pants on. Suspenders over the shoulders.'],
-      ['Put on the coat and close the front', 0, 'Coat closed, collar up.'],
-      ['Pull the hood down around your neck', 0, 'Hood around your neck for now.'],
-      ['Shoulder the air pack and buckle the waist belt', 0, 'Air pack on. Tighten the straps so the weight sits on your hips.'],
-      ['Open the cylinder valve all the way (hold)', 0.9, 'Valve open. Gauge reads 4,500 psi. PASS device is armed.'],
-      ['Put on the mask and check the seal (hold)', 1.0, 'Mask on. You breathe in and it pulls tight, so the seal is good. You are on air.'],
-      ['Pull the hood up over the mask edges', 0, 'Hood over the mask seal. No skin showing.'],
-      ['Helmet on, chin strap tight, gloves on', 0, 'Helmet and gloves on. Fully dressed.'],
+      { id: 'look', obj: 'Look around', say: () => `Look around the bay with ${c('look')}.`, check: () => G.T.look - base.look > 2.5 },
+      { id: 'walk', obj: 'Walk to the orange ring', say: () => `Walk to the orange ring on the floor with ${c('move')}. ${c('runHint')}`, check: () => Math.hypot(G.P.pos.x + 3.5, G.P.pos.z - 3.2) < 0.8 },
+      { id: 'low', obj: 'Get low, then stand up', say: () => `Heat and smoke rise. Crouch with ${c('crouch')}, then do it again to stand.`, check: () => G.T.crouch - base.crouch >= 2 && !G.P.crouch },
+      { id: 'gear', obj: 'Put on your gear at the lockers', say: () => `Go to the lockers on the left wall and hold ${c('act')} to put on your gear and mask.`, enter: () => { ring.visible = false; } , check: () => G.P.masked },
+      { id: 'air', obj: 'Check your air and heat gauges', say: () => `You're on air now. Top right: AIR is how much you have left, HEAT is the temperature at your face. At 1,500 psi an alarm rings, and that means get out. Walk on when you're ready.`, check: () => G.T.moved - base.moved > 3 },
+      { id: 'axe', obj: 'Take the axe and halligan from the tool board', say: () => `The axe and halligan hang on the tool board past the lockers. Face it and press ${c('act')}.`, check: () => G.P.tools.includes('axe') },
+      { id: 'swing', obj: 'Swing the axe twice', say: () => `Swing the axe with ${c('spray')}. Twice.`, check: () => G.T.swings - base.swings >= 2 },
+      { id: 'hose', obj: 'Pull the hose line from the back of the engine', say: () => `Go to the back of the engine and press ${c('act')} to pull the hose line. You can only go as far as the line reaches.`, check: () => !!G.P.hose },
+      { id: 'swap', obj: 'Switch tools and switch back', say: () => `Swap between the nozzle and the axe with ${c('tool')}. Try it twice.`, check: () => G.T.swaps - base.swaps >= 2 && G.P.tool === 'nozzle', fail: () => G.P.tool !== 'nozzle' },
+      { id: 'straight', obj: 'Put out the left barrel with a straight stream', say: () => `A fire is going in the barrel by the bay door. Aim and hold ${c('spray')}. Straight stream reaches far.`, enter: () => { G.fx.ignite(b1, 1); if (G.P.pattern !== 'straight') { G.P.pattern = 'straight'; G.ui.tool(G.P.tool, 'straight'); } }, check: () => b1.out },
+      { id: 'fog', obj: 'Switch to fog and put out the right barrel', say: () => `Switch the nozzle to fog with ${c('pattern')}. Fog is a wide cone that cools the air and protects you. Get close and put out the other barrel.`, enter: () => G.fx.ignite(b2, 1), check: () => b2.out && G.T.pattern - base.pattern >= 1 },
+      { id: 'mayday', obj: 'Practice calling a mayday', say: () => `If you're lost, trapped or low on air, call a mayday with ${c('mayday')}. Practice it now. Green arrows will show you the way out along your hose.`, check: () => G.T.mayday - base.mayday >= 1 },
+      { id: 'report', obj: 'Report to Instructor Reyes', say: () => 'Nice work. Walk over to Instructor Reyes by the bay door.', check: () => Math.hypot(G.P.pos.x - 9.5, G.P.pos.z - 7.2) < 2.9 },
     ];
-    G.obj('gear', 'Get into full gear and on air (goal: under 1:40)');
-    G.obj('report', 'Report to Instructor Reyes at the bay door');
-    G.radio('Reyes', 'Recruit, the clock starts now. Your gear is at your locker. Go!');
-    G.act({
-      pos: V(-10.9, 1.2, 2.5), r: 1.9,
-      when: () => G.P.gearStage < steps.length,
-      label: () => steps[G.P.gearStage][0],
-      hold: () => steps[G.P.gearStage][1],
-      on: () => {
-        const s = steps[G.P.gearStage];
-        G.tip(s[2], 2.4); G.audio.click();
-        if (G.P.gearStage === 4) { G.audio.burst({ type: 'highpass', freq: 2500, gain: 0.3, decay: 0.6 }); G.P.air = 4500; G.audio.pass(1); }
-        if (G.P.gearStage === 5) { G.P.masked = true; G.P.onAir = true; G.audio.breath(0); }
-        G.P.gearStage++;
-        G.setGearStep(G.P.gearStage, steps.length);
-        if (G.P.gearStage === steps.length) {
-          G.done('gear'); G.S.gearTime = G.time;
-          G.radio('Reyes', `Time: ${G.fmt(G.time)}. ${G.time < 100 ? 'Squared away. Nice work.' : 'Faster next time. Seconds matter.'} Come see me at the bay door.`);
-        }
-      },
-    });
-    G.zone({ x1: 7.5, z1: 4.5, x2: 11.5, z2: 8.8, on: () => { if (G.isDone('gear') && !G.isDone('report')) { G.done('report'); G.radio('Reyes', 'Good. Leave that mask on. Next stop: the hose line.'); G.win(); } } });
-    G.setGearStep(0, steps.length);
+    steps.forEach(s => G.obj(s.id, s.obj));
+    let i = 0, said = '', sayT = 0;
+    mark();
+    G.radio('Reyes', 'Welcome to the academy, recruit. No clock today. Do each step and I\'ll walk you through it.');
+    G.act({ pos: V(-10.9, 1.2, 2.5), r: 2.0, when: () => steps[i] && steps[i].id === 'gear', label: 'Put on your turnout gear and mask (hold)', hold: 1.4,
+      on: () => { G.P.masked = true; G.P.onAir = true; G.P.air = 4500; G.audio.burst({ type: 'highpass', freq: 2500, gain: 0.3, decay: 0.6 }); G.audio.breath(0); G.radio('Reyes', 'Boots, pants, coat, hood, air pack, mask, helmet, gloves. In a real fire you do all that in under two minutes.'); } });
+    G.act({ pos: V(-11.2, 1.2, -5), r: 2.0, when: () => steps[i] && steps[i].id === 'axe', label: 'Take the axe and halligan',
+      on: () => { shownAxe.visible = false; shownHal.visible = false; G.P.tools = ['axe']; G.setTool('axe'); G.audio.axe(true); } });
+    G.act({ pos: V(-4.2, 1.1, -4.5), r: 2.4, when: () => steps[i] && steps[i].id === 'hose', label: 'Pull the hose line', on: () => { G.pullLine(V(-4.0, 1.1, -4.5), 60); } });
+    G.level.update = (dt, t) => {
+      ring.material.opacity = 0.55 + Math.sin(t * 4) * 0.3;
+      const st = steps[i]; if (!st) return;
+      if (st.check()) {
+        G.done(st.id); i++; mark();
+        const nx = steps[i];
+        if (nx) { if (nx.enter) nx.enter(); said = ''; }
+        else { G.radio('Reyes', 'That\'s the basics. Tomorrow we stretch real lines on live fire. Good work, recruit.'); G.tip('Academy Basics complete.', 3); G.win(); }
+        return;
+      }
+      sayT -= dt;
+      const line = st.say();
+      if (line !== said || sayT <= 0) { said = line; sayT = 6; G.tip(line, 7); }
+    };
   },
-  rate(G) { return G.time < 100 ? 3 : G.time < 150 ? 2 : 1; },
+  rate() { return 3; },
 };
 
 // ------------------------------------------------------------ level 2: hose line

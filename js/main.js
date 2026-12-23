@@ -7,7 +7,7 @@ import { LEVELS } from './levels.js';
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'into-the-smoke:save';
 const SAVE_VERSION = 1;
-const BUILD = 'Update 3';
+const BUILD = 'Update 4';
 
 // ------------------------------------------------------------ saves (never lose progress across updates)
 function blankSave() {
@@ -231,6 +231,7 @@ function openBrief(i) {
   $('briefChap').textContent = L.chapter + ' · Mission ' + (i + 1);
   $('briefName').textContent = L.name; $('briefSub').textContent = L.sub;
   $('briefList').innerHTML = L.brief.map(t => `<li>${esc(t)}</li>`).join('');
+  $('btnSkip').hidden = L.chapter !== 'Fire Academy';
   const dev = input.lastDevice;
   $('briefControls').textContent = dev === 'pad' ? 'Controller: left stick move, right stick look, RT spray or swing, A act, X tool, B crouch, Y nozzle pattern, View mayday.'
     : dev === 'touch' ? 'Touch: left thumb moves, right thumb looks. Turn sideways for the widest view.'
@@ -280,6 +281,11 @@ async function boot() {
   $('btnSettings').onclick = () => show('settings');
   $('btnPauseSettings').onclick = () => show('settings');
   $('btnGo').onclick = () => startLevel(pendingLevel);
+  $('btnSkip').onclick = () => {
+    const first = LEVELS.findIndex(L => L.chapter !== 'Fire Academy');
+    store.data.academySkipped = true; store.data.lastLevel = Math.max(store.data.lastLevel || 0, first); store.save();
+    screenStack = ['menu']; openBrief(first);
+  };
   $('btnResume').onclick = resume;
   $('btnRestart').onclick = () => startLevel(game.levelIndex);
   $('btnQuit').onclick = () => { game.paused = true; game.running = false; screenStack = []; show('menu'); };
