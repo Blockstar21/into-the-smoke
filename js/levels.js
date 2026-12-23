@@ -194,11 +194,11 @@ const L1 = {
       const loc = new THREE.Group();
       // open steel gear locker: back, side posts, top shelf; the gear hangs inside
       const steel = MD.mat('#6e7780', 0.45, 0.65);
-      const back = MD.rbox(0.04, 2.4, 1.4, 0.01, steel); back.position.set(-0.3, 1.2, 0); loc.add(back);
+      const back = MD.rbox(0.04, 2.4, 1.4, 0.01, steel); back.position.set(-0.22, 1.2, 0); loc.add(back);
       for (const sz of [-0.7, 0.7]) { const post = MD.rbox(0.62, 2.4, 0.04, 0.01, steel); post.position.set(0.0, 1.2, sz); loc.add(post); }
       const shelf = MD.rbox(0.62, 0.04, 1.4, 0.01, steel); shelf.position.set(0.0, 1.88, 0); loc.add(shelf);
       const topS = MD.rbox(0.62, 0.04, 1.4, 0.01, steel); topS.position.set(0.0, 2.4, 0); loc.add(topS);
-      const gear = MD.makeGearSet(i % 3 ? '#151515' : '#d8b018', i); gear.position.set(-0.25, 0, 0); loc.add(gear);
+      const gear = MD.makeGearSet(i % 3 ? '#151515' : '#d8b018', i); gear.position.set(-0.06, 0, 0); loc.add(gear);
       W.add(loc, -11.6, 0, z, 0);
     }
     W.collider(-12, -11.0, -3, 7, 'lockers');
