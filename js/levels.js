@@ -66,18 +66,35 @@ function roofTrim(parent, x1, x2, zc, halfD, wallH, rise, overhang, o = {}) {
   if (o.vents) for (const vx of o.vents) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.25, 12), MD.mat('#2a2b2c', 0.6, 0.4)); v.position.set(vx, wallH + rise * 0.55, zc - half * 0.4); parent.add(v); const vc = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.06, 12), MD.mat('#2a2b2c', 0.6, 0.4)); vc.position.set(vx, wallH + rise * 0.55 + 0.15, zc - half * 0.4); parent.add(vc); }
 }
 
+// Re-map a box's UVs by its real size, so brick and siding stay true-scale on any wall (tile = metres per texture).
+function boxUV(geo, tile = 1.6) {
+  const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ax = Math.abs(nor.getX(i)), ay = Math.abs(nor.getY(i)), az = Math.abs(nor.getZ(i));
+    if (ax >= ay && ax >= az) uv.setXY(i, z / tile, y / tile); else if (az >= ay) uv.setXY(i, x / tile, y / tile); else uv.setXY(i, x / tile, z / tile);
+  }
+  uv.needsUpdate = true; return geo;
+}
+
 // Background house: shell, roof, windows. No inside.
 function bgHouse(G, x, z, ry, o = {}) {
   const grp = new THREE.Group();
   const w = o.w || 9, d = o.d || 8, h = o.h || 2.8;
   const wallM = o.brick ? SURF.brick() : SURF.siding(o.color || '#c9d2cf');
   const body = MD.rbox(w, h, d, 0.04, wallM);
-  body.material = wallM; body.position.y = h / 2; grp.add(body);
+  body.material = wallM; body.position.y = h / 2; boxUV(body.geometry); grp.add(body);
+  // concrete foundation strip and splash grime along the base of the wall
+  const fnd = MD.rbox(w + 0.06, 0.3, d + 0.06, 0.02, SURF.concrete(135, 91)); fnd.position.y = 0.12; grp.add(fnd);
+  const grimeT = (() => { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 64; const cx = cv.getContext('2d'); const gg = cx.createLinearGradient(0, 0, 0, 64); gg.addColorStop(0, 'rgba(30,26,20,0)'); gg.addColorStop(1, 'rgba(30,26,20,0.55)'); cx.fillStyle = gg; cx.fillRect(0, 0, 4, 64); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const grimeM = new THREE.MeshBasicMaterial({ map: grimeT, transparent: true, depthWrite: false });
+  for (const [gx, gz, gw, gr] of [[0, d / 2 + 0.006, w, 0], [0, -d / 2 - 0.006, w, Math.PI], [w / 2 + 0.006, 0, d, Math.PI / 2], [-w / 2 - 0.006, 0, d, -Math.PI / 2]]) {
+    const gp = new THREE.Mesh(new THREE.PlaneGeometry(gw, 0.5), grimeM); gp.position.set(gx, 0.5, gz); gp.rotation.y = gr; grp.add(gp);
+  }
   const roofM = SURF.roof();
   const rise = 1.6, half = d / 2 + 0.5, slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
   for (const s of [-1, 1]) { const sl = MD.rbox(w + 1, 0.12, slope, 0.04, roofM); sl.position.set(0, h + rise / 2, s * half / 2); sl.rotation.x = s * ang; grp.add(sl); }
   const shape = new THREE.Shape(); shape.moveTo(-d / 2, 0); shape.lineTo(d / 2, 0); shape.lineTo(0, rise);
-  for (const sx of [-1, 1]) { const gm = new THREE.Mesh(new THREE.ShapeGeometry(shape), wallM); gm.material = new THREE.MeshStandardMaterial({ color: o.color || '#c9d2cf', roughness: 0.7, side: THREE.DoubleSide }); gm.position.set(sx * w / 2, h, 0); gm.rotation.y = Math.PI / 2; grp.add(gm); }
+  for (const sx of [-1, 1]) { const gm = new THREE.Mesh(new THREE.ShapeGeometry(shape), wallM); gm.material = wallM.clone(); gm.material.side = THREE.DoubleSide; { const u = gm.geometry.attributes.uv, pp = gm.geometry.attributes.position; for (let k = 0; k < u.count; k++) u.setXY(k, pp.getX(k) / 1.6, pp.getY(k) / 1.6); } gm.position.set(sx * w / 2, h, 0); gm.rotation.y = Math.PI / 2; grp.add(gm); }
   const lit = MD.mat('#ffd9a0', 0.3, 0, { emissive: '#ffc27a', emissiveIntensity: o.night ? 1.1 : 0.05 });
   const dark = MD.mat('#1d2830', 0.1, 0.2);
   const n = Math.max(2, Math.floor(w / 3));

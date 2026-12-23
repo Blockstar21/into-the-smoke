@@ -69,42 +69,72 @@ export function brick(color = [150, 70, 52]) {
     const w = 512, h = 512, r = rng(11);
     const c = canvas(w, h), x = c.getContext('2d');
     const hc = canvas(w, h), hx = hc.getContext('2d');
-    x.fillStyle = '#8d8a82'; x.fillRect(0, 0, w, h);
-    hx.fillStyle = '#202020'; hx.fillRect(0, 0, w, h);
-    const bh = 32, bw = 96, m = 5;
+    const rc = canvas(w, h), rx = rc.getContext('2d');
+    // sandy mortar with grain, set back from the brick faces
+    x.fillStyle = '#9a958a'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { const v = 120 + r() * 60; x.fillStyle = `rgba(${v | 0},${v * 0.96 | 0},${v * 0.88 | 0},0.5)`; x.fillRect(r() * w, r() * h, 1, 1); }
+    hx.fillStyle = '#1a1a1a'; hx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6000; i++) { const v = 10 + r() * 40; hx.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; hx.fillRect(r() * w, r() * h, 1, 1); }
+    rx.fillStyle = '#f4f4f4'; rx.fillRect(0, 0, w, h);
+    const bh = 32, bw = 96, m = 6;
     for (let row = 0; row < h / bh; row++) {
       const off = row % 2 ? bw / 2 : 0;
       for (let col = -1; col < w / bw + 1; col++) {
-        const v = (r() - 0.5) * 40;
-        x.fillStyle = `rgb(${color[0] + v | 0},${color[1] + v * 0.6 | 0},${color[2] + v * 0.5 | 0})`;
-        const bx = col * bw + off + m / 2, by = row * bh + m / 2;
-        x.beginPath(); x.roundRect(bx, by, bw - m, bh - m, 3); x.fill();
-        hx.fillStyle = `rgb(${200 + r() * 40 | 0},0,0)`;
-        hx.beginPath(); hx.roundRect(bx, by, bw - m, bh - m, 4); hx.fill();
+        const v = (r() - 0.5) * 46, dark = r() < 0.12; // some bricks fired darker
+        const br = color[0] + v - (dark ? 40 : 0), bg = color[1] + v * 0.6 - (dark ? 22 : 0), bb = color[2] + v * 0.5 - (dark ? 14 : 0);
+        const bx = col * bw + off + m / 2 + (r() - 0.5) * 1.5, by = row * bh + m / 2 + (r() - 0.5) * 1, ww = bw - m + (r() - 0.5) * 2, hh = bh - m;
+        x.save(); x.beginPath(); x.roundRect(bx, by, ww, hh, 2 + r() * 2); x.clip();
+        const g = x.createLinearGradient(bx, by, bx + ww, by + hh);
+        g.addColorStop(0, `rgb(${br + 10 | 0},${bg + 6 | 0},${bb + 4 | 0})`); g.addColorStop(1, `rgb(${br - 8 | 0},${bg - 6 | 0},${bb - 4 | 0})`);
+        x.fillStyle = g; x.fillRect(bx, by, ww, hh);
+        // flashed (darker, glazed) ends from the kiln
+        if (r() < 0.35) { const fe = r() < 0.5 ? bx : bx + ww - 18; const fg = x.createLinearGradient(fe, 0, fe + 18, 0); const a2 = r() < 0.5; fg.addColorStop(a2 ? 0 : 1, 'rgba(40,20,15,0.55)'); fg.addColorStop(a2 ? 1 : 0, 'rgba(40,20,15,0)'); x.fillStyle = fg; x.fillRect(fe, by, 18, hh); }
+        // speckle and pits in the clay
+        for (let k = 0; k < 90; k++) { x.fillStyle = r() < 0.5 ? `rgba(30,15,10,${r() * 0.4})` : `rgba(230,190,150,${r() * 0.25})`; x.fillRect(bx + r() * ww, by + r() * hh, 1 + r() * 1.5, 1 + r()); }
+        x.restore();
+        // height: bricks stand proud, slightly domed, with pits and chipped corners
+        const hv = 190 + r() * 40;
+        hx.fillStyle = `rgb(${hv | 0},${hv | 0},${hv | 0})`; hx.beginPath(); hx.roundRect(bx, by, ww, hh, 3); hx.fill();
+        for (let k = 0; k < 25; k++) { const v2 = hv - 30 - r() * 60; hx.fillStyle = `rgb(${v2 | 0},${v2 | 0},${v2 | 0})`; hx.beginPath(); hx.arc(bx + r() * ww, by + r() * hh, 0.6 + r() * 1.6, 0, Math.PI * 2); hx.fill(); }
+        if (r() < 0.25) { const cx2 = r() < 0.5 ? bx : bx + ww, cy2 = r() < 0.5 ? by : by + hh; hx.fillStyle = '#303030'; hx.beginPath(); hx.arc(cx2, cy2, 3 + r() * 5, 0, Math.PI * 2); hx.fill(); x.fillStyle = 'rgba(150,140,125,0.9)'; x.beginPath(); x.arc(cx2, cy2, 2 + r() * 4, 0, Math.PI * 2); x.fill(); }
+        const rv = dark ? 150 : 215 + r() * 35; rx.fillStyle = `rgb(${rv | 0},${rv | 0},${rv | 0})`; rx.fillRect(bx, by, ww, hh);
       }
     }
-    noiseFill(x, w, h, r, 120, 90, 0.25, 2);
-    noiseFill(hx, w, h, r, 180, 60, 0.3, 3);
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 3), [1, 1], false) };
+    // white efflorescence and rain streaks running down from a few joints
+    for (let i = 0; i < 14; i++) { const px = r() * w, py = r() * h, len = 30 + r() * 90; const g = x.createLinearGradient(0, py, 0, py + len); g.addColorStop(0, 'rgba(235,230,215,0.22)'); g.addColorStop(1, 'rgba(235,230,215,0)'); x.fillStyle = g; x.fillRect(px, py, 3 + r() * 6, len); }
+    for (let i = 0; i < 10; i++) { const px = r() * w, len = 60 + r() * 160; const g = x.createLinearGradient(0, 0, 0, len); g.addColorStop(0, 'rgba(20,18,15,0.16)'); g.addColorStop(1, 'rgba(20,18,15,0)'); x.fillStyle = g; x.fillRect(px, 0, 4 + r() * 10, len); }
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 3.4), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 
 export function siding(color = '#c9d2cf') {
   return make('siding' + color, () => {
-    const w = 256, h = 256, r = rng(7);
+    const w = 512, h = 512, r = rng(7);
     const c = canvas(w, h), x = c.getContext('2d');
     const hc = canvas(w, h), hx = hc.getContext('2d');
+    const rc = canvas(w, h), rx = rc.getContext('2d'); rx.fillStyle = '#c0c0c0'; rx.fillRect(0, 0, w, h);
     const n = 8, bh = h / n;
     for (let i = 0; i < n; i++) {
-      const g = x.createLinearGradient(0, i * bh, 0, (i + 1) * bh);
-      g.addColorStop(0, color); g.addColorStop(0.85, color); g.addColorStop(1, '#5a605e');
-      x.fillStyle = g; x.fillRect(0, i * bh, w, bh);
-      const hg = hx.createLinearGradient(0, i * bh, 0, (i + 1) * bh);
+      const y0 = i * bh;
+      const g = x.createLinearGradient(0, y0, 0, y0 + bh);
+      g.addColorStop(0, color); g.addColorStop(0.8, color); g.addColorStop(0.93, '#7a8280'); g.addColorStop(1, '#3a403e');
+      x.fillStyle = g; x.fillRect(0, y0, w, bh);
+      // faint embossed wood grain running along each board
+      for (let k = 0; k < 40; k++) { const gy = y0 + r() * bh * 0.85; x.strokeStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + r() * 0.04})`; x.lineWidth = 1; x.beginPath(); x.moveTo(0, gy); for (let xx = 0; xx <= w; xx += 32) x.lineTo(xx, gy + Math.sin(xx * 0.02 + k) * 1.5); x.stroke(); }
+      // grime and green algae collect under the lap of each board
+      const dg = x.createLinearGradient(0, y0 + bh * 0.7, 0, y0 + bh * 0.93); dg.addColorStop(0, 'rgba(60,70,50,0)'); dg.addColorStop(1, `rgba(60,70,50,${0.12 + r() * 0.1})`); x.fillStyle = dg; x.fillRect(0, y0 + bh * 0.7, w, bh * 0.23);
+      const hg = hx.createLinearGradient(0, y0, 0, y0 + bh);
       hg.addColorStop(0, '#303030'); hg.addColorStop(0.9, '#d0d0d0'); hg.addColorStop(1, '#101010');
-      hx.fillStyle = hg; hx.fillRect(0, i * bh, w, bh);
+      hx.fillStyle = hg; hx.fillRect(0, y0, w, bh);
+      for (let k = 0; k < 30; k++) { const gy = y0 + r() * bh * 0.85; hx.strokeStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},0.08)`; hx.beginPath(); hx.moveTo(0, gy); hx.lineTo(w, gy + (r() - 0.5) * 2); hx.stroke(); }
+      // butt joint where two boards meet, staggered per row
+      const jx = (r() * w) | 0; x.fillStyle = 'rgba(40,45,45,0.4)'; x.fillRect(jx, y0, 2, bh); hx.fillStyle = '#202020'; hx.fillRect(jx, y0, 2, bh);
+      rx.fillStyle = '#e8e8e8'; rx.fillRect(0, y0 + bh * 0.8, w, bh * 0.2);
     }
+    // chalky fading and a few long weather streaks
     noiseFill(x, w, h, r, 150, 60, 0.08, 1);
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 4), [1, 1], false) };
+    for (let i = 0; i < 8; i++) { const px = r() * w, len = 80 + r() * 200; const g = x.createLinearGradient(0, 0, 0, len); g.addColorStop(0, 'rgba(40,40,35,0.1)'); g.addColorStop(1, 'rgba(40,40,35,0)'); x.fillStyle = g; x.fillRect(px, 0, 3 + r() * 8, len); }
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 4), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 

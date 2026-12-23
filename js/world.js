@@ -12,7 +12,7 @@ function scaleUV(geo, su, sv) {
 }
 
 export function surfaceMat(set, color = '#ffffff', rough = 0.85, extra = {}) {
-  const m = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, map: set.map, normalMap: set.normalMap || null }, extra));
+  const m = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, map: set.map, normalMap: set.normalMap || null, roughnessMap: set.roughnessMap || null }, extra));
   return m;
 }
 
@@ -175,7 +175,7 @@ export class World {
 export const SURF = {
   drywall: (c = '#d9d3c7') => surfaceMat(TX.drywall(c), '#ffffff', 0.92),
   siding: (c = '#b9c4c0') => surfaceMat(TX.siding(c), '#ffffff', 0.6),
-  brick: () => surfaceMat(TX.brick(), '#ffffff', 0.9),
+  brick: () => surfaceMat(TX.brick(), '#ffffff', 1),
   wood: () => surfaceMat(TX.woodFloor(), '#ffffff', 0.45),
   carpet: (c) => surfaceMat(TX.carpet(c), '#ffffff', 1),
   concrete: (t = 150, s = 5) => surfaceMat(TX.concrete(t, s), '#ffffff', 0.92),
