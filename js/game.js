@@ -482,6 +482,42 @@ export class Game {
       this.camera.position.set(0, P.eye, 0);
       this.camera.rotation.set(P.pitch, 0, 0, 'YXZ');
     }
+    this.updateBodyModel();
+  }
+
+  // Your own body under the camera: turnout coat, air pack straps, radio, pants and boots.
+  // You see it when you look down, and it casts your shadow. Legs step as you walk and fold when you stay low.
+  updateBodyModel() {
+    if (!this.bodyModel) {
+      const b = MD.makePerson({ outfit: 'turnout', skin: '#c58c66', height: 1.8 });
+      const p = b.parts;
+      p.head.visible = false; p.neck.visible = false; p.L.sh.visible = false; p.R.sh.visible = false;
+      // regulator hose from the mask down to the pack's waist strap, and the waist belt buckle
+      const hoseM = MD.mat('#1a1a1a', 0.7);
+      const reg = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.04, 0.5, 0.12), V(0.1, 0.36, 0.17), V(0.15, 0.12, 0.15), V(0.14, -0.08, 0.1)]), 20, 0.014, 8), hoseM);
+      p.spine.add(reg);
+      for (let k = 0; k < 10; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0155, 0.003, 4, 10), hoseM); const pt = reg.geometry.parameters.path.getPoint(k / 10); r.position.copy(pt); p.spine.add(r); }
+      const belt = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.02, 6, 30), MD.M.black); belt.rotation.x = Math.PI / 2; belt.scale.set(1.18, 0.75, 1); belt.position.y = -0.02; p.spine.add(belt);
+      const buckle = MD.rbox(0.07, 0.05, 0.02, 0.006, MD.M.chrome); buckle.position.set(0, -0.02, 0.17); p.spine.add(buckle);
+      b.group.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+      b.group.rotation.y = Math.PI;
+      this.rig.add(b.group);
+      this.bodyModel = b;
+    }
+    const b = this.bodyModel, p = b.parts, P = this.P;
+    b.group.visible = !this.xr.session && !this.preview && !!this.W;
+    if (!b.group.visible) return;
+    const ck = Math.max(0, Math.min(1, (STAND - P.eye) / (STAND - CROUCH)));
+    const moving = (P.speedNow || 0) > 0.2, ph = (this.bobT || 0) * 0.5, k = moving ? Math.min(1, P.speedNow / 2.6) : 0;
+    const sw = Math.sin(ph) * 0.55 * k;
+    // body sits a little behind the eyes, and further back as you crouch so the knees stay out of the view
+    b.group.position.set(0, 0, 0.12 + ck * 0.14);
+    p.hips.position.y = 0.95 - ck * 0.5;
+    p.hips.rotation.set(0, 0, 0);
+    p.spine.rotation.set(ck * 0.5 + (P.pitch < -0.6 ? 0.05 : 0), 0, 0);
+    p.LL.hp.rotation.set(-sw - ck * 1.25, 0, 0.04); p.RL.hp.rotation.set(sw - ck * 1.25, 0, -0.04);
+    p.LL.kn.rotation.set(Math.max(0, sw) * 0.9 + ck * 1.75, 0, 0); p.RL.kn.rotation.set(Math.max(0, -sw) * 0.9 + ck * 1.75, 0, 0);
+    if (p.LL.an) { p.LL.an.rotation.set(-ck * 0.5, 0, 0); p.RL.an.rotation.set(-ck * 0.5, 0, 0); }
   }
 
   // ------------------------------------------------------------ frame
