@@ -114,7 +114,11 @@ export function makePerson(opts = {}) {
   const s = o.height / 1.78;
   const root = new THREE.Group();
   const hips = new THREE.Group(); hips.position.y = 0.95 * s; root.add(hips);
-  const bulk = o.outfit === 'turnout' ? 1.22 : 1;
+  // body build varies person to person (slim to heavy), from their look so it stays the same each load
+  const hsh = [...(o.skin + o.hair + o.shirt + o.pants + o.height)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7) / 9973;
+  const build = o.build ?? (o.height < 1.4 ? 0.95 : 0.9 + hsh * 0.24);
+  const bulk = (o.outfit === 'turnout' ? 1.22 : 1) * build;
+  const shoulderW = o.female ? 0.92 : 1.04;
 
   // pelvis
   const pelvis = mesh(lathe([[0, -0.1], [0.14, -0.08], [0.17, 0], [0.16, 0.1], [0, 0.12]], 20), pantsM);
@@ -124,6 +128,7 @@ export function makePerson(opts = {}) {
   const torsoPts = o.female
     ? [[0, -0.02], [0.15, 0], [0.14, 0.12], [0.15, 0.28], [0.17, 0.4], [0.16, 0.48], [0.08, 0.53], [0, 0.54]]
     : [[0, -0.02], [0.15, 0], [0.145, 0.12], [0.16, 0.28], [0.185, 0.42], [0.17, 0.5], [0.08, 0.54], [0, 0.55]];
+  if (build > 1.04) { torsoPts[2][0] += (build - 1.04) * 0.5; torsoPts[3][0] += (build - 1.04) * 0.25; }
   const torso = mesh(clothFolds(lathe(torsoPts, 32), [[0.06, 0.08, 1.2], [0.42, 0.06, 0.7]]), shirtM);
   torso.scale.set(bulk, 1, 0.62 * bulk); spine.add(torso);
   if (o.outfit === 'turnout') {
@@ -173,6 +178,9 @@ export function makePerson(opts = {}) {
     const badge = rbox(0.05, 0.06, 0.01, 0.006, mat('#d7b44a', 0.3, 1)); at(badge, -0.08, 0.38, 0.105); spine.add(badge);
   }
 
+  if (o.outfit !== 'turnout') {
+    for (const sx of [-1, 1]) { const trap = mesh(new THREE.SphereGeometry(0.07 * bulk, 14, 10), shirtM); trap.scale.set(1.4 * shoulderW, 0.55, 0.85); at(trap, sx * 0.09 * bulk, 0.49, -0.01); trap.rotation.z = -sx * 0.35; spine.add(trap); }
+  }
   const neck = new THREE.Group(); neck.position.y = 0.53; spine.add(neck);
   const neckMesh = capsule(0.05, 0.06, skin); neckMesh.position.y = 0.04; neck.add(neckMesh);
   const head = new THREE.Group(); head.position.y = 0.11; neck.add(head);
@@ -194,7 +202,7 @@ export function makePerson(opts = {}) {
   };
   const isSkinArm = o.outfit === 'pajamas' && o.shortSleeves;
   const arm = (side) => {
-    const sh = new THREE.Group(); sh.position.set(side * 0.19 * bulk, 0.46, 0); spine.add(sh);
+    const sh = new THREE.Group(); sh.position.set(side * 0.19 * bulk * shoulderW, 0.46, 0); spine.add(sh);
     const delt = sphere(0.058 * bulk, shirtM, 16, 12); delt.scale.set(1, 0.9, 0.9); delt.position.y = -0.01; sh.add(delt);
     sh.add(limb(0.29, [0.05 * bulk, 0.052 * bulk, 0.047 * bulk, 0.042 * bulk, 0.039 * bulk], isSkinArm ? skin : shirtM));
     if (o.outfit === 'turnout') {
@@ -267,7 +275,7 @@ export function makePerson(opts = {}) {
   root.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
   const parts = { root, hips, spine, neck, head, L, R, LL, RL };
   root.userData.parts = parts;
-  return { group: root, parts };
+  return { group: root, parts, kid: o.height < 1.4 };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -450,6 +458,20 @@ export function pose(person, name, t = 0) {
     p.L.sh.rotation.set(br * 0.01, 0, 0.1 + br * 0.01); p.R.sh.rotation.set(br * 0.01, 0, -0.1 - br * 0.01);
     p.L.el.rotation.x = -0.22; p.R.el.rotation.x = -0.22;
     p.L.wr.rotation.x = -0.1; p.R.wr.rotation.x = -0.1;
+    // each person has their own way of standing when idle
+    if (name === 'stand' && talk < 0.3 && person.group && !person.kid) {
+      const v = Math.floor(seed * 7) % 4;
+      if (v === 1) { // hands on hips
+        for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(0.15, 0, sgn * 0.55); S.el.rotation.set(-1.5, 0, 0); S.wr.rotation.set(-0.3, 0, sgn * 0.3); }
+        p.spine.rotation.x -= 0.03;
+      } else if (v === 2) { // hands clasped behind the back
+        for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(0.45, 0, sgn * 0.12); S.el.rotation.set(-0.7, sgn * -0.5, 0); }
+        p.spine.rotation.x -= 0.04; p.head.rotation.x -= 0.03;
+      } else if (v === 3) { // one hand on the belt, weight on that hip
+        p.R.sh.rotation.set(0.1, 0, -0.42); p.R.el.rotation.set(-1.2, 0, 0); p.R.wr.rotation.set(-0.4, 0, 0);
+        p.hips.position.x += 0.02; p.hips.rotation.z -= 0.03; p.spine.rotation.z += 0.03;
+      }
+    }
     if (name === 'point') {
       // pointing, then dropping the arm to check the radio now and then
       const cyc = (tt * 0.12) % 1;
