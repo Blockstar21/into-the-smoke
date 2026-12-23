@@ -534,6 +534,18 @@ export function makeHead(o, skin) {
   g.userData.lids = lids; g.userData.globes = globes; g.userData.brows = brows; g.userData.mouth = { up, lo, upY: up.position.y, loY: lo.position.y };
   brows.forEach(b => { b.userData.y0 = b.position.y; });
   if (o.outfit !== 'turnout') { const hr = makeHair(o); g.add(hr); g.userData.hair = hr; }
+  // reading glasses: thin wire frames, two lenses, a bridge and arms back to the ears
+  if (o.glasses) {
+    const wire = mat(o.glasses === true ? '#8a7a5a' : o.glasses, 0.3, 0.8), lensM = new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0.02, clearcoat: 1 });
+    for (const sx of [-1, 1]) {
+      const rim = mesh(new THREE.TorusGeometry(0.0155, 0.0012, 5, 22), wire); rim.scale.set(1.15, 0.85, 1); rim.position.set(sx * 0.031, 0.016, 0.098); g.add(rim);
+      const lens = mesh(new THREE.CircleGeometry(0.0152, 18), lensM, false); lens.scale.set(1.15, 0.85, 1); lens.position.set(sx * 0.031, 0.016, 0.0985); g.add(lens);
+      const arm = mesh(new THREE.CylinderGeometry(0.0009, 0.0009, 0.1, 4), wire); arm.rotation.x = Math.PI / 2; arm.position.set(sx * 0.0505, 0.018, 0.05); arm.rotation.z = sx * 0.06; g.add(arm);
+    }
+    const br = mesh(new THREE.TorusGeometry(0.008, 0.001, 4, 10, Math.PI), wire); br.position.set(0, 0.018, 0.1); g.add(br);
+  }
+  // a hearing aid tucked behind one ear
+  if (o.hearingAid) { const ha = capsule(0.004, 0.012, mat('#d8b8a0', 0.4), 6); ha.position.set(0.09, 0.008, -0.016); ha.rotation.x = 0.4; g.add(ha); }
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
   return g;
 }
@@ -542,7 +554,8 @@ function makeHair(o) {
   const g = new THREE.Group();
   const ht = TX.hair(o.hair || '#2b1d14');
   const hm = mat('#ffffff', 0.55, 0, { physical: true, map: ht.map, normalMap: ht.normalMap, sheen: 0.8, sheenColor: new THREE.Color('#ffffff'), color: new THREE.Color(o.hair || '#2b1d14').lerp(new THREE.Color('#ffffff'), 0.25) });
-  const geo = new THREE.SphereGeometry(0.104, 40, 28, 0, Math.PI * 2, 0, o.female ? Math.PI * 0.72 : Math.PI * 0.52);
+  // balding men keep a horseshoe of hair round the sides and back, with a bare crown
+  const geo = o.balding ? new THREE.SphereGeometry(0.104, 40, 28, 0, Math.PI * 2, Math.PI * 0.28, Math.PI * 0.27) : new THREE.SphereGeometry(0.104, 40, 28, 0, Math.PI * 2, 0, o.female ? Math.PI * 0.72 : Math.PI * 0.52);
   const pos = geo.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
@@ -560,7 +573,7 @@ function makeHair(o) {
   const lockLen = o.female ? 0.09 : 0.04, lockW = o.female ? 0.035 : 0.028;
   const lg = new THREE.PlaneGeometry(lockW, lockLen, 1, 3); lg.translate(0, -lockLen / 2, 0);
   { const lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const yy = lp.getY(i); lp.setZ(i, -0.25 * (yy * yy) / lockLen); } lg.computeVertexNormals(); }
-  const count = Math.round((o.female ? 220 : 140) * Math.min(1, Math.max(0.45, DETAIL.v)));
+  const count = Math.round((o.female ? 220 : o.balding ? 60 : 140) * Math.min(1, Math.max(0.45, DETAIL.v)));
   const locks = new THREE.InstancedMesh(lg, lockM, count);
   const rr = TX.rng(((o.hair || '').length * 31) + (o.female ? 7 : 3));
   const m4 = new THREE.Matrix4(), n = new THREE.Vector3(), flow = new THREE.Vector3(), side = new THREE.Vector3(), p0 = new THREE.Vector3();
@@ -570,6 +583,7 @@ function makeHair(o) {
     n.set(rr() * 2 - 1, rr() * 2 - 1, rr() * 2 - 1); if (n.lengthSq() > 1 || n.lengthSq() < 0.01) continue; n.normalize();
     const minY = o.female ? -0.35 : 0.05;
     if (n.y < minY) continue;
+    if (o.balding && (n.y > 0.5 || n.z > 0.2)) continue;   // bare crown, nothing at the front
     if (n.z > 0.45 && n.y < 0.5) continue;              // keep the forehead and face clear
     if (!o.female && n.z < -0.6 && n.y < 0.2) continue; // short at the nape
     p0.set(n.x * 0.104 * 0.9, n.y * 0.104 * 1.08, n.z * 0.104).applyQuaternion(capQ).add(new THREE.Vector3(0, 0.012 + 0.004, -0.006));

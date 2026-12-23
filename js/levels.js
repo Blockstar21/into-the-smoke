@@ -979,7 +979,7 @@ const L6 = {
     G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#3a3a3a', pants: '#2b2f3a', height: 1.82 }, 9, 9.4, -2.6, 'stand');
     const hoseAt = sceneCrew(G, { capt: [-4.8, 11.6, 0.4], medic: [3.4, 8.8, -0.4], stretcher: [2.2, 8.8], amb: [10, 13.2, Math.PI], engine: [-3, 14.2] });
 
-    const walter = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1 });
+    const walter = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1, balding: true, glasses: true, hearingAid: true });
     MD.pose(walter, 'lie'); W.add(walter.group, -3.0, 0, -2.6, -0.4);
     G.victim(walter, { name: 'Walter', pos: V(-3.0, 0, -2.6), weight: 1.35, condition: 100 });
 
@@ -1028,7 +1028,7 @@ const L6 = {
         const vp = G.V.obj.group.position;
         if (G.V.found && Math.abs(vp.x - 2.2) < 2.8 && vp.z > 6.4 && vp.z < 10.8) {
           delivered = true; G.drop(); G.done('rescue'); G.V.obj.group.visible = false;
-          const w2 = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1 });
+          const w2 = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1, balding: true, glasses: true, hearingAid: true });
           MD.pose(w2, 'lie'); W.add(w2.group, 2.2, 0.8, 9.6, Math.PI / 2); w2.poseName = 'lie'; w2.talk = 0; W.npcs.push(w2);
           const d = W.npcs.find(n => n.name === 'Daughter'); if (d) d.poseName = 'stand';
           G.S.victimCondition = Math.round(G.V.condition);
@@ -1241,7 +1241,7 @@ const L8 = {
     const hoseAt = sceneCrew(G, { capt: [-17.4, 7.6, 0.6], medic: [-8, 7.4, -0.3], stretcher: [-9.4, 7.6], amb: [-2, 13.2, Math.PI], engine: [-14, 14.2] });
     for (const [x, z, sh, f] of [[-20, 8.6, '#7a3a2a', false], [-21, 7.6, '#3a5a7a', true], [-19.2, 9.4, '#4a4a4a', false]]) G.npc({ outfit: 'casual', skin: f ? '#e2b896' : '#8d5a3b', hair: f ? '#a87a3a' : '#111', shirt: sh, pants: '#2b2f3a', female: f, height: f ? 1.62 : 1.8 }, x, z, 0.6, 'stand');
 
-    const pruitt = MD.makePerson({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#d8d4cc', shirt: '#c8a8c8', pants: '#8a7a9a', female: true, height: 1.58, age: 3, soot: 1, robe: '#e8d8e0' });
+    const pruitt = MD.makePerson({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#d8d4cc', shirt: '#c8a8c8', pants: '#8a7a9a', female: true, height: 1.58, age: 3, soot: 1, robe: '#e8d8e0', glasses: '#6a3a5a' });
     MD.pose(pruitt, 'lie'); W.add(pruitt.group, 8.2, 0, -2.4, 0.3);
     G.victim(pruitt, { name: 'Mrs. Pruitt', pos: V(8.2, 0, -2.4), weight: 0.95, condition: 100 });
 
@@ -1292,7 +1292,7 @@ const L8 = {
         const vp = G.V.obj.group.position;
         if (G.V.found && Math.abs(vp.x + 9.4) < 3 && vp.z > 5.2 && vp.z < 9.8) {
           delivered = true; G.drop(); G.done('rescue'); G.V.obj.group.visible = false;
-          const p2 = MD.makePerson({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#d8d4cc', shirt: '#c8a8c8', pants: '#8a7a9a', female: true, height: 1.58, age: 3, soot: 1, robe: '#e8d8e0' });
+          const p2 = MD.makePerson({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#d8d4cc', shirt: '#c8a8c8', pants: '#8a7a9a', female: true, height: 1.58, age: 3, soot: 1, robe: '#e8d8e0', glasses: '#6a3a5a' });
           MD.pose(p2, 'lie'); W.add(p2.group, -9.4, 0.8, 8.4, Math.PI / 2); p2.poseName = 'lie'; p2.talk = 0; W.npcs.push(p2);
           G.S.victimCondition = Math.round(G.V.condition);
           G.radio('Medic', `I have her. ${G.V.condition > 50 ? 'She\'s asking about her cat. She\'s going to be fine.' : 'Weak pulse, but she\'s breathing.'} Go get that fire.`); G.audio.ding();
