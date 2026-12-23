@@ -582,7 +582,24 @@ export function makeViewModel() {
   const hoseM = mat('#ffffff', 0.85, 0, { map: hj.map, normalMap: hj.normalMap });
   hoseM.map.repeat.set(1, 14);
   const hoseCurve = new THREE.CatmullRomCurve3([V3(0, 0, 0.12), V3(0.02, -0.04, 0.4), V3(0.06, -0.28, 0.62), V3(0.12, -0.85, 0.55)]);
-  nozzle.add(mesh(new THREE.TubeGeometry(hoseCurve, 32, 0.034, 12), hoseM));
+  const vHose = mesh(new THREE.TubeGeometry(hoseCurve, 32, 0.034, 12), hoseM); nozzle.add(vHose); nozzle.userData.hose = vHose;
+  // water leaving the tip: a tight jet for straight stream or a wide spinning cone for fog
+  const mistMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { time: { value: 0 }, alpha: { value: 0 }, fog: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform float time, alpha, fog; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main(){
+        float along = 1.0 - vUv.y;
+        float streaks = n(vec2(vUv.x * (fog > 0.5 ? 40.0 : 14.0), along * 6.0 - time * 14.0));
+        float a = alpha * smoothstep(0.0, 0.08, along) * (1.0 - along) * (0.35 + 0.65 * streaks);
+        gl_FragColor = vec4(vec3(0.88, 0.94, 1.0), a * 0.8);
+      }`,
+  });
+  const mist = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 24, 1, true), mistMat);
+  mist.rotation.x = Math.PI / 2; mist.position.z = -0.3; mist.renderOrder = 7; nozzle.add(mist); nozzle.userData.mist = mist;
   root.add(nozzle);
 
   // Flathead axe: fiberglass handle with a rubber grip, painted head with a bare steel edge

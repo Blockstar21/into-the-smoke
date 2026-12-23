@@ -1034,6 +1034,15 @@ export class Game {
     vm.nozzle.position.copy(b.n).add(off).add(V((Math.random() - 0.5) * kick * 0.3, (Math.random() - 0.5) * kick * 0.3, kick));
     vm.right.position.copy(b.r).add(off); vm.left.position.copy(b.l).add(off);
     if (vm.nozzle.userData.bale) { const bl = vm.nozzle.userData.bale; bl.rotation.x += ((this.spraying ? 0.95 : 0) - bl.rotation.x) * Math.min(1, dt * 14); }
+    if (vm.nozzle.userData.mist) {
+      // water at the tip, and the hose in your hands stiffens and shudders when it's flowing
+      const m = vm.nozzle.userData.mist, u2 = m.material.uniforms, fog = P.pattern === 'fog';
+      this.mistA = (this.mistA || 0) + ((this.spraying ? 1 : 0) - (this.mistA || 0)) * Math.min(1, dt * 12);
+      m.visible = this.mistA > 0.02; u2.alpha.value = this.mistA; u2.time.value = this.time; u2.fog.value = fog ? 1 : 0;
+      const L = fog ? 0.55 : 0.9, R = fog ? 0.32 : 0.035;
+      m.scale.set(R, L, R); m.position.z = -0.3 - L / 2; m.rotation.y += dt * (fog ? 9 : 0);
+      const hs = vm.nozzle.userData.hose; if (hs) { const k2 = 1 + this.mistA * 0.08; hs.scale.set(k2 + (Math.random() - 0.5) * 0.02 * this.mistA, k2, 1); }
+    }
     if (vm.nozzle.userData.ring) { const rg = vm.nozzle.userData.ring, tgt = P.pattern === 'fog' ? 1.1 : 0; const turning = this.handAnim && this.handAnim.kind === 'twist' && this.handAnim.t / this.handAnim.dur > 0.3; if (turning || !this.handAnim) rg.rotation.z += (tgt - rg.rotation.z) * Math.min(1, dt * (turning ? 9 : 20)); }
     vm.axe.position.copy(b.a).add(off); vm.axe.rotation.copy(b.ar); vm.halligan.position.copy(b.h).add(off);
 
