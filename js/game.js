@@ -280,6 +280,19 @@ export class Game {
       if (target === null) n.look = n.look === undefined || n.look === null ? null : (Math.abs(n.look) < 0.03 ? null : n.look * (1 - Math.min(1, dt * 2)));
       else n.look = (n.look ?? 0) + (target - (n.look ?? 0)) * Math.min(1, dt * 3);
       MD.pose(n, n.poseName, this.time);
+      // on cold nights people outside breathe out little clouds of vapour (faster when they're scared or talking)
+      if (this.night && !this.preview && n.parts && n.poseName !== 'lie' && d < 22) {
+        const rate = n.poseName === 'frantic' ? 0.9 : n.talk > 0.2 ? 0.6 : 0.3;
+        n.breathT = (n.breathT ?? Math.random() * 3) - dt * rate;
+        if (n.breathT <= 0) {
+          n.breathT = 1;
+          const hp = n.parts.head.getWorldPosition(new THREE.Vector3()), fw = new THREE.Vector3(0, 0, 1).applyQuaternion(n.parts.head.getWorldQuaternion(new THREE.Quaternion()));
+          if (!this.roomOf || !this.roomOf(hp)) {
+            const mouth = hp.addScaledVector(fw, 0.13); mouth.y += 0.02;
+            for (let k = 0; k < 2; k++) this.fx.spawnSmokeAt(mouth.clone(), fw.clone().multiplyScalar(0.35 + Math.random() * 0.2).add(new THREE.Vector3(0, 0.12, 0)), { size0: 0.03, size1: 0.28, life: 1.3, alpha: 0.18, color: new THREE.Color('#d8dee4') });
+          }
+        }
+      }
     }
     const v = this.V;
     if (v && v.obj && v.obj.parts) {
