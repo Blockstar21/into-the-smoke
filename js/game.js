@@ -1,6 +1,36 @@
 // Game core: renderer, player, tools, hose, hazards, missions and the HUD.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// Lens pass: heat shimmer, a little colour fringing when hurt, vignette and fine film grain.
+const LensShader = {
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, heat: { value: 0 }, hurt: { value: 0 }, aspect: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, heat, hurt, aspect; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    void main(){
+      vec2 uv = vUv;
+      // rising heat shimmer, strongest low in the view where the hot gas rolls
+      float w = heat * 0.0035;
+      uv.x += sin(uv.y * 38.0 + time * 6.0) * w + sin(uv.y * 91.0 - time * 9.0) * w * 0.4;
+      uv.y += cos(uv.x * 30.0 + time * 4.5) * w * 0.6;
+      vec2 c = uv - 0.5; c.x *= aspect;
+      float ca = hurt * 0.006 + heat * 0.0015;
+      vec3 col;
+      col.r = texture2D(tDiffuse, uv + c * ca).r;
+      col.g = texture2D(tDiffuse, uv).g;
+      col.b = texture2D(tDiffuse, uv - c * ca).b;
+      float v = smoothstep(1.15, 0.35, length(c));
+      col *= mix(0.72, 1.0, v);
+      col += (h(uv * 900.0 + fract(time) * 37.0) - 0.5) * 0.018;
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+};
 import * as MD from './models.js';
 import { World } from './world.js';
 import { FireSystem, Stream } from './fx.js';
@@ -58,6 +88,7 @@ export class Game {
     this.levelIndex = 0;
     this.xr = { session: null, right: null, left: null, grips: [], snapT: 0 };
     this.setupXR();
+    this.setupPost();
     addEventListener('resize', () => this.resize());
     this.resize();
     this.renderer.setAnimationLoop(() => this.frame());
@@ -69,11 +100,29 @@ export class Game {
     const pr = Math.min(devicePixelRatio || 1, this.quality > 1 ? 2 : this.quality < 1 ? 1 : 1.6) * (this.dynScale || 1);
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h, false);
+    if (this.composer) { this.composer.setPixelRatio(pr); this.composer.setSize(w, h); if (this.bloom) this.bloom.resolution.set(w * pr * 0.5, h * pr * 0.5); if (this.lens) this.lens.uniforms.aspect.value = w / h; }
     this.camera.aspect = w / h;
     this.camera.fov = w < h ? 82 : 70;
     this.camera.updateProjectionMatrix();
   }
   setQuality(q) { this.quality = q; this.renderer.shadowMap.enabled = q >= 1; this.resize(); }
+
+  // Glow around flames, lights and hot embers, plus the lens pass. Skipped in VR and on the Fast setting,
+  // and switched off for good if the device can't run it.
+  setupPost() {
+    try {
+      const size = new THREE.Vector2(innerWidth, innerHeight);
+      const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: this.renderer.capabilities.isWebGL2 ? 2 : 0 });
+      this.composer = new EffectComposer(this.renderer, rt);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.bloom = new UnrealBloomPass(size.clone().multiplyScalar(0.5), 0.55, 0.45, 0.82);
+      this.composer.addPass(this.bloom);
+      this.lens = new ShaderPass(LensShader);
+      this.composer.addPass(this.lens);
+      this.composer.addPass(new OutputPass());
+    } catch (e) { console.warn('post effects off', e); this.composer = null; }
+  }
+  usePost() { return this.composer && !this.postBroken && !this.renderer.xr.isPresenting && this.quality >= 1; }
 
   setupXR() {
     const r = this.renderer;
@@ -385,7 +434,20 @@ export class Game {
     const dt = Math.min(0.05, this.clock.getDelta());
     if (this.running && !this.paused && this.W) this.step(dt);
     else { this.input.frame(dt); if (this.preview && this.W) this.previewStep(dt); }
-    if (this.W) this.renderer.render(this.scene, this.camera);
+    if (this.W) {
+      if (this.usePost()) {
+        try {
+          const P = this.P || {};
+          const u = this.lens.uniforms;
+          u.time.value = (u.time.value + dt) % 1000;
+          u.heat.value = Math.max(0, Math.min(1, ((P.headT || 20) - 120) / 380));
+          u.hurt.value = Math.max(0, Math.min(1, (P.hurtT || 0) / 0.6));
+          // stronger glow at night and in dark smoky rooms, gentler in daylight
+          this.bloom.strength = this.night ? 0.75 : 0.5;
+          this.composer.render(dt);
+        } catch (e) { console.warn('post effects failed, using plain rendering', e); this.postBroken = true; this.renderer.setRenderTarget(null); this.renderer.render(this.scene, this.camera); }
+      } else this.renderer.render(this.scene, this.camera);
+    }
     this.perf(dt);
   }
   perf(dt) {
