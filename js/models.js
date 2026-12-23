@@ -19,6 +19,25 @@ export function mat(color, rough = 0.7, metal = 0, extra = {}) {
   return matCache.get(key);
 }
 
+// A stuffed, puffy box for cushions, mattresses and pillows: the faces bulge out and the
+// edges pull in, with a few soft wrinkles.
+export function softBox(w, h, d, r, material, puff = 0.03, seed = 1) {
+  const geo = new RoundedBoxGeometry(w, h, d, 5, Math.max(0.004, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001)));
+  const pos = geo.attributes.position, hx = w / 2, hy = h / 2, hz = d / 2;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const nx = x / hx, ny = y / hy, nz = z / hz;
+    const fx = Math.max(0, 1 - nx * nx), fy = Math.max(0, 1 - ny * ny), fz = Math.max(0, 1 - nz * nz);
+    const wr = Math.sin(x * 23 + seed) * Math.sin(z * 19 + seed * 2) * 0.12;
+    y += Math.sign(y) * puff * fx * fz * (1 + wr);
+    z += Math.sign(z) * puff * 0.55 * fx * fy;
+    x += Math.sign(x) * puff * 0.55 * fz * fy;
+    pos.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, material); m.castShadow = m.receiveShadow = true; return m;
+}
+
 export function rbox(w, h, d, r, material, seg = 3) {
   r = Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001);
   const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, seg, Math.max(r, 0.002)), material);
@@ -889,18 +908,27 @@ export function makeAmbulance() {
 // ---------------------------------------------------------------- furniture
 export function makeSofa(color = '#6b5a4a', w = 2.0) {
   const g = new THREE.Group();
-  const fab = mat(color, 0.95, 0, { physical: true, sheen: 0.6, sheenColor: new THREE.Color('#ffffff') });
-  const base = rbox(w, 0.38, 0.9, 0.08, fab); at(base, 0, 0.25, 0); g.add(base);
-  const back = rbox(w, 0.5, 0.22, 0.1, fab); at(back, 0, 0.62, -0.34, -0.12); g.add(back);
-  for (const sx of [-1, 1]) { const arm = rbox(0.22, 0.32, 0.9, 0.1, fab); at(arm, sx * (w / 2 - 0.08), 0.55, 0); g.add(arm); }
-  const n = Math.round(w / 0.7);
+  const c = new THREE.Color(color);
+  const ft = TX.fabric([c.r * 255 | 0, c.g * 255 | 0, c.b * 255 | 0], 61);
+  const fab = mat('#ffffff', 0.95, 0, { physical: true, map: ft.map, normalMap: ft.normalMap, sheen: 0.6, sheenColor: new THREE.Color('#ffffff') });
+  const base = softBox(w, 0.34, 0.9, 0.06, fab, 0.012, 3); at(base, 0, 0.27, 0); g.add(base);
+  const back = softBox(w, 0.52, 0.22, 0.08, fab, 0.02, 4); at(back, 0, 0.64, -0.34, -0.12); g.add(back);
+  for (const sx of [-1, 1]) {
+    const arm = softBox(0.2, 0.3, 0.9, 0.06, fab, 0.012, 5 + sx); at(arm, sx * (w / 2 - 0.08), 0.5, 0); g.add(arm);
+    // rolled arm top
+    const roll = capsule(0.09, 0.78, fab, 14); roll.rotation.x = Math.PI / 2; at(roll, sx * (w / 2 - 0.05), 0.67, 0.02, Math.PI / 2); roll.scale.set(1.05, 1, 0.9); g.add(roll);
+  }
+  const n = Math.max(1, Math.round(w / 0.7));
   for (let i = 0; i < n; i++) {
     const cw = (w - 0.36) / n;
-    const cush = rbox(cw - 0.02, 0.16, 0.66, 0.07, fab); at(cush, -w / 2 + 0.18 + cw * (i + 0.5), 0.5, 0.06); g.add(cush);
-    const bc = rbox(cw - 0.04, 0.4, 0.16, 0.08, fab); at(bc, -w / 2 + 0.18 + cw * (i + 0.5), 0.75, -0.2, -0.15); g.add(bc);
+    const cush = softBox(cw - 0.015, 0.16, 0.68, 0.06, fab, 0.035, i + 7); at(cush, -w / 2 + 0.18 + cw * (i + 0.5), 0.52, 0.06); g.add(cush);
+    const bc = softBox(cw - 0.03, 0.44, 0.17, 0.07, fab, 0.04, i + 11); at(bc, -w / 2 + 0.18 + cw * (i + 0.5), 0.78, -0.2, -0.17); g.add(bc);
   }
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const f = cyl(0.025, 0.02, 0.08, M.wood, 8); at(f, x * (w / 2 - 0.1), 0.04, z * 0.36); g.add(f); }
-  const pillow = rbox(0.4, 0.36, 0.12, 0.08, mat('#b7a17e', 0.95)); at(pillow, -w / 2 + 0.4, 0.75, -0.05, -0.2, 0.3, 0.1); g.add(pillow);
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const f = mesh(lathe([[0.0, 0], [0.018, 0], [0.025, 0.09], [0.0, 0.1]], 10), M.wood); at(f, x * (w / 2 - 0.1), 0.0, z * 0.36); g.add(f); }
+  if (w > 1.3) {
+    const pillow = softBox(0.4, 0.38, 0.1, 0.05, mat('#b7a17e', 0.95, 0, { physical: true, sheen: 0.5 }), 0.05, 21); at(pillow, -w / 2 + 0.4, 0.77, -0.05, -0.25, 0.3, 0.12); g.add(pillow);
+    const throwB = softBox(0.6, 0.03, 0.5, 0.01, mat('#d8cdb4', 1, 0, { physical: true, sheen: 0.8 }), 0.01, 22); at(throwB, w / 2 - 0.55, 0.66, 0.1, 0.05, 0.4, -0.06); g.add(throwB);
+  }
   return g;
 }
 
@@ -945,12 +973,25 @@ export function makeBookshelf() {
 
 export function makeBed(color = '#5c708a', w = 1.5) {
   const g = new THREE.Group();
-  const frame = rbox(w + 0.08, 0.3, 2.1, 0.04, mat('#4e3a2a', 0.5)); at(frame, 0, 0.18, 0); g.add(frame);
-  const head = rbox(w + 0.08, 0.9, 0.08, 0.04, mat('#4e3a2a', 0.5)); at(head, 0, 0.6, -1.03); g.add(head);
-  const matt = rbox(w, 0.24, 2.0, 0.08, mat('#e9e6df', 0.9)); at(matt, 0, 0.44, 0); g.add(matt);
-  const blanket = rbox(w + 0.04, 0.08, 1.4, 0.04, mat(color, 0.95, 0, { physical: true, sheen: 0.6 })); at(blanket, 0, 0.58, 0.3, 0.02); g.add(blanket);
-  const fold = rbox(w + 0.04, 0.1, 0.25, 0.05, mat('#f2efe8', 0.9)); at(fold, 0, 0.6, -0.42); g.add(fold);
-  for (const x of [-w / 4, w / 4]) { const p = rbox(w / 2 - 0.1, 0.13, 0.4, 0.06, mat('#f5f3ee', 0.9)); at(p, x, 0.63, -0.75, -0.15); g.add(p); }
+  const wood = mat('#4e3a2a', 0.5);
+  const frame = rbox(w + 0.08, 0.26, 2.1, 0.03, wood); at(frame, 0, 0.18, 0); g.add(frame);
+  const head = new THREE.Shape(); head.moveTo(-(w + 0.08) / 2, 0); head.lineTo((w + 0.08) / 2, 0); head.lineTo((w + 0.08) / 2, 0.85); head.quadraticCurveTo(0, 1.12, -(w + 0.08) / 2, 0.85);
+  const hg = new THREE.ExtrudeGeometry(head, { depth: 0.06, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 3, curveSegments: 16 });
+  const hb = mesh(hg, wood); at(hb, 0, 0.1, -1.08); g.add(hb);
+  for (const sx of [-1, 1]) { const post = mesh(lathe([[0.0, 0], [0.04, 0], [0.04, 0.95], [0.05, 1.0], [0.0, 1.06]], 12), wood); at(post, sx * (w / 2 + 0.04), 0.05, -1.05); g.add(post); }
+  const matt = softBox(w, 0.24, 2.0, 0.08, mat('#e9e6df', 0.9), 0.012, 31); at(matt, 0, 0.44, 0); g.add(matt);
+  // duvet that drapes over the sides, turned down at the top
+  const dt = TX.fabric([0, 0, 0].map((_, k) => (new THREE.Color(color))['rgb'[k]] * 255 | 0), 77);
+  const duvM = mat('#ffffff', 0.95, 0, { physical: true, map: dt.map, normalMap: dt.normalMap, sheen: 0.6 });
+  const duvet = softBox(w + 0.1, 0.1, 1.45, 0.05, duvM, 0.03, 32); at(duvet, 0, 0.6, 0.3, 0.02); g.add(duvet);
+  for (const sx of [-1, 1]) {
+    const geo = new THREE.PlaneGeometry(1.45, 0.32, 24, 4); const p = geo.attributes.position;
+    for (let k = 0; k < p.count; k++) { const u = p.getX(k), v = p.getY(k); p.setZ(k, Math.sin(u * 9 + sx) * 0.018 * (0.5 - v / 0.32 + 0.5)); }
+    geo.computeVertexNormals();
+    const drape = mesh(geo, duvM.clone()); drape.material.side = THREE.DoubleSide; at(drape, sx * (w / 2 + 0.05), 0.45, 0.3, 0, sx * Math.PI / 2); g.add(drape);
+  }
+  const fold = softBox(w + 0.1, 0.09, 0.26, 0.04, mat('#f2efe8', 0.9), 0.03, 33); at(fold, 0, 0.62, -0.42); g.add(fold);
+  for (const x of [-w / 4, w / 4]) { const p = softBox(Math.min(0.62, w / 2 - 0.08), 0.13, 0.4, 0.06, mat('#f5f3ee', 0.9, 0, { physical: true, sheen: 0.4 }), 0.05, 40 + x); at(p, w > 1.2 ? x : 0, 0.64, -0.75, -0.2); g.add(p); if (w <= 1.2) break; }
   return g;
 }
 
@@ -986,6 +1027,17 @@ export function makeKitchen(len = 3) {
     const h = capsule(0.007, 0.1, M.chrome, 6); h.rotation.z = Math.PI / 2; at(h, x, 0.78, 0.325); g.add(h);
   }
   const upper = rbox(len, 0.7, 0.34, 0.02, cab); at(upper, 0, 1.85, -0.13); g.add(upper);
+  for (let i = 0; i < n; i++) {
+    const x = -len / 2 + 0.3 + i * (len / n);
+    const ud = rbox(len / n - 0.03, 0.64, 0.02, 0.01, mat('#f2eee6', 0.45)); at(ud, x, 1.85, 0.045); g.add(ud);
+    const inset = rbox(len / n - 0.16, 0.5, 0.012, 0.006, mat('#ebe6dc', 0.45)); at(inset, x, 1.85, 0.058); g.add(inset);
+    const uk = sphere(0.012, M.chrome); at(uk, x + (i % 2 ? -1 : 1) * (len / n / 2 - 0.06), 1.6, 0.065); g.add(uk);
+    const inset2 = rbox(len / n - 0.16, 0.48, 0.012, 0.006, mat('#ebe6dc', 0.45)); at(inset2, x, 0.38, 0.318); g.add(inset2);
+  }
+  const back = rbox(len, 0.62, 0.015, 0.004, mat('#e8e4dc', 0.3, 0, { physical: true, clearcoat: 0.5 })); at(back, 0, 1.2, -0.29); g.add(back);
+  for (let row = 0; row < 8; row++) { const line = rbox(len, 0.003, 0.003, 0.001, mat('#c8c2b6', 0.6)); at(line, 0, 0.92 + row * 0.075, -0.28); g.add(line); }
+  // range hood over the stove
+  const hood = mesh(lathe([[0.45, 0], [0.42, 0.06], [0.14, 0.3], [0.12, 0.7]], 4), mat('#c8cbcf', 0.25, 0.9)); hood.rotation.y = Math.PI / 4; hood.scale.set(1, 1, 0.75); at(hood, len / 2 + 0.33, 1.6, -0.08); hood.rotation.y = Math.PI / 4; g.add(hood);
   // stove at the end
   const stove = rbox(0.62, 0.9, 0.62, 0.02, mat('#d9dadc', 0.3, 0.7)); at(stove, len / 2 + 0.33, 0.45, 0); g.add(stove);
   const glassTop = rbox(0.6, 0.02, 0.6, 0.008, mat('#0c0c0e', 0.1, 0.2, { physical: true, clearcoat: 1 })); at(glassTop, len / 2 + 0.33, 0.91, 0); g.add(glassTop);
@@ -993,7 +1045,9 @@ export function makeKitchen(len = 3) {
   const pan = mesh(lathe([[0, 0], [0.12, 0], [0.13, 0.05], [0.125, 0.05], [0.115, 0.008], [0, 0.008]], 20), mat('#2a2a2a', 0.4, 0.8)); at(pan, len / 2 + 0.19, 0.92, 0.14); g.add(pan);
   const ph = capsule(0.012, 0.16, M.black, 6); ph.rotation.z = Math.PI / 2; at(ph, len / 2 + 0.03, 0.96, 0.14); g.add(ph);
   // fridge at the other end
-  const fridge = rbox(0.8, 1.8, 0.7, 0.05, mat('#d4d6d9', 0.25, 0.8)); at(fridge, -len / 2 - 0.42, 0.9, 0.05); g.add(fridge);
+  const fridge = softBox(0.8, 1.8, 0.7, 0.06, mat('#d4d6d9', 0.22, 0.85, { physical: true, clearcoat: 0.6 }), 0.008, 9); at(fridge, -len / 2 - 0.42, 0.9, 0.05); g.add(fridge);
+  for (let k = 0; k < 4; k++) { const mag = rbox(0.06, 0.05, 0.01, 0.004, mat(['#d8402a', '#2a6fd8', '#e6c21f', '#2ea84a'][k], 0.5)); at(mag, -len / 2 - 0.55 + k * 0.08, 1.45 - (k % 2) * 0.1, 0.41); g.add(mag); }
+  const drawing = mesh(new THREE.PlaneGeometry(0.2, 0.15), new THREE.MeshStandardMaterial({ map: TX.painting(7), roughness: 0.8 })); at(drawing, -len / 2 - 0.5, 1.4, 0.402, 0, 0, 0.05); g.add(drawing);
   const fh = capsule(0.012, 0.5, M.chrome, 6); at(fh, -len / 2 - 0.12, 1.15, 0.42); g.add(fh);
   const seam = rbox(0.78, 0.01, 0.01, 0.003, M.black); at(seam, -len / 2 - 0.42, 1.25, 0.405); g.add(seam);
   // sink
@@ -1079,6 +1133,68 @@ export function makeWindow(w = 1.1, h = 1.2, opts = {}) {
     : new THREE.MeshPhysicalMaterial({ color: '#9fb4c2', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.28, clearcoat: 1 });
   const glass = mesh(new THREE.PlaneGeometry(w - 0.04, h - 0.04), glassMat, false); g.add(glass);
   g.userData.glass = glass;
+  return g;
+}
+
+// ---------------------------------------------------------------- interior detail
+// Pair of curtain panels on a rod, gathered into soft folds.
+export function makeCurtains(w = 1.4, h = 1.8, color = '#b9a487') {
+  const g = new THREE.Group();
+  const cm = mat(color, 0.95, 0, { physical: true, sheen: 0.7, sheenColor: new THREE.Color('#ffffff'), side: THREE.DoubleSide });
+  for (const sx of [-1, 1]) {
+    const pw = w * 0.32;
+    const geo = new THREE.PlaneGeometry(pw, h, 28, 10); const p = geo.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const u = p.getX(k), v = p.getY(k);
+      const gather = 1 - (v + h / 2) / h * 0.15; // fuller at the bottom
+      p.setZ(k, Math.sin((u / pw) * Math.PI * 7) * 0.035 * gather + 0.04);
+    }
+    geo.computeVertexNormals();
+    const c = mesh(geo, cm); at(c, sx * (w / 2 - pw / 2 + 0.12), -h / 2, 0); g.add(c);
+  }
+  const rod = capsule(0.012, w + 0.3, M.chrome, 8); rod.rotation.z = Math.PI / 2; rod.position.set(0, 0.03, 0.04); g.add(rod);
+  for (const sx of [-1, 1]) { const fin = sphere(0.025, M.chrome); at(fin, sx * (w / 2 + 0.17), 0.03, 0.04); g.add(fin); }
+  return g;
+}
+// Framed picture.
+export function makeFrame(w = 0.6, h = 0.45, seed = 1) {
+  const g = new THREE.Group();
+  const fm = mat(['#3a2a1c', '#d8c9a8', '#1a1a1a'][seed % 3], 0.5, seed % 3 === 1 ? 0.5 : 0);
+  for (const sx of [-1, 1]) { const s = rbox(0.04, h + 0.04, 0.03, 0.008, fm); at(s, sx * w / 2, 0, 0); g.add(s); }
+  for (const sy of [-1, 1]) { const s = rbox(w + 0.04, 0.04, 0.03, 0.008, fm); at(s, 0, sy * h / 2, 0); g.add(s); }
+  const matB = mesh(new THREE.PlaneGeometry(w, h), mat('#f2efe6', 0.9)); matB.position.z = -0.005; g.add(matB);
+  const art = mesh(new THREE.PlaneGeometry(w - 0.1, h - 0.1), new THREE.MeshStandardMaterial({ map: TX.painting(seed), roughness: 0.6 })); art.position.z = 0.002; g.add(art);
+  return g;
+}
+// Ceiling smoke alarm with a status light; returns {group, led}.
+export function makeSmokeAlarm() {
+  const g = new THREE.Group();
+  const body = mesh(lathe([[0, -0.045], [0.06, -0.045], [0.07, -0.03], [0.075, 0]], 24), mat('#f2f2ee', 0.5)); g.add(body);
+  for (let k = 1; k <= 3; k++) { const r = mesh(new THREE.TorusGeometry(0.018 * k, 0.002, 4, 20), mat('#d8d8d2', 0.5)); r.rotation.x = Math.PI / 2; r.position.y = -0.046; g.add(r); }
+  const led = sphere(0.005, new THREE.MeshStandardMaterial({ color: '#ff2a1a', emissive: '#ff2a1a', emissiveIntensity: 0 })); at(led, 0.04, -0.047, 0); g.add(led);
+  return { group: g, led };
+}
+// Ceiling fan with light kit; returns {group, blades}.
+export function makeCeilingFan() {
+  const g = new THREE.Group();
+  const metal = mat('#8a7a62', 0.35, 0.8);
+  const rod = cyl(0.012, 0.012, 0.25, metal, 8); rod.position.y = -0.125; g.add(rod);
+  const canopy = mesh(lathe([[0, -0.06], [0.07, -0.02], [0.075, 0]], 18), metal); g.add(canopy);
+  const motor = mesh(lathe([[0, -0.42], [0.08, -0.4], [0.11, -0.33], [0.1, -0.26], [0, -0.24]], 22), metal); g.add(motor);
+  const blades = new THREE.Group(); blades.position.y = -0.34; g.add(blades);
+  for (let i = 0; i < 5; i++) {
+    const arm = rbox(0.18, 0.012, 0.04, 0.005, metal); arm.position.x = 0.16; const bl = softBox(0.55, 0.012, 0.13, 0.005, mat('#5a3e28', 0.5), 0.002, i); bl.position.x = 0.5; bl.rotation.x = 0.12;
+    const holder = new THREE.Group(); holder.add(arm); holder.add(bl); holder.rotation.y = i / 5 * Math.PI * 2; blades.add(holder);
+  }
+  const bowl = mesh(lathe([[0, -0.55], [0.08, -0.52], [0.11, -0.45], [0.1, -0.42]], 20), mat('#f2ead8', 0.3, 0, { emissive: '#ffe0a8', emissiveIntensity: 0.6, transparent: true, opacity: 0.92 })); g.add(bowl);
+  return { group: g, blades };
+}
+// Wall plate for an outlet (kind 'outlet') or a light switch.
+export function makeWallPlate(kind = 'outlet') {
+  const g = new THREE.Group();
+  const plate = rbox(0.07, 0.115, 0.008, 0.003, mat('#f2f0ea', 0.4)); g.add(plate);
+  if (kind === 'outlet') for (const y of [-0.025, 0.025]) { const f = rbox(0.035, 0.035, 0.006, 0.01, mat('#ece9e2', 0.4)); at(f, 0, y, 0.005); g.add(f); for (const x of [-0.006, 0.006]) { const sl = rbox(0.002, 0.008, 0.003, 0.0005, M.black); at(sl, x, y + 0.004, 0.009); g.add(sl); } }
+  else { const t = rbox(0.012, 0.025, 0.012, 0.004, mat('#ece9e2', 0.4)); at(t, 0, 0.004, 0.008, -0.3); g.add(t); }
   return g;
 }
 

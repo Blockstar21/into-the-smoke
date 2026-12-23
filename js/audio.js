@@ -97,6 +97,8 @@ export class Audio {
     for (let k = 0; k < dur; k += 2) { o.frequency.setValueAtTime(600, t + k); o.frequency.linearRampToValueAtTime(1350, t + k + 1); o.frequency.linearRampToValueAtTime(600, t + k + 2); }
     o.connect(f); f.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.1);
   }
+  // Smoke alarm temporal-three pattern: three half-second beeps.
+  alarmT3(gain = 0.05) { for (let i = 0; i < 3; i++) this.tone(3100, 0.45, { type: 'square', gain, delay: i * 1.0 }); }
   pop() { this.burst({ type: 'lowpass', freq: 800, gain: 0.9, decay: 0.25 }); }
   fail() { this.tone(330, 0.5, { type: 'triangle', gain: 0.15 }); this.tone(247, 0.7, { type: 'triangle', gain: 0.15, delay: 0.35 }); }
 }

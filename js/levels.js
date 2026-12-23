@@ -557,6 +557,21 @@ const L5 = {
     const dres = MD.makeDresser(); W.add(dres, 6.6, 0, -2.2, -Math.PI / 2); W.solid(dres);
     const tub = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.9, 6, 16), MD.mat('#f4f4f2', 0.2)); tub.rotation.z = Math.PI / 2; tub.scale.set(1, 1, 0.9); tub.position.set(-0.5, 0.3, -4.5); W.root.add(tub); W.collider(-1.4, 0.4, -4.95, -4.1, 'prop');
 
+    // inside details: curtains, pictures, ceiling fan, smoke alarm, outlets and switches
+    for (const wx of [-5.8, -3.4]) { const cu = MD.makeCurtains(1.3, 1.75, '#b9a487'); cu.position.set(wx, 2.32, 4.86); cu.rotation.y = Math.PI; W.root.add(cu); }
+    { const cu = MD.makeCurtains(1.1, 1.5, '#8fb0cf'); cu.position.set(-4.5, 2.2, -4.86); W.root.add(cu); }
+    for (const [fx, fy, fz, ry, sd] of [[-1.6, 1.6, 0.08, 0, 2], [-5.3, 1.65, 0.08, 0, 3], [-2.6, 1.55, -0.08, Math.PI, 4], [1.6, 1.55, -0.08, Math.PI, 5], [-6.88, 1.6, -3.0, Math.PI / 2, 6]]) { const fr = MD.makeFrame(0.6, 0.45, sd); fr.position.set(fx, fy, fz); fr.rotation.y = ry; W.root.add(fr); }
+    { const fan = MD.makeCeilingFan(); fan.group.position.set(-3.5, H, 2.5); W.root.add(fan.group); W.on(dt => { fan.blades.rotation.y += dt * 2.2; }); }
+    { const al = MD.makeSmokeAlarm(); al.group.position.set(-1.0, H, -0.6); W.root.add(al.group);
+      let at3 = 0;
+      W.on(dt => {
+        const sm = hall.smoke || 0; at3 -= dt;
+        al.led.material.emissiveIntensity = sm > 0.15 ? (((G.time * 4) % 1) < 0.5 ? 3 : 0) : (((G.time) % 3) < 0.08 ? 2 : 0);
+        if (sm > 0.15 && at3 <= 0 && !G.over) { at3 = 4; const d = Math.hypot(G.P.pos.x + 1.0, G.P.pos.z + 0.6); const gain = 0.06 * Math.max(0, 1 - d / 22); if (gain > 0.004) G.audio.alarmT3(gain); }
+      });
+    }
+    for (const [px, py, pz, ry, k] of [[-6.0, 0.3, 0.08, 0, 'outlet'], [-0.4, 1.2, 4.88, Math.PI, 'switch'], [2.0, 0.3, 4.88, Math.PI, 'outlet'], [-3.6, 1.2, -1.12, 0, 'switch'], [-6.0, 0.3, -1.12, 0, 'outlet'], [6.0, 0.3, -4.88, 0, 'outlet']]) { const wp = MD.makeWallPlate(k); wp.position.set(px, py, pz); wp.rotation.y = ry; W.root.add(wp); }
+
     // doors
     const front = W.door(-1.2, 5, 'x', { exterior: true, locked: true, w: 1.0, wall: 0.2, color: '#5a1d1a', swing: -1 });
     const kidDoor = W.door(-4.5, -1.2, 'x', { w: 0.92, swing: 1 }); kidDoor.setOpen(0.55); kidDoor.open = 0.55;

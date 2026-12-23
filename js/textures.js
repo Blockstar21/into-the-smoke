@@ -437,6 +437,26 @@ export function diamondPlate() {
   });
 }
 
+// A small painted landscape for picture frames.
+export function painting(seed = 1) {
+  return make('paint' + seed, () => {
+    const w = 256, h = 192, r = rng(seed * 13 + 5), c = canvas(w, h), x = c.getContext('2d');
+    const skies = [['#f3c98a', '#e48a5a'], ['#9cc3e0', '#e8eef2'], ['#2c3e66', '#e0a070'], ['#cfd8d2', '#f2efe6']];
+    const sk = skies[(r() * skies.length) | 0];
+    const g = x.createLinearGradient(0, 0, 0, h * 0.6); g.addColorStop(0, sk[0]); g.addColorStop(1, sk[1]); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    const hills = ['#5a7a4a', '#3f5e3a', '#7a8a5a', '#4a5a6a'];
+    for (let k = 0; k < 3; k++) {
+      x.fillStyle = hills[(r() * hills.length) | 0]; x.globalAlpha = 0.6 + k * 0.2; x.beginPath(); x.moveTo(0, h);
+      const base = h * (0.45 + k * 0.15);
+      for (let px = 0; px <= w; px += 16) x.lineTo(px, base - Math.sin(px * 0.02 + r() * 2 + k) * 18 - r() * 8);
+      x.lineTo(w, h); x.fill();
+    }
+    x.globalAlpha = 1;
+    for (let i = 0; i < 2000; i++) { x.fillStyle = `rgba(255,255,255,${r() * 0.05})`; x.fillRect(r() * w, r() * h, 2, 2); }
+    return toTex(c);
+  });
+}
+
 // A single tongue of flame: bright teardrop with a soft edge, for rising flame particles.
 export function flameTongue() {
   return make('tongue', () => {
