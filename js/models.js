@@ -1358,6 +1358,14 @@ export function makeDoor(opts = {}) {
     const rose = cyl(0.03, 0.03, 0.02, mat('#b89a5c', 0.25, 1), 16); rose.rotation.x = Math.PI / 2; at(rose, o.w / 2 - 0.09, 1.0, sz * 0.03); leaf.add(rose);
     if (o.exterior) { const db = cyl(0.025, 0.025, 0.02, mat('#b89a5c', 0.25, 1), 16); db.rotation.x = Math.PI / 2; at(db, o.w / 2 - 0.09, 1.2, sz * 0.032); leaf.add(db); }
   }
+  if (o.exterior) {
+    // brass kick plate, peephole, mail slot and a threshold
+    const brass = mat('#b8975a', 0.28, 1);
+    const kick = rbox(o.w - 0.1, 0.2, 0.004, 0.002, brass); at(kick, 0, 0.12, 0.026); leaf.add(kick);
+    const peep = cyl(0.009, 0.009, 0.01, brass, 12); peep.rotation.x = Math.PI / 2; at(peep, 0, 1.55, 0.026); leaf.add(peep);
+    const slot = rbox(0.28, 0.06, 0.006, 0.004, brass); at(slot, 0, 0.92, 0.026); leaf.add(slot);
+    const thr = rbox(o.w + 0.04, 0.02, o.wall + 0.06, 0.005, mat('#8a7a5a', 0.4, 0.6)); at(thr, 0, 0.01, 0); g.add(thr);
+  }
   g.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
   return { group: g, leaf, hinge, slab };
 }
@@ -1380,6 +1388,24 @@ export function makeWindow(w = 1.1, h = 1.2, opts = {}) {
     : new THREE.MeshPhysicalMaterial({ color: '#9fb4c2', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.28, clearcoat: 1 });
   const glass = mesh(new THREE.PlaneGeometry(w - 0.04, h - 0.04), glassMat, false); g.add(glass);
   g.userData.glass = glass;
+  // the two sashes: rails and stiles set at different depths, a lock on the meeting rail, lift handles
+  for (const [sy, sz] of [[h / 4, -0.025], [-h / 4, 0.025]]) {
+    for (const yy of [-1, 1]) { const rl = rbox(w - 0.04, yy === -1 && sy < 0 ? 0.07 : 0.045, 0.035, 0.008, frame); at(rl, 0, sy + yy * (h / 4 - 0.03), sz); g.add(rl); }
+    for (const xx of [-1, 1]) { const st = rbox(0.045, h / 2 - 0.04, 0.035, 0.008, frame); at(st, xx * (w / 2 - 0.045), sy, sz); g.add(st); }
+  }
+  const brass = mat('#b8975a', 0.3, 1);
+  const lock = rbox(0.06, 0.012, 0.03, 0.004, brass); at(lock, 0, 0.025, 0.04); g.add(lock);
+  for (const sx of [-0.25, 0.25]) { const lift = mesh(new THREE.TorusGeometry(0.012, 0.003, 4, 10, Math.PI), brass); at(lift, sx * w, -h / 2 + 0.07, 0.05); lift.rotation.z = Math.PI; g.add(lift); }
+  // blinds half drawn, or curtains, behind the glass
+  if (opts.blinds) {
+    const slatM = mat('#e9e4d8', 0.6); const drop = (h - 0.1) * opts.blinds, n = Math.floor(drop / 0.035);
+    const slatGeo = new THREE.BoxGeometry(w - 0.12, 0.004, 0.03);
+    const slats = new THREE.InstancedMesh(slatGeo, slatM, Math.max(1, n)); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, 0, 0));
+    for (let k = 0; k < n; k++) { m4.compose(new THREE.Vector3(0, h / 2 - 0.06 - k * 0.035, -depth / 2 - 0.02), q, new THREE.Vector3(1, 1, 1)); slats.setMatrixAt(k, m4); }
+    g.add(slats);
+    const rail = rbox(w - 0.1, 0.03, 0.04, 0.008, slatM); at(rail, 0, h / 2 - 0.05 - drop, -depth / 2 - 0.02); g.add(rail);
+  }
+  if (opts.curtains) { const cu = makeCurtains(w + 0.1, h + 0.1, ['#b9a487', '#8a9aa8', '#a88a7a', '#d8d0c0'][Math.floor((w * 100 + h * 37) % 4)]); cu.position.set(0, -0.05, -depth / 2 - 0.07); g.add(cu); }
   return g;
 }
 

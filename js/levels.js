@@ -92,7 +92,9 @@ function bgHouse(G, x, z, ry, o = {}) {
   }
   const roofM = SURF.roof();
   const rise = 1.6, half = d / 2 + 0.5, slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
-  for (const s of [-1, 1]) { const sl = MD.rbox(w + 1, 0.12, slope, 0.04, roofM); sl.position.set(0, h + rise / 2, s * half / 2); sl.rotation.x = s * ang; grp.add(sl); }
+  for (const s of [-1, 1]) { const sl = MD.rbox(w + 1, 0.12, slope, 0.04, roofM); boxUV(sl.geometry, 2); sl.position.set(0, h + rise / 2, s * half / 2); sl.rotation.x = s * ang; grp.add(sl); }
+  // ridge cap shingles along the peak
+  { const rc = MD.rbox(w + 1.02, 0.08, 0.32, 0.03, roofM); boxUV(rc.geometry, 2); rc.position.set(0, h + rise + 0.03, 0); grp.add(rc); }
   const shape = new THREE.Shape(); shape.moveTo(-d / 2, 0); shape.lineTo(d / 2, 0); shape.lineTo(0, rise);
   for (const sx of [-1, 1]) { const gm = new THREE.Mesh(new THREE.ShapeGeometry(shape), wallM); gm.material = wallM.clone(); gm.material.side = THREE.DoubleSide; { const u = gm.geometry.attributes.uv, pp = gm.geometry.attributes.position; for (let k = 0; k < u.count; k++) u.setXY(k, pp.getX(k) / 1.6, pp.getY(k) / 1.6); } gm.position.set(sx * w / 2, h, 0); gm.rotation.y = Math.PI / 2; grp.add(gm); }
   const lit = MD.mat('#ffd9a0', 0.3, 0, { emissive: '#ffc27a', emissiveIntensity: o.night ? 1.1 : 0.05 });
@@ -104,13 +106,21 @@ function bgHouse(G, x, z, ry, o = {}) {
       const door = MD.makeDoor({ exterior: true, color: o.door || '#3b4a5a' }); door.group.position.set(wx, 0, d / 2); grp.add(door.group);
       continue;
     }
-    const win = MD.makeWindow(1.0, 1.2); win.position.set(wx, 1.5, d / 2 + 0.02);
+    const wr2 = TX.rng(i * 13 + Math.round(x * 3) + Math.round(z));
+    const win = MD.makeWindow(1.0, 1.2, { blinds: wr2() < 0.5 ? (0.2 + wr2() * 0.7) : 0, curtains: wr2() < 0.5 }); win.position.set(wx, 1.5, d / 2 + 0.02);
     win.userData.glass.material = (o.night && TX.rng(i * 7 + x)() > 0.4) ? lit : dark;
     grp.add(win);
     if (!o.brick) for (const sx of [-1, 1]) { const sh = MD.makeShutter(1.3, 0.38, o.shutter || ['#2c3a33', '#28323e', '#3a2a24'][Math.abs(Math.round(x)) % 3]); sh.position.set(wx + sx * 0.74, 1.5, d / 2 + 0.03); grp.add(sh); }
   }
   roofTrim(grp, -w / 2, w / 2, 0, d / 2, h, rise, 0.5, { corners: [[-w / 2, d / 2], [w / 2, d / 2], [-w / 2, -d / 2], [w / 2, -d / 2]], chimney: Math.abs(Math.round(x)) % 2 ? [w / 2 - 1.2, -0.8] : null, vents: [-w / 4] });
   const stoop = MD.rbox(1.8, 0.16, 1.1, 0.04, SURF.concrete(150, 84)); stoop.position.set(-w / 2 + (Math.floor(n / 2) + 0.5) * (w / n), 0.08, d / 2 + 0.55); grp.add(stoop);
+  // doormat and a house number plaque beside the door
+  { const dx = -w / 2 + (Math.floor(n / 2) + 0.5) * (w / n);
+    const matM = MD.mat('#5a4632', 1); const dm = MD.rbox(0.8, 0.02, 0.5, 0.01, matM); dm.position.set(dx, 0.17, d / 2 + 0.4); grp.add(dm);
+    const plq = MD.rbox(0.28, 0.12, 0.02, 0.008, MD.mat('#1d1d1d', 0.5)); plq.position.set(dx - 0.78, 1.75, d / 2 + 0.01); grp.add(plq);
+    const num = String(100 + (Math.abs(Math.round(x * 7 + z * 3)) % 800));
+    const nt = TX.label([num], { w: 128, h: 48, fg: '#d8c48a', bg: '#1d1d1d', size: 30 });
+    if (nt && nt.isTexture) { const np = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.1), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.4, metalness: 0.4 })); np.position.set(dx - 0.78, 1.75, d / 2 + 0.022); grp.add(np); } }
   const lampC = MD.mat('#ffe2b0', 0.3, 0, { emissive: '#ffcf8a', emissiveIntensity: o.night ? 1.5 : 0.05 });
   const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.2, 10), lampC); lamp.position.set(-w / 2 + (Math.floor(n / 2) + 0.5) * (w / n) + 0.65, 2.1, d / 2 + 0.08); grp.add(lamp);
   grp.position.set(x, 0, z); grp.rotation.y = ry; G.W.root.add(grp);

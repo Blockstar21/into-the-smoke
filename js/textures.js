@@ -258,23 +258,35 @@ export function grass() {
 
 export function roofShingles() {
   return make('roof', () => {
-    const w = 256, h = 256, r = rng(51);
+    const w = 512, h = 512, r = rng(51);
     const c = canvas(w, h), x = c.getContext('2d');
     const hc = canvas(w, h), hx = hc.getContext('2d');
-    const rh = 24, sw = 40;
+    const rc = canvas(w, h), rx = rc.getContext('2d'); rx.fillStyle = '#ececec'; rx.fillRect(0, 0, w, h);
+    // architectural shingles: laminated tabs of uneven width, a dark shadow band under each course
+    const rh = 40;
+    x.fillStyle = '#2a2826'; x.fillRect(0, 0, w, h); hx.fillStyle = '#202020'; hx.fillRect(0, 0, w, h);
     for (let row = 0; row < h / rh; row++) {
-      for (let col = -1; col < w / sw + 1; col++) {
-        const v = 50 + r() * 30;
-        x.fillStyle = `rgb(${v | 0},${v - 4 | 0},${v - 6 | 0})`;
-        const bx = col * sw + (row % 2) * sw / 2;
-        x.fillRect(bx, row * rh, sw - 2, rh);
-        const g = hx.createLinearGradient(0, row * rh, 0, row * rh + rh);
-        g.addColorStop(0, '#404040'); g.addColorStop(1, '#e0e0e0');
-        hx.fillStyle = g; hx.fillRect(bx, row * rh, sw - 2, rh);
+      let bx = -r() * 40;
+      const blend = (r() - 0.5) * 16; // each course varies a little, like a mixed blend
+      while (bx < w) {
+        const tw = 26 + r() * 46, v = 62 + blend + r() * 26, warm = r() < 0.25 ? 6 : 0;
+        const y0 = row * rh, tabH = rh * (0.72 + r() * 0.2);
+        const g = x.createLinearGradient(0, y0, 0, y0 + tabH);
+        g.addColorStop(0, `rgb(${v - 14 | 0},${v - 16 | 0},${v - 18 | 0})`); g.addColorStop(1, `rgb(${v + warm | 0},${v - 3 | 0},${v - 6 | 0})`);
+        x.fillStyle = g; x.fillRect(bx, y0, tw - 2, tabH);
+        // second laminate layer peeking out at the bottom of some tabs
+        if (r() < 0.6) { x.fillStyle = `rgb(${v - 22 | 0},${v - 24 | 0},${v - 26 | 0})`; x.fillRect(bx, y0 + tabH, tw - 2, rh - tabH); }
+        const hg = hx.createLinearGradient(0, y0, 0, y0 + tabH); hg.addColorStop(0, '#505050'); hg.addColorStop(1, '#e8e8e8');
+        hx.fillStyle = hg; hx.fillRect(bx, y0, tw - 2, tabH);
+        bx += tw;
       }
     }
-    noiseFill(x, w, h, r, 70, 50, 0.4, 1);
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 3), [1, 1], false) };
+    // mineral granules
+    for (let i = 0; i < 40000; i++) { const v = r(); x.fillStyle = v < 0.5 ? `rgba(0,0,0,${0.15 + r() * 0.2})` : `rgba(200,195,185,${0.05 + r() * 0.12})`; x.fillRect(r() * w, r() * h, 1, 1); hx.fillStyle = `rgba(255,255,255,${r() * 0.15})`; hx.fillRect(r() * w, r() * h, 1, 1); }
+    // dark algae streaks running down the slope and a few lifted, scuffed spots
+    for (let i = 0; i < 9; i++) { const px = r() * w, len = 120 + r() * 300; const g = x.createLinearGradient(0, 0, 0, len); g.addColorStop(0, 'rgba(10,14,8,0)'); g.addColorStop(0.3, 'rgba(10,14,8,0.22)'); g.addColorStop(1, 'rgba(10,14,8,0)'); x.fillStyle = g; x.fillRect(px, r() * h * 0.5, 10 + r() * 30, len); }
+    for (let i = 0; i < 12; i++) { x.fillStyle = `rgba(120,110,100,${0.1 + r() * 0.12})`; x.fillRect(r() * w, r() * h, 6 + r() * 14, 3 + r() * 5); rx.fillStyle = '#b0b0b0'; rx.fillRect(r() * w, r() * h, 8, 4); }
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 3.2), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 
