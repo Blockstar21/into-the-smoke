@@ -633,7 +633,7 @@ const L5 = {
     for (const wx of [-5.8, -3.4]) { const cu = MD.makeCurtains(1.3, 1.75, '#b9a487'); cu.position.set(wx, 2.32, 4.86); cu.rotation.y = Math.PI; W.root.add(cu); }
     { const cu = MD.makeCurtains(1.1, 1.5, '#8fb0cf'); cu.position.set(-4.5, 2.2, -4.86); W.root.add(cu); }
     for (const [fx, fy, fz, ry, sd] of [[-1.6, 1.6, 0.08, 0, 2], [-5.3, 1.65, 0.08, 0, 3], [-2.6, 1.55, -0.08, Math.PI, 4], [1.6, 1.55, -0.08, Math.PI, 5], [-6.88, 1.6, -3.0, Math.PI / 2, 6]]) { const fr = MD.makeFrame(0.6, 0.45, sd); fr.position.set(fx, fy, fz); fr.rotation.y = ry; W.root.add(fr); }
-    { const fan = MD.makeCeilingFan(); fan.group.position.set(-3.5, H, 2.5); W.root.add(fan.group); W.on(dt => { fan.blades.rotation.y += dt * 2.2; }); }
+    { const fan = MD.makeCeilingFan(); fan.group.userData.dynamic = true; fan.group.position.set(-3.5, H, 2.5); W.root.add(fan.group); W.on(dt => { fan.blades.rotation.y += dt * 2.2; }); }
     { const al = MD.makeSmokeAlarm(); al.group.position.set(-1.0, H, -0.6); W.root.add(al.group);
       let at3 = 0;
       W.on(dt => {

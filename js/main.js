@@ -8,7 +8,7 @@ import { Visor } from './visor.js';
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'into-the-smoke:save';
 const SAVE_VERSION = 1;
-const BUILD = 'Update 19';
+const BUILD = 'Update 20';
 
 // ------------------------------------------------------------ saves (never lose progress across updates)
 function blankSave() {
@@ -286,6 +286,10 @@ async function boot() {
   $('ver').textContent = BUILD;
   // preview scene behind the menu
   game.load(4); game.paused = true; game.running = false; game.over = true; game.preview = true; game.applyPlayer();
+  { // drifting embers behind the menu
+    const box = $('menuEmbers');
+    if (box) for (let i = 0; i < 26; i++) { const e = document.createElement('i'); e.style.left = (Math.random() * 100).toFixed(1) + '%'; e.style.setProperty('--dx', ((Math.random() - 0.5) * 160).toFixed(0) + 'px'); e.style.animationDuration = (6 + Math.random() * 8).toFixed(1) + 's'; e.style.animationDelay = (-Math.random() * 12).toFixed(1) + 's'; const sz = 2 + Math.random() * 4; e.style.width = e.style.height = sz.toFixed(1) + 'px'; box.appendChild(e); }
+  }
   setTimeout(() => { fill(100); show('menu'); }, 150);
   if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('btnVR').hidden = !ok; }).catch(() => {});
 

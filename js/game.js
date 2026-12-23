@@ -105,7 +105,7 @@ export class Game {
     this.camera.fov = w < h ? 82 : 70;
     this.camera.updateProjectionMatrix();
   }
-  setQuality(q) { this.quality = q; this.renderer.shadowMap.enabled = q >= 1; this.resize(); }
+  setQuality(q) { this.quality = q; this.renderer.shadowMap.enabled = q >= 1; MD.setDetail(q < 1 ? 0.35 : q > 1 ? 1.3 : 1); this.postSlow = false; this.resize(); }
 
   // Glow around flames, lights and hot embers, plus the lens pass. Skipped in VR and on the Fast setting,
   // and switched off for good if the device can't run it.
@@ -122,7 +122,28 @@ export class Game {
       this.composer.addPass(new OutputPass());
     } catch (e) { console.warn('post effects off', e); this.composer = null; }
   }
-  usePost() { return this.composer && !this.postBroken && !this.renderer.xr.isPresenting && this.quality >= 1; }
+  // After a level is built, stop per-frame matrix updates on pieces that never move.
+  freezeStatic() {
+    const live = new Set();
+    const mark = o => { if (o && !o.isObject3D && o.group && o.group.isObject3D) o = o.group; if (!o || !o.isObject3D) return; let p = o; while (p && p !== this.W.root) { live.add(p); p = p.parent; } o.traverse(c => live.add(c)); };
+    for (const d of this.W.doors || []) { mark(d.group); mark(d.obj); mark(d.leaf); mark(d.hinge); }
+    for (const n of this.W.npcs || []) mark(n.group);
+    if (this.V && this.V.obj) mark(this.V.obj.group || this.V.obj);
+    for (const w of this.W.windows || []) mark(w.obj);
+    for (const r of this.W.rooms || []) { mark(r.layerMesh); mark(r.layerMesh2); }
+    [this.engine, this.ambulance, this.car].forEach(mark);
+    if (this.level && this.level.def && this.level.def.dynamic) this.level.def.dynamic(this).forEach(mark);
+    let n = 0;
+    for (const c of this.W.root.children) {
+      if (live.has(c)) continue;
+      let moving = false; c.traverse(x => { if (live.has(x) || x.isLight || x.isSprite === undefined && false) moving = moving || live.has(x); });
+      if (moving) continue;
+      if (c.userData.dynamic) continue;
+      c.updateMatrixWorld(true); c.traverse(x => { x.matrixAutoUpdate = false; }); n++;
+    }
+    this.frozen = n;
+  }
+  usePost() { return this.composer && !this.postBroken && !this.postSlow && !this.renderer.xr.isPresenting && this.quality >= 1; }
 
   setupXR() {
     const r = this.renderer;
@@ -375,6 +396,7 @@ export class Game {
     this.level = { def, update: null };
     this.ui.objectives([]);
     def.build(this);
+    this.freezeStatic();
     if (!this.P.tools.length) this.P.tools = [];
     this.setTool(this.P.tools.includes('nozzle') ? 'nozzle' : (this.P.tools[0] || 'hands'));
     this.sun.target.position.set(this.P.pos.x, 0, this.P.pos.z);
@@ -460,6 +482,7 @@ export class Game {
       this.perfT = 0;
       const ds = this.dynScale || 1;
       if (this.ft > 0.04 && ds > 0.6) { this.dynScale = ds - 0.15; this.resize(); }
+      else if (this.ft > 0.045 && ds <= 0.6 && !this.postSlow && this.usePost()) { this.postSlow = true; console.info('Glow effects paused to keep the game smooth'); }
       else if (this.ft < 0.022 && ds < 1) { this.dynScale = Math.min(1, ds + 0.1); this.resize(); }
     }
   }

@@ -1433,6 +1433,12 @@ export function makeStormDrain() {
   return g;
 }
 
+// Detail level for scattered things (grass, leaves), set from the Graphics setting.
+export const DETAIL = { v: 1 };
+export function setDetail(v) { DETAIL.v = v; }
+// Freeze an object that never moves so three.js stops recomputing its matrices every frame.
+export function freeze(obj) { obj.updateMatrixWorld(true); obj.traverse(o => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = true; }); return obj; }
+
 // Shared wind clock for foliage; the game advances WIND.time each frame.
 export const WIND = { time: { value: 0 } };
 function windy(material, strength = 0.06) {
@@ -1507,7 +1513,7 @@ export function makeTree(seed = 1, scale = 1) {
   // a dark core so the crown reads as full from a distance
   const coreM = mat('#2c4420', 0.95);
   for (const c of clusters.slice(0, 6)) { const b = mesh(new THREE.IcosahedronGeometry(c.r * 0.55, 1), coreM); b.position.set(c.x, c.y, c.z); g.add(b); }
-  g.add(leafClusters(clusters, 420, 0.9, leafMat(hue, seed % 3), r));
+  g.add(leafClusters(clusters, Math.round(420 * Math.min(1.2, Math.max(0.5, DETAIL.v))), 0.9 / Math.sqrt(Math.min(1, Math.max(0.5, DETAIL.v))), leafMat(hue, seed % 3), r));
   g.scale.setScalar(scale);
   return g;
 }
@@ -1526,6 +1532,7 @@ export function makeBush(seed = 3) {
 // Instanced grass tufts (crossed blade cards) scattered over a rectangle, skipping any box in avoid.
 export function makeGrassField(x1, x2, z1, z2, count = 800, avoid = [], seed = 5) {
   const r = TX.rng(seed);
+  count = Math.max(50, Math.round(count * DETAIL.v));
   const m = windy(new THREE.MeshStandardMaterial({ map: TX.grassBlades(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.95, color: '#c8d0b0' }), 0.08);
   const geo = new THREE.PlaneGeometry(0.5, 0.32); geo.translate(0, 0.16, 0);
   const g2 = geo.clone(); g2.rotateY(Math.PI / 2);
