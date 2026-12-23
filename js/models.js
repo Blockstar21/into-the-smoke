@@ -1300,13 +1300,64 @@ export function makeDumpster() {
   return g;
 }
 
+// Cobra-head street light with a soft halo and a cone of light through the night air.
+const GLOW_TEX = (() => { let t = null; return () => t || (t = TX.glow()); })();
 export function makeStreetLight() {
   const g = new THREE.Group();
-  const pole = mesh(lathe([[0.12, 0], [0.09, 0.3], [0.07, 5.5], [0.06, 6.2]], 14), mat('#5a5d62', 0.5, 0.6)); g.add(pole);
-  const arm = mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 6.1, 0), new THREE.Vector3(0, 6.6, 0.4), new THREE.Vector3(0, 6.5, 1.6)), 16, 0.045, 8), mat('#5a5d62', 0.5, 0.6)); g.add(arm);
-  const head = rbox(0.3, 0.12, 0.6, 0.05, mat('#3a3d42', 0.5, 0.5)); at(head, 0, 6.45, 1.7); g.add(head);
-  const lens = rbox(0.24, 0.03, 0.5, 0.02, mat('#ffe8b0', 0.2, 0, { emissive: '#ffcf80', emissiveIntensity: 2.5 })); at(lens, 0, 6.38, 1.7); g.add(lens);
+  const steel = mat('#6a6e73', 0.45, 0.7);
+  const pole = mesh(lathe([[0.0, -0.01], [0.13, 0], [0.12, 0.1], [0.09, 0.32], [0.07, 5.5], [0.06, 6.2], [0.0, 6.22]], 16), steel); g.add(pole);
+  const base = mesh(lathe([[0.0, 0], [0.2, 0], [0.19, 0.06], [0.13, 0.12], [0.0, 0.13]], 16), mat('#8a8780', 0.85)); g.add(base);
+  const arm = mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 6.1, 0), new THREE.Vector3(0, 6.6, 0.4), new THREE.Vector3(0, 6.5, 1.55)), 20, 0.045, 8), steel); g.add(arm);
+  // cobra head: a stretched, flattened teardrop with a glass bowl under it
+  const head = mesh(lathe([[0.0, -0.36], [0.1, -0.32], [0.15, -0.15], [0.16, 0.05], [0.12, 0.25], [0.0, 0.34]], 20), mat('#4a4e54', 0.45, 0.6));
+  head.rotation.x = Math.PI / 2; head.scale.set(1, 1, 0.45); at(head, 0, 6.5, 1.75); head.rotation.x = Math.PI / 2; g.add(head);
+  const bowl = sphere(0.14, mat('#fff1cc', 0.15, 0, { emissive: '#ffd890', emissiveIntensity: 3.2 }), 18, 10); bowl.scale.set(0.9, 0.35, 1.7); at(bowl, 0, 6.43, 1.78); g.add(bowl);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_TEX(), color: '#ffcf86', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  halo.scale.set(2.2, 2.2, 1); halo.position.set(0, 6.38, 1.78); g.add(halo);
+  // faint cone of light through the air and a warm pool on the ground
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 6.2, 24, 1, true), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { color: { value: new THREE.Color('#ffcf86') } },
+    vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV; void main(){ vY = position.y; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 color; varying float vY; varying vec3 vN; varying vec3 vV; void main(){ float t = clamp(vY / 6.2 + 0.5, 0.0, 1.0); float edge = pow(abs(dot(vN, vV)), 2.0); float a = 0.05 * t * t * edge; gl_FragColor = vec4(color * a, a); }',
+  }));
+  cone.position.set(0, 6.38 - 3.1, 1.78); g.add(cone);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: GLOW_TEX(), color: '#ffcf86', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4 }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02, 1.78); g.add(pool);
+  [cone, pool, halo].forEach(m => { m.userData.noShadow = true; m.renderOrder = 4; });
+  g.traverse(c => { if (c.isMesh && !c.userData.noShadow) c.castShadow = true; });
+  return g;
+}
+
+// Wooden utility pole with crossarm, insulators and a transformer can. Wires are strung by the level.
+export function makeUtilityPole(transformer = false) {
+  const g = new THREE.Group();
+  const wood = mat('#5a4636', 0.95);
+  const pole = mesh(lathe([[0.0, -0.01], [0.16, 0], [0.13, 4], [0.11, 8.6], [0.0, 8.62]], 14), wood); g.add(pole);
+  const arm = rbox(2.2, 0.1, 0.1, 0.02, wood); at(arm, 0, 8.1, 0); g.add(arm);
+  for (const x of [-0.9, -0.3, 0.3, 0.9]) {
+    const ins = mesh(lathe([[0.0, 0], [0.04, 0], [0.05, 0.03], [0.03, 0.06], [0.05, 0.09], [0.03, 0.12], [0.0, 0.13]], 12), mat('#3f6a4a', 0.2, 0, { physical: true, clearcoat: 1 }));
+    at(ins, x, 8.15, 0); g.add(ins);
+  }
+  if (transformer) {
+    const can = mesh(lathe([[0.0, -0.4], [0.26, -0.4], [0.27, 0.35], [0.24, 0.42], [0.0, 0.44]], 18), mat('#7d8288', 0.5, 0.5)); at(can, 0, 6.9, -0.36); g.add(can);
+    for (const x of [-0.08, 0.08]) { const b = mesh(lathe([[0.0, 0], [0.03, 0], [0.025, 0.12], [0.0, 0.13]], 10), mat('#5a5e64', 0.3, 0.2)); at(b, x, 7.34, -0.36); g.add(b); }
+  }
+  const tag = rbox(0.12, 0.08, 0.01, 0.003, mat('#d9b21c', 0.5)); at(tag, 0, 2.2, 0.15); g.add(tag);
   g.traverse(c => { if (c.isMesh) c.castShadow = true; });
+  return g;
+}
+// Manhole cover and curb-side storm drain.
+export function makeManhole() {
+  const m = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 28), mat('#3a3836', 0.6, 0.7));
+  const g = new THREE.Group(); g.add(m);
+  for (let k = 1; k <= 3; k++) { const r = mesh(new THREE.TorusGeometry(0.09 * k, 0.008, 4, 28), mat('#2a2826', 0.6, 0.7)); r.rotation.x = Math.PI / 2; r.position.y = 0.012; g.add(r); }
+  return g;
+}
+export function makeStormDrain() {
+  const g = new THREE.Group();
+  const grate = rbox(0.9, 0.02, 0.45, 0.01, mat('#2a2826', 0.6, 0.7)); g.add(grate);
+  for (let k = 0; k < 9; k++) { const slot = rbox(0.05, 0.022, 0.38, 0.005, M.black); at(slot, -0.36 + k * 0.09, 0.002, 0); g.add(slot); }
   return g;
 }
 

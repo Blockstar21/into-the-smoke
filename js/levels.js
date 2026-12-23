@@ -118,7 +118,38 @@ function sidewalk(G, x1, x2, z1, z2) {
   G.W.root.add(s);
 }
 
-function skyNight(G) { G.env({ sky: 'night' }); }
+function skyNight(G) {
+  G.env({ sky: 'night' });
+  // a moon low over the rooftops
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(4, 32), new THREE.MeshBasicMaterial({ color: '#f2ecd8', fog: false }));
+  moon.position.set(-120, 70, -160); moon.lookAt(0, 0, 0); G.W.root.add(moon);
+  const mg = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.glow(), color: '#cfd8e8', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  mg.scale.set(30, 30, 1); mg.position.copy(moon.position); G.W.root.add(mg);
+}
+
+// Utility poles down one side of the street with sagging wires between them.
+function powerLines(G, z, x1, x2, step = 26) {
+  const xs = [];
+  for (let x = x1, i = 0; x <= x2; x += step, i++) {
+    const p = MD.makeUtilityPole(i % 2 === 1); G.W.add(p, x, 0, z, Math.PI / 2); G.W.collider(x - 0.2, x + 0.2, z - 0.2, z + 0.2, 'prop'); xs.push(x);
+  }
+  const wireM = MD.mat('#141414', 0.6, 0.2);
+  for (let i = 0; i < xs.length - 1; i++) for (const [dz, y, sag] of [[-0.9, 8.27, 0.9], [-0.3, 8.27, 0.9], [0.3, 8.27, 0.9], [0.9, 8.27, 0.9], [0, 6.3, 0.6]]) {
+    const pts = [];
+    for (let k = 0; k <= 16; k++) { const t = k / 16; pts.push(new THREE.Vector3(xs[i] + (xs[i + 1] - xs[i]) * t, y - (1 - (2 * t - 1) ** 2) * sag, z - dz)); }
+    G.W.root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.012, 4), wireM));
+  }
+}
+
+// Street furniture on the road: manholes, storm drains at the curbs, a damp sheen in patches.
+function streetDetail(G, x1, x2, z1, z2) {
+  const zc = (z1 + z2) / 2;
+  for (let x = x1 + 8; x < x2; x += 23) { const m = MD.makeManhole(); m.position.set(x, 0.012, zc + 1.6); G.W.root.add(m); }
+  for (let x = x1 + 4; x < x2; x += 19) for (const z of [z1 + 0.35, z2 - 0.35]) { const d = MD.makeStormDrain(); d.position.set(x, 0.012, z); G.W.root.add(d); }
+  const wet = new THREE.MeshPhysicalMaterial({ color: '#0b0c0e', roughness: 0.08, metalness: 0.2, clearcoat: 1, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const r = TX.rng(77);
+  for (let i = 0; i < 9; i++) { const p = new THREE.Mesh(new THREE.CircleGeometry(0.8 + r() * 1.4, 20), wet); p.rotation.x = -Math.PI / 2; p.scale.set(1 + r(), 1, 1); p.position.set(x1 + r() * (x2 - x1), 0.008, z1 + 0.6 + r() * (z2 - z1 - 1.2)); G.W.root.add(p); }
+}
 
 function streetLights(G, list) {
   for (const [x, z, ry] of list) {
@@ -394,7 +425,8 @@ const L4 = {
     const W = G.W;
     skyNight(G);
     W.floor(-80, -60, 80, 60, SURF.grass(), -0.02, 3);
-    road(G, -60, 60, -5, 5);
+    road(G, -60, 60, -5, 5); streetDetail(G, -60, 60, -5, 5); powerLines(G, -7.6, -52, 52);
+    for (const [px, pz, ry, c] of [[-31, 3.9, Math.PI, '#7a7d80'], [27, -3.9, 0, '#6a1f1f'], [38, 3.9, Math.PI, '#1f2a24']]) { const pc = MD.makeCar(c); W.add(pc, px, 0, pz, ry); W.solid(pc, 0.05); }
     sidewalk(G, -60, 60, 5.15, 8); sidewalk(G, -60, 60, -8, -5.15);
     for (let i = 0; i < 6; i++) bgHouse(G, -45 + i * 18, 16, Math.PI, { night: true, color: ['#c9d2cf', '#d8cbb4', '#b7c4d0'][i % 3], brick: i % 2 === 1 });
     for (let i = 0; i < 6; i++) bgHouse(G, -36 + i * 18, -16, 0, { night: true, color: ['#d8cbb4', '#b7c4d0', '#c9d2cf'][i % 3], brick: i % 3 === 0 });
@@ -465,7 +497,8 @@ const L5 = {
     const W = G.W;
     skyNight(G);
     W.floor(-70, -60, 70, 60, SURF.grass(), -0.02, 3);
-    road(G, -60, 60, 11, 17);
+    road(G, -60, 60, 11, 17); streetDetail(G, -60, 60, 11, 17); powerLines(G, 19.6, -52, 52);
+    for (const [px, pz, ry, c] of [[-24, 16.0, Math.PI, '#8a8d90'], [28, 11.95, 0, '#2a3a5a']]) { const pc = MD.makeCar(c); W.add(pc, px, 0, pz, ry); W.solid(pc, 0.05); }
     sidewalk(G, -60, 60, 9.4, 10.85); sidewalk(G, -60, 60, 17.15, 19);
     const drive = MD.rbox(3.2, 0.1, 4.4, 0.03, SURF.concrete(160, 71)); drive.position.set(9.5, 0.04, 7.2); W.root.add(drive);
     const walk = MD.rbox(1.2, 0.1, 4.2, 0.03, SURF.concrete(165, 72)); walk.position.set(-1.2, 0.05, 7.4); W.root.add(walk);
