@@ -169,7 +169,36 @@ export class Game {
       this.wrist.position.set(0, 0.04, 0.05); this.wrist.rotation.set(-1.0, 0, 0);
     }
     if (this.xr.left) { this.xr.left.add(this.wrist); this.wrist.visible = true; }
+    // gloved hands on both controllers, with a short coat cuff
+    if (!this.xrHands) {
+      const mk = side => {
+        const g = new THREE.Group();
+        const glove = MD.makeGlove(side); glove.rotation.z = side > 0 ? -Math.PI / 2 : Math.PI / 2; glove.position.set(0, -0.01, 0.07); g.add(glove);
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.075, 0.12, 20, 1, true), MD.M.turnout); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, -0.01, 0.2); g.add(cuff);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.02, 20, 1, true), MD.M.reflect); band.rotation.x = Math.PI / 2; band.position.set(0, -0.01, 0.23); g.add(band);
+        g.userData.glove = glove; return g;
+      };
+      this.xrHands = { r: mk(1), l: mk(-1) };
+    }
+    if (this.xr.right) this.xr.right.add(this.xrHands.r);
+    if (this.xr.left) this.xr.left.add(this.xrHands.l);
     this.layoutVM();
+  }
+  // In VR the gloves follow the controllers: trigger bends the index finger, grip closes the rest.
+  updateXRHands(dt) {
+    const s = this.xr.session; if (!s || !this.xrHands) return;
+    for (const src of s.inputSources) {
+      const gp = src.gamepad; if (!gp) continue;
+      const hand = src.handedness === 'left' ? this.xrHands.l : this.xrHands.r;
+      const v = i => (gp.buttons[i] ? gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0) : 0);
+      const holding = src.handedness !== 'left' && (this.P.tool === 'nozzle' || this.P.tool === 'axe');
+      const trig = holding ? Math.max(0.75, v(0)) : v(0), sq = holding ? 0.95 : v(1);
+      const touchThumb = gp.buttons[3] && gp.buttons[3].touched || gp.buttons[4] && gp.buttons[4].touched || gp.buttons[5] && gp.buttons[5].touched;
+      hand.userData.cur = hand.userData.cur || { t: 0, q: 0, th: 0 };
+      const c = hand.userData.cur, k = Math.min(1, dt * 18);
+      c.t += (trig - c.t) * k; c.q += (sq - c.q) * k; c.th += ((touchThumb || holding ? 0.8 : 0.15) - c.th) * k;
+      hand.userData.glove.userData.curl([0.1 + c.t * 0.85, 0.1 + c.q * 0.88, 0.12 + c.q * 0.88, 0.14 + c.q * 0.86], c.th, 0.25 * (1 - c.q));
+    }
   }
   async enterVR() {
     if (!navigator.xr) return false;
@@ -507,7 +536,7 @@ export class Game {
   step(dt) {
     this.time += dt;
     const P = this.P, I = this.input.frame(dt), inXR = !!this.xr.session;
-    let xr = null; if (inXR) xr = this.readXR(dt);
+    let xr = null; if (inXR) { xr = this.readXR(dt); this.updateXRHands(dt); }
     // edges
     if (this.input.take('pause')) { this.ui.pause(); return; }
     if (this.input.take('tool') || this.input.take('toolNext') || (xr && xr.tool)) this.cycleTool();
