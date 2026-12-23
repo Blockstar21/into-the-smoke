@@ -143,7 +143,7 @@ export class Game {
   }
   npc(o, x, z, ry, poseName) {
     const p = MD.makePerson(o); MD.pose(p, poseName);
-    this.W.add(p.group, x, 0, z, ry); p.poseName = poseName; this.W.npcs.push(p);
+    this.W.add(p.group, x, 0, z, ry); p.poseName = poseName; p.name = o.name || null; p.talk = 0; this.W.npcs.push(p);
     this.W.collider(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 'npc');
     return p;
   }
@@ -152,7 +152,33 @@ export class Game {
   obj(id, text, o = {}) { this.objectives.push(Object.assign({ id, text, done: false }, o)); this.ui.objectives(this.objectives); }
   done(id) { const o = this.objectives.find(x => x.id === id); if (o && !o.done) { o.done = true; o.doneAt = this.time; this.ui.objectives(this.objectives); this.audio.ding(); } }
   isDone(id) { const o = this.objectives.find(x => x.id === id); return !!(o && o.done); }
-  radio(who, text) { this.audio.radio(); this.ui.radio(who, text); }
+  radio(who, text) {
+    this.audio.radio(); this.ui.radio(who, text);
+    // the speaker, if standing on scene, talks with their hands for as long as the line lasts
+    for (const n of (this.W ? this.W.npcs : [])) if (n.name && n.name === who) n.talkT = 1.5 + String(text).length / 16;
+  }
+  animatePeople(dt) {
+    const cam = this.P.pos;
+    for (const n of this.W.npcs) {
+      n.talkT = Math.max(0, (n.talkT || 0) - dt);
+      n.talk += ((n.talkT > 0 ? 1 : 0) - n.talk) * Math.min(1, dt * 4);
+      // turn the head toward the player when they come close
+      const gp = n.group.position, dx = cam.x - gp.x, dz = cam.z - gp.z, d = Math.hypot(dx, dz);
+      if (d < 7 && !this.preview) {
+        let a = Math.atan2(dx, dz) - n.group.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
+        n.lookT = Math.abs(a) < 1.6 ? a : null;
+      } else n.lookT = null;
+      const target = n.lookT ?? null;
+      if (target === null) n.look = n.look === undefined || n.look === null ? null : (Math.abs(n.look) < 0.03 ? null : n.look * (1 - Math.min(1, dt * 2)));
+      else n.look = (n.look ?? 0) + (target - (n.look ?? 0)) * Math.min(1, dt * 3);
+      MD.pose(n, n.poseName, this.time);
+    }
+    const v = this.V;
+    if (v && v.obj && v.obj.parts) {
+      if (v.dragging) { v.obj.move = Math.min(1, (this.P.speedNow || 0) / 1.1); v.obj.dragPhase = (v.obj.dragPhase || 0) + dt * 6 * v.obj.move; MD.pose(v.obj, 'drag', this.time); }
+      else if (!v.saved || v.lying) MD.pose(v.obj, 'lie', this.time);
+    }
+  }
   tip(text, sec = 3) { this.ui.tip(text, sec); }
   act(a) { this.W.interact.push(Object.assign({ r: 1.5, priority: 0 }, a)); }
   zone(z) { this.W.zones.push(Object.assign({ inside: false }, z)); }
@@ -378,7 +404,7 @@ export class Game {
     if (this.level.update) this.level.update(dt, this.time);
     if (this.engine) MD.animateFlashers(this.engine, this.time);
     if (this.flash) { const on = (this.time * 3) % 1 < 0.5; this.flash[0].intensity = on ? 40 : 4; this.flash[1].intensity = on ? 3 : 25; }
-    for (const n of this.W.npcs) MD.pose(n, n.poseName, this.time + n.group.position.x);
+    this.animatePeople(dt);
     this.P.yaw = -0.45 + Math.sin(this.time * 0.08) * 0.25; this.P.pitch = 0.08;
     this.applyPlayer();
     this.fx.update(dt, this.camera, { lightScale: 1 });
@@ -444,7 +470,7 @@ export class Game {
     }
     const moved = old.distanceTo(P.pos);
     this.T.moved += moved;
-    const moving = moved > 0.002;
+    const moving = moved > 0.002; P.speedNow = dt > 0 ? moved / dt : 0;
     // eye height
     const targetEye = P.crouch ? CROUCH : STAND;
     P.eye += (targetEye - P.eye) * Math.min(1, dt * 8);
@@ -491,7 +517,7 @@ export class Game {
     if (this.level.update && !this.over) this.level.update(dt, this.time);
     if (this.engine) MD.animateFlashers(this.engine, this.time);
     if (this.flash) { const on = (this.time * 3) % 1 < 0.5; this.flash[0].intensity = on ? 40 : 4; this.flash[1].intensity = on ? 3 : 25; }
-    for (const n of this.W.npcs) if (n.poseName === 'stand' || n.poseName === 'arms_folded' || n.poseName === 'point') MD.pose(n, n.poseName, this.time + n.group.position.x);
+    this.animatePeople(dt);
     this.fx.update(dt, this.camera, { lightScale: 1 });
     this.updateRoomsVisual(dt);
 

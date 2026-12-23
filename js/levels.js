@@ -155,7 +155,7 @@ const L1 = {
     const bayRoom = { ceiling: 6.0 };
     const b1 = G.fx.add({ pos: V(8.6, 0.8, 1.2), radius: 0.35, height: 1.1, intensity: 0, out: true, toughness: 0.8, regrow: 0.02, room: bayRoom, noScorch: true });
     const b2 = G.fx.add({ pos: V(8.6, 0.8, 4.2), radius: 0.35, height: 1.1, intensity: 0, out: true, toughness: 0.8, regrow: 0.02, room: bayRoom, noScorch: true });
-    const reyes = G.npc({ outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, 9.5, 7.2, -Math.PI / 2 - 0.4, 'arms_folded');
+    const reyes = G.npc({ name: 'Reyes', outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, 9.5, 7.2, -Math.PI / 2 - 0.4, 'arms_folded');
     G.label(reyes, 'Instructor Reyes');
     G.lamp([V(-6, 5.8, 0), V(4, 5.8, 3)], '#fff4e0', 18);
     G.spawn(-8.5, 2.6, Math.PI / 2 + 0.6);
@@ -240,7 +240,7 @@ const L2 = {
     W.add(tower, 22, 0, 20, -0.3); W.solid(tb);
     const tree = MD.makeTree(3, 1.2); W.add(tree, -25, 0, 20);
     const tree2 = MD.makeTree(7, 1.1); W.add(tree2, 30, 0, -16);
-    const reyes = G.npc({ outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, -7, 4.5, -2.2, 'arms_folded');
+    const reyes = G.npc({ name: 'Reyes', outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, -7, 4.5, -2.2, 'arms_folded');
     G.label(reyes, 'Instructor Reyes');
     G.spawn(-21.5, 2.5, -Math.PI / 2 - 0.15);
     G.P.masked = true; G.P.onAir = false; G.P.tools = ['axe'];
@@ -317,13 +317,13 @@ const L3 = {
       W.room({ minX: x1, maxX: x2, minZ: z1, maxZ: z2, ceiling: H, smoke: 0.88, temp: 32, training: true, smokeTint: '#5d5a56' });
     }
     G.house = { smoke: 0.88 };
-    const reyes = G.npc({ outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, -3.2, 5.5, 0.4, 'arms_folded');
+    const reyes = G.npc({ name: 'Reyes', outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, -3.2, 5.5, 0.4, 'arms_folded');
     G.label(reyes, 'Instructor Reyes');
     G.lamp([V(0, 3.2, 3)], '#ffffff', 4);
     G.spawn(0.6, 6.5, 0);
     G.P.masked = true; G.P.onAir = true; G.P.tools = ['axe'];
 
-    const dummy = MD.makeMannequin(); MD.pose(dummy, 'lie'); W.add(dummy.group, 4.8, 0, -7.0, Math.PI / 2);
+    const dummy = MD.makeMannequin(); dummy.still = true; MD.pose(dummy, 'lie'); W.add(dummy.group, 4.8, 0, -7.0, Math.PI / 2);
     G.victim(dummy, { name: 'rescue dummy', pos: V(4.8, 0, -7.0), weight: 1.1 });
     G.obj('force', 'Force the steel door');
     G.obj('find', 'Search the building and find the dummy');
@@ -368,7 +368,7 @@ const L4 = {
     supply.castShadow = true; W.root.add(supply);
     const car = MD.makeCar('#2d4a6a'); W.add(car, 6, 0, -3.3, 0); W.solid(car, 0.05);
     G.car = car;
-    const capt = G.npc({ outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', helmet: '#f2f2f0' }, -8.5, 5.2, -1.2, 'point');
+    const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', helmet: '#f2f2f0' }, -8.5, 5.2, -1.2, 'point');
     G.label(capt, 'Captain Hale');
     const n1 = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#7a2a24', pants: '#2b2f3a' }, 14, 7.2, -2.6, 'stand');
     const n2 = G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#a87a3a', shirt: '#3b6a4a', pants: '#3a3a3a', female: true, height: 1.66 }, 15.2, 7.5, -2.8, 'arms_folded');
@@ -521,11 +521,11 @@ const L5 = {
     // rollover sheet on the living room ceiling
     const roll = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 4.6), G.flameSheet()); roll.rotation.x = Math.PI / 2; roll.position.set(-3.5, H - 0.12, 2.5); roll.visible = false; W.root.add(roll);
 
-    const capt = G.npc({ outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', helmet: '#f2f2f0' }, -6.2, 11.8, 0.6, 'point');
+    const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', helmet: '#f2f2f0' }, -6.2, 11.8, 0.6, 'point');
     G.label(capt, 'Captain Hale');
-    const mom = G.npc({ outfit: 'pajamas', skin: '#c58c66', hair: '#3a2416', shirt: '#9a7aa8', pants: '#5a4a6a', female: true, height: 1.65 }, -9, 9.0, -0.4, 'point');
+    const mom = G.npc({ name: 'Mother', outfit: 'pajamas', skin: '#c58c66', hair: '#3a2416', shirt: '#9a7aa8', pants: '#5a4a6a', female: true, height: 1.65 }, -9, 9.0, -0.4, 'frantic');
     G.label(mom, 'Mother');
-    const medic = G.npc({ outfit: 'instructor', skin: '#e2b896', hair: '#a87a3a', height: 1.8 }, 2.6, 10.0, -0.3, 'stand');
+    const medic = G.npc({ name: 'Medic', outfit: 'instructor', skin: '#e2b896', hair: '#a87a3a', height: 1.8 }, 2.6, 10.0, -0.3, 'stand');
     G.label(medic, 'Medic');
     const stretcher = new THREE.Group();
     const pad = MD.rbox(0.62, 0.12, 2.0, 0.05, MD.mat('#2a3f6a', 0.6)); pad.position.y = 0.82; stretcher.add(pad);
@@ -650,9 +650,10 @@ const L5 = {
         const vp = G.V.obj.group.position;
         if (G.V.found && Math.abs(vp.x - 1.8) < 2.6 && vp.z > 7.6 && vp.z < 11.5) {
           delivered = true; G.drop(); G.done('rescue');
+          const momN = W.npcs.find(n => n.name === 'Mother'); if (momN) momN.poseName = 'stand';
           G.V.obj.group.visible = false;
           const c2 = MD.makePerson({ outfit: 'pajamas', skin: '#e2b896', hair: '#6b4a2a', shirt: '#4a7ab0', pants: '#2d4f80', height: 1.22 });
-          MD.pose(c2, 'lie'); W.add(c2.group, 1.6, 0.8, 10.6, Math.PI / 2);
+          MD.pose(c2, 'lie'); W.add(c2.group, 1.6, 0.8, 10.6, Math.PI / 2); c2.poseName = 'lie'; c2.talk = 0; W.npcs.push(c2);
           G.S.childCondition = Math.round(G.V.condition);
           G.radio('Medic', `I've got him. He's breathing. ${G.V.condition > 50 ? 'He\'s going to make it.' : 'It\'s close, but we\'ve got a pulse.'} Go put that fire out!`);
           G.audio.ding();

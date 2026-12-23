@@ -98,6 +98,28 @@ export function makePerson(opts = {}) {
       strap.rotation.set(0, Math.PI / 2, 0); strap.scale.set(1, 1.3, 0.9); at(strap, sx, 0.32, -0.02); strap.rotation.y = Math.PI / 2; spine.add(strap);
     }
     const collar = mesh(lathe([[0.1, 0], [0.11, 0.05], [0.09, 0.1]], 20), M.turnout); at(collar, 0, 0.5, 0); collar.scale.z = 0.8; spine.add(collar);
+    // coat skirt that hangs over the hips, with its own band at the hem
+    const skirt = mesh(lathe([[0.2, -0.3], [0.196, -0.2], [0.186, -0.08], [0.172, 0.02]], 26), M.turnout); skirt.scale.set(bulk * 0.98, 1, 0.66 * bulk); spine.add(skirt);
+    skirt.material = skirt.material.clone(); skirt.material.side = THREE.DoubleSide;
+    for (const [y, m] of [[-0.25, M.reflect], [-0.265, M.silverTape], [-0.28, M.reflect]]) { const b = mesh(new THREE.CylinderGeometry(0.197 * bulk, 0.199 * bulk, 0.014, 26, 1, true), m); b.position.y = y; b.scale.z = 0.66; spine.add(b); }
+    // storm flap down the front, with hook-and-dee clasps
+    const flap = rbox(0.07, 0.62, 0.02, 0.008, M.turnout); at(flap, 0.012, 0.17, 0.11 * bulk); flap.rotation.x = -0.03; spine.add(flap);
+    for (let i = 0; i < 4; i++) { const clasp = rbox(0.03, 0.012, 0.012, 0.004, M.chrome); at(clasp, 0.03, 0.42 - i * 0.14, 0.124 * bulk); spine.add(clasp); }
+    // bellows pockets with flaps
+    for (const sx of [-1, 1]) {
+      const pk = rbox(0.11, 0.13, 0.035, 0.012, M.turnout); at(pk, sx * 0.12, -0.12, 0.112 * bulk, 0, -sx * 0.35); spine.add(pk);
+      const pf = rbox(0.12, 0.035, 0.04, 0.01, M.turnout); at(pf, sx * 0.12, -0.05, 0.116 * bulk, 0.12, -sx * 0.35); spine.add(pf);
+    }
+    // radio strap across the chest, radio holster and lapel mic
+    const strap = mesh(new THREE.TorusGeometry(0.2, 0.012, 6, 30, Math.PI * 0.9), M.black); strap.rotation.set(0, 0, -0.95); strap.scale.set(1, 1.1, 0.7); at(strap, 0.02, 0.24, 0.0); spine.add(strap);
+    const radio = rbox(0.06, 0.13, 0.035, 0.01, mat('#1b1c1e', 0.45, 0.2)); at(radio, -0.17, 0.02, 0.07, 0, 0.4); spine.add(radio);
+    const ant = cyl(0.006, 0.004, 0.09, M.black); at(ant, -0.185, 0.13, 0.065); spine.add(ant);
+    const mic = rbox(0.04, 0.06, 0.025, 0.008, M.black); at(mic, 0.1, 0.43, 0.11, -0.2); spine.add(mic);
+    // right-angle flashlight on the left chest
+    const light = rbox(0.045, 0.1, 0.04, 0.01, mat('#e0a51a', 0.4, 0.1)); at(light, -0.09, 0.34, 0.12); spine.add(light);
+    const lens = cyl(0.016, 0.016, 0.01, mat('#fff7d0', 0.1, 0, { emissive: '#fff0b0', emissiveIntensity: 0.6 })); at(lens, -0.09, 0.36, 0.142, Math.PI / 2); spine.add(lens);
+    // reflective lettering block on the back below the cylinder
+    const tag = rbox(0.22, 0.05, 0.01, 0.006, M.reflect); at(tag, 0, -0.06, -0.12 * bulk); spine.add(tag);
   } else if (o.outfit === 'instructor') {
     const badge = rbox(0.05, 0.06, 0.01, 0.006, mat('#d7b44a', 0.3, 1)); at(badge, -0.08, 0.38, 0.105); spine.add(badge);
   }
@@ -276,32 +298,107 @@ function makeHair(o) {
   return g;
 }
 
-// Poses: 'stand', 'point', 'lie', 'drag', 'arms_folded', 'sit_slump'
+// Poses: 'stand', 'point', 'lie', 'drag', 'arms_folded', 'sit_slump', 'frantic', 'wave', 'kneel'.
+// pose() keeps people alive: breathing, weight shifting, glancing about, talking with their hands
+// (person.talk > 0), turning to look at the player (person.look = yaw offset), and a lying victim's
+// shallow breaths and coughs. person.move (0..1) swings a dragged victim's legs and head.
 export function pose(person, name, t = 0) {
   const p = person.parts;
   const reset = g => g.rotation.set(0, 0, 0);
-  [p.hips, p.spine, p.neck, p.head, p.L.sh, p.L.el, p.R.sh, p.R.el, p.LL.hp, p.LL.kn, p.RL.hp, p.RL.kn, p.L.wr, p.R.wr].forEach(reset);
-  p.hips.position.y = 0.95;
-  const br = Math.sin(t * 1.6) * 0.02;
+  [p.hips, p.spine, p.neck, p.head, p.L.sh, p.L.el, p.R.sh, p.R.el, p.LL.hp, p.LL.kn, p.RL.hp, p.RL.kn, p.L.wr, p.R.wr, p.LL.an, p.RL.an].forEach(reset);
+  p.hips.position.set(0, 0.95, 0);
+  p.spine.scale.set(1, 1, 1);
+  const seed = person.seed ?? (person.seed = Math.random() * 100);
+  const tt = t + seed;
+  const br = Math.sin(tt * 1.6);                         // breathing
+  const sway = Math.sin(tt * 0.31) * 0.5 + Math.sin(tt * 0.13) * 0.5; // slow weight shift
+  const talk = Math.min(1, person.talk || 0);
   const lids = p.head.userData.lids;
-  if (lids) { const blink = name === 'lie' || name === 'drag' ? 1 : ((t % 4.2) < 0.13 ? 1 : 0); lids.forEach(l => { l.rotation.x = 0.25 + blink * 1.0; }); }
-  if (name === 'stand' || name === 'point' || name === 'arms_folded') {
-    p.spine.rotation.x = br * 0.5; p.head.rotation.y = Math.sin(t * 0.4) * 0.3;
-    p.L.sh.rotation.z = 0.12; p.R.sh.rotation.z = -0.12; p.L.el.rotation.x = -0.15; p.R.el.rotation.x = -0.15;
-    if (name === 'point') { p.R.sh.rotation.set(-1.4, 0, -0.2); p.R.el.rotation.x = -0.1; }
-    if (name === 'arms_folded') { p.L.sh.rotation.set(-0.5, 0, 0.35); p.L.el.rotation.set(-1.9, 0, 0); p.R.sh.rotation.set(-0.5, 0, -0.35); p.R.el.rotation.set(-1.9, 0, 0); }
+  if (lids) { const blink = name === 'lie' || name === 'drag' ? 1 : (((tt * 1.0) % 4.2) < 0.13 ? 1 : 0); lids.forEach(l => { l.rotation.x = 0.25 + blink * 1.0; }); }
+  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave';
+  if (upright) {
+    // weight on one leg: hips slide and tilt, the other knee softens
+    p.hips.position.x = sway * 0.025; p.hips.rotation.z = -sway * 0.035;
+    p.LL.hp.rotation.z = sway * 0.035; p.RL.hp.rotation.z = sway * 0.035;
+    const soft = Math.max(0, sway), soft2 = Math.max(0, -sway);
+    p.LL.hp.rotation.x = -soft * 0.08; p.LL.kn.rotation.x = soft * 0.16; p.LL.an.rotation.x = -soft * 0.08;
+    p.RL.hp.rotation.x = -soft2 * 0.08; p.RL.kn.rotation.x = soft2 * 0.16; p.RL.an.rotation.x = -soft2 * 0.08;
+    p.hips.position.y = 0.95 - (soft + soft2) * 0.008;
+    p.spine.rotation.z = sway * 0.04; p.spine.rotation.x = br * 0.012;
+    p.spine.scale.set(1 + br * 0.008, 1, 1 + br * 0.012);
+    // glance around, or look toward the player when they are near
+    const glance = Math.sin(tt * 0.4) * 0.3 + (Math.sin(tt * 2.1) > 0.97 ? 0.15 : 0);
+    const look = person.look ?? null;
+    const yaw = look !== null ? Math.max(-1.1, Math.min(1.1, look)) : glance;
+    p.neck.rotation.y = yaw * 0.4; p.head.rotation.y = yaw * 0.6;
+    p.head.rotation.x = Math.sin(tt * 0.23) * 0.05 + talk * Math.sin(tt * 7) * 0.05;
+    p.head.rotation.z = -sway * 0.03;
+    // relaxed arms that move with breath
+    p.L.sh.rotation.set(br * 0.01, 0, 0.1 + br * 0.01); p.R.sh.rotation.set(br * 0.01, 0, -0.1 - br * 0.01);
+    p.L.el.rotation.x = -0.22; p.R.el.rotation.x = -0.22;
+    p.L.wr.rotation.x = -0.1; p.R.wr.rotation.x = -0.1;
+    if (name === 'point') {
+      // pointing, then dropping the arm to check the radio now and then
+      const cyc = (tt * 0.12) % 1;
+      if (cyc < 0.6) { p.R.sh.rotation.set(-1.35 + Math.sin(tt * 1.3) * 0.05, 0, -0.25); p.R.el.rotation.x = -0.12; p.spine.rotation.y = -0.15; }
+      else { p.L.sh.rotation.set(-0.9, 0, 0.5); p.L.el.rotation.x = -1.7; p.head.rotation.x = 0.25; p.head.rotation.y = 0.35; }
+    }
+    if (name === 'arms_folded') { p.L.sh.rotation.set(-0.5, 0, 0.35 + br * 0.02); p.L.el.rotation.set(-1.9, 0, 0); p.R.sh.rotation.set(-0.5, 0, -0.35 - br * 0.02); p.R.el.rotation.set(-1.9, 0, 0); }
+    if (name === 'frantic') {
+      // a scared parent: hands to the head, then pointing at the house, pacing on the spot
+      const cyc = (tt * 0.35) % 1;
+      if (cyc < 0.45) { p.L.sh.rotation.set(-2.5, 0, 0.5); p.L.el.rotation.x = -1.9; p.R.sh.rotation.set(-2.5, 0, -0.5); p.R.el.rotation.x = -1.9; p.head.rotation.x = 0.15 + Math.sin(tt * 3) * 0.08; }
+      else { p.R.sh.rotation.set(-1.45 + Math.sin(tt * 6) * 0.12, 0, -0.2); p.R.el.rotation.x = -0.1; p.L.sh.rotation.set(-0.6, 0, 0.3); p.L.el.rotation.x = -1.2; }
+      const step = Math.sin(tt * 2.6); p.LL.hp.rotation.x = Math.max(0, step) * -0.35; p.LL.kn.rotation.x = Math.max(0, step) * 0.6;
+      p.RL.hp.rotation.x = Math.max(0, -step) * -0.35; p.RL.kn.rotation.x = Math.max(0, -step) * 0.6;
+      p.spine.rotation.x = 0.08 + br * 0.03;
+    }
+    if (name === 'wave') {
+      // waving someone over: big arm sweeps
+      p.R.sh.rotation.set(-2.6, 0, -0.3 - Math.sin(tt * 5) * 0.4); p.R.el.rotation.x = -0.4 - Math.sin(tt * 5) * 0.3;
+    }
+    // talking: forearms rise and the hands gesture in time with speech
+    if (talk > 0 && name !== 'frantic' && name !== 'wave') {
+      const g1 = Math.sin(tt * 3.7), g2 = Math.sin(tt * 2.9 + 1.3);
+      if (name !== 'point' && name !== 'arms_folded') {
+        p.L.sh.rotation.x += (-0.35 + g1 * 0.12) * talk; p.L.el.rotation.x += (-0.9 + g2 * 0.25) * talk; p.L.sh.rotation.z += 0.12 * talk;
+      }
+      if (name !== 'arms_folded') { p.R.sh.rotation.x += (-0.25 + g2 * 0.1) * talk; p.R.el.rotation.x += (-0.8 + g1 * 0.3) * talk; }
+      else { p.L.el.rotation.x += g1 * 0.15 * talk; }
+      p.spine.rotation.y += g1 * 0.04 * talk;
+    }
+  } else if (name === 'kneel') {
+    p.hips.position.y = 0.5; p.spine.rotation.x = 0.35 + br * 0.02;
+    p.LL.hp.rotation.x = -1.5; p.LL.kn.rotation.x = 1.5; p.RL.hp.rotation.x = 0.2; p.RL.kn.rotation.x = 1.9; p.RL.an.rotation.x = 0.6;
+    p.L.sh.rotation.set(-0.9 + Math.sin(tt * 1.2) * 0.1, 0, 0.1); p.L.el.rotation.x = -0.5; p.R.sh.rotation.set(-0.8, 0, -0.1); p.R.el.rotation.x = -0.6 + Math.sin(tt * 1.7) * 0.1;
+    p.head.rotation.x = 0.4; p.head.rotation.y = Math.sin(tt * 0.5) * 0.2;
   } else if (name === 'lie') {
     p.hips.position.y = 0.12; p.hips.rotation.x = -Math.PI / 2;
-    p.head.rotation.y = 0.5; p.L.sh.rotation.set(-0.3, 0, 0.6); p.R.sh.rotation.set(0.2, 0, -0.9); p.R.el.rotation.x = -0.8;
+    // shallow breaths, a cough now and then that jerks the chest and head
+    const coughing = (tt % 7) < 0.6 && !person.still;
+    const c = coughing ? Math.abs(Math.sin(tt * 18)) : 0;
+    const shallow = Math.sin(tt * 2.6);
+    p.spine.scale.set(1 + shallow * 0.012, 1, 1 + shallow * 0.03 + c * 0.03);
+    p.spine.rotation.x = shallow * 0.01 - c * 0.08;
+    p.head.rotation.y = 0.5; p.head.rotation.x = -c * 0.2;
+    p.L.sh.rotation.set(-0.3, 0, 0.6); p.R.sh.rotation.set(0.2, 0, -0.9); p.R.el.rotation.x = -0.8;
+    p.R.wr.rotation.x = c * 0.3; p.L.el.rotation.x = -0.2 - c * 0.15;
     p.LL.hp.rotation.x = -0.1; p.LL.kn.rotation.x = 0.35; p.RL.hp.rotation.set(0.05, 0, -0.08);
-    p.spine.rotation.x = br * 0.3;
+    p.LL.an.rotation.x = 0.5; p.RL.an.rotation.x = 0.6;
   } else if (name === 'drag') {
-    p.hips.position.y = 0.16; p.hips.rotation.x = -Math.PI / 2 + 0.3; p.head.rotation.x = 0.4;
-    p.L.sh.rotation.set(-2.8, 0, 0.2); p.R.sh.rotation.set(-2.8, 0, -0.2);
-    p.LL.kn.rotation.x = 0.1; p.RL.kn.rotation.x = 0.2;
+    // pulled by the collar: arms trail up over the head, legs and head sway with each step
+    const m = person.move || 0, ph = (person.dragPhase || 0);
+    const sw = Math.sin(ph) * m;
+    p.hips.position.y = 0.16; p.hips.rotation.x = -Math.PI / 2 + 0.3; p.hips.rotation.z = sw * 0.06;
+    p.head.rotation.x = 0.4 + Math.abs(Math.sin(ph * 0.5)) * 0.15 * m; p.head.rotation.y = sw * 0.3;
+    p.L.sh.rotation.set(-2.8, 0, 0.2 + sw * 0.1); p.R.sh.rotation.set(-2.8, 0, -0.2 + sw * 0.1);
+    p.L.el.rotation.x = -0.2; p.R.el.rotation.x = -0.25;
+    p.LL.hp.rotation.set(0.05 + sw * 0.1, 0, 0.06); p.RL.hp.rotation.set(0.05 - sw * 0.1, 0, -0.06);
+    p.LL.kn.rotation.x = 0.1 + Math.max(0, sw) * 0.2; p.RL.kn.rotation.x = 0.2 + Math.max(0, -sw) * 0.2;
+    p.LL.an.rotation.x = 0.8; p.RL.an.rotation.x = 0.8;
   } else if (name === 'sit_slump') {
-    p.hips.position.y = 0.2; p.LL.hp.rotation.x = -1.4; p.RL.hp.rotation.x = -1.3; p.spine.rotation.x = 0.4; p.head.rotation.x = 0.5;
-    p.L.sh.rotation.z = 0.3; p.R.sh.rotation.z = -0.3;
+    p.hips.position.y = 0.2; p.LL.hp.rotation.x = -1.4; p.RL.hp.rotation.x = -1.3; p.spine.rotation.x = 0.4 + br * 0.02; p.head.rotation.x = 0.5;
+    p.L.sh.rotation.z = 0.3; p.R.sh.rotation.z = -0.3; p.LL.kn.rotation.x = 1.3; p.RL.kn.rotation.x = 1.2;
   }
 }
 
