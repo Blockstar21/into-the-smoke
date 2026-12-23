@@ -21,7 +21,7 @@ export class Input {
   clearEdges() { this.edges.clear(); }
 
   bind() {
-    const keymap = { KeyE: 'act', KeyQ: 'tool', Tab: 'tool', KeyC: 'crouch', ControlLeft: 'crouch', KeyF: 'pattern', KeyM: 'mayday', Escape: 'pause', KeyP: 'pause', KeyR: 'radio', KeyV: 'wipe', Enter: 'confirm' };
+    const keymap = { KeyE: 'act', KeyQ: 'tool', Tab: 'tool', KeyC: 'crouch', ControlLeft: 'crouch', KeyF: 'pattern', KeyM: 'mayday', Escape: 'pause', KeyP: 'pause', KeyR: 'radio', KeyV: 'wipe', KeyT: 'tic', Enter: 'confirm' };
     addEventListener('keydown', e => {
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       this.lastDevice = 'keyboard';
@@ -134,7 +134,7 @@ export class Input {
     const prev = this.pad.prev;
     const edge = (i, name) => { if (b(i) && !prev[i]) { this.press(name); this.lastDevice = 'pad'; } };
     edge(0, 'act'); edge(0, 'confirm'); edge(1, 'crouch'); edge(1, 'back'); edge(2, 'tool'); edge(3, 'pattern');
-    edge(8, 'mayday'); edge(9, 'pause'); edge(12, 'up'); edge(13, 'down'); edge(14, 'left'); edge(15, 'right'); edge(5, 'radio'); edge(5, 'wipe');
+    edge(8, 'mayday'); edge(9, 'pause'); edge(12, 'up'); edge(13, 'down'); edge(14, 'left'); edge(15, 'right'); edge(5, 'radio'); edge(5, 'wipe'); edge(12, 'tic');
     this.pad.prev = p.buttons.map((_, i) => b(i));
     const lx = dz(p.axes[0] || 0), ly = dz(p.axes[1] || 0), rx = dz(p.axes[2] || 0), ry = dz(p.axes[3] || 0);
     if (Math.abs(lx) + Math.abs(ly) + Math.abs(rx) + Math.abs(ry) > 0.1) this.lastDevice = 'pad';

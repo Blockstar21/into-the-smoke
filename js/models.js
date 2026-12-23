@@ -634,6 +634,25 @@ export function makeViewModel() {
 }
 function V3(x, y, z) { return new THREE.Vector3(x, y, z); }
 
+// Handheld thermal imaging camera: rugged yellow body, big handle, screen on the back.
+export function makeThermalCam() {
+  const g = new THREE.Group();
+  const shell = mat('#e0b118', 0.45, 0.05, { physical: true, clearcoat: 0.4 });
+  const rubber = mat('#1b1c1e', 0.8);
+  const body = softBox(0.15, 0.11, 0.09, 0.03, shell, 0.006, 4); g.add(body);
+  const bump = softBox(0.16, 0.12, 0.03, 0.02, rubber, 0.004, 5); bump.position.z = -0.045; g.add(bump);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.03, 18), mat('#111', 0.2, 0.6)); lens.rotation.x = Math.PI / 2; lens.position.set(0.03, 0.01, -0.065); g.add(lens);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.019, 18), mat('#2a1a3a', 0.05, 0.8)); glass.position.set(0.03, 0.01, -0.081); glass.rotation.y = Math.PI; g.add(glass);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.016, 10, 20, Math.PI), rubber); handle.position.set(0, -0.055, 0); handle.rotation.set(0, Math.PI / 2, Math.PI); g.add(handle);
+  const bezel = rbox(0.13, 0.095, 0.01, 0.01, rubber); bezel.position.z = 0.047; g.add(bezel);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.112, 0.08), new THREE.MeshBasicMaterial({ color: '#000000', toneMapped: false })); screen.position.z = 0.053; g.add(screen);
+  const hud = new THREE.Mesh(new THREE.PlaneGeometry(0.112, 0.08), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false })); hud.position.z = 0.0535; g.add(hud);
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.006, 5, 16, Math.PI), rubber); strap.position.set(-0.08, 0, 0); strap.rotation.y = Math.PI / 2; g.add(strap);
+  g.userData.screen = screen; g.userData.hud = hud;
+  g.traverse(c => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = false; } });
+  return g;
+}
+
 // ---------------------------------------------------------------- fire engine
 export function makeEngine(opts = {}) {
   const g = new THREE.Group();

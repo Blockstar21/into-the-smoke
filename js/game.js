@@ -323,6 +323,7 @@ export class Game {
       spray: { keyboard: 'Space or the left mouse button', pad: 'RT', touch: 'the SPRAY button', xr: 'the right trigger' },
       pattern: { keyboard: 'F', pad: 'Y', touch: 'the FOG button', xr: 'B on the right controller' },
       wipe: { keyboard: 'V', pad: 'RB', touch: 'the WIPE MASK button', xr: '' },
+      tic: { keyboard: 'T', pad: 'up on the D-pad', touch: 'the TIC button', xr: '' },
       mayday: { keyboard: 'M', pad: 'the View button', touch: 'the MAYDAY button', xr: 'X on the left controller' },
     };
     return (map[k] || {})[d] || '';
@@ -419,7 +420,7 @@ export class Game {
     this.fx = new FireSystem(this.W.root, this.audio);
     this.stream = new Stream(this.fx);
     this.P = { pos: V(0, 0, 0), yaw: 0, pitch: 0, crouch: false, eye: STAND, air: 4500, health: 100, masked: false, onAir: false, tools: [], tool: 'hands', hose: null, pattern: 'straight', stillT: 0, breathT: 0, hurtT: 0, lowAir: false };
-    this.ambulance = null; this.gloveWear = { wet: 0, soot: 0, dripT: 0, lastWet: -1, lastSoot: -1 };
+    this.ambulance = null; this.ticOn = false; this.gloveWear = { wet: 0, soot: 0, dripT: 0, lastWet: -1, lastSoot: -1 };
     this.visorHits = 0; this.visorBreath = 0; this.visorWipe = false; if (this.ui && this.ui.visorReset) this.ui.visorReset();
     this.S = {}; this.V = null; this.objectives = []; this.timers = []; this.time = 0;
     this.puddles = []; this.streamMesh = null;
@@ -529,6 +530,7 @@ export class Game {
     MD.WIND.time.value += dt;
     if (this.running && !this.paused && this.W) this.step(dt);
     else { this.input.frame(dt); if (this.preview && this.W) this.previewStep(dt); }
+    if (this.W && this.ticOn && this.running && !this.xr.session) this.renderThermal(dt);
     if (this.W) {
       if (this.usePost()) {
         try {
@@ -582,6 +584,7 @@ export class Game {
     if (this.input.take('crouch') || (xr && xr.crouch)) { P.crouch = !P.crouch; this.T.crouch++; }
     if (this.input.take('pattern') || (xr && xr.pattern)) { P.pattern = P.pattern === 'straight' ? 'fog' : 'straight'; this.T.pattern++; this.audio.click(); this.ui.tool(P.tool, P.pattern); if (P.tool === 'nozzle') this.handAnim = { kind: 'twist', t: 0, dur: 0.55, dir: P.pattern === 'fog' ? 1 : -1 }; }
     if (this.input.take('mayday') || (xr && xr.mayday)) this.mayday();
+    if (this.input.take('tic') && P.masked && !this.xr.session) { this.ticOn = !this.ticOn; this.audio.click(); this.T.tic = (this.T.tic || 0) + 1; if (this.ticOn && !this.ticTipped) { this.ticTipped = true; this.tip('Thermal camera up. Hot gas glows white near the ceiling, and people show up warm through the smoke.', 5); } }
     if (this.input.take('wipe') && P.masked && !this.xr.session) {
       this.handAnim = { kind: 'wipe', t: 0, dur: 0.7 }; this.audio.click(); this.T.wipe = (this.T.wipe || 0) + 1;
     }
@@ -1065,6 +1068,21 @@ export class Game {
       vm.right.rotation.set(b.rr.x + sw * 1.5, b.rr.y, b.rr.z); vm.left.rotation.set(b.lr.x - sw * 1.5, b.lr.y, b.lr.z);
     }
     this.vmOff = off;
+    // thermal camera held up in the left hand, screen toward you
+    this.ticBlend = (this.ticBlend || 0) + ((this.ticOn ? 1 : 0) - (this.ticBlend || 0)) * Math.min(1, dt * 8);
+    if (!this.ticCam) { this.ticCam = MD.makeThermalCam(); vm.root.add(this.ticCam); }
+    this.ticCam.visible = this.ticBlend > 0.02;
+    if (this.ticCam.visible) {
+      const tb = this.ticBlend;
+      this.ticCam.position.set(-0.13, -0.12 - (1 - tb) * 0.3 + Math.sin(t * 1.3) * 0.003, -0.36);
+      this.ticCam.rotation.set(0.08, 0.22, 0.04);
+      const hq = this.ticCam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 + 0.25, 0, 0)));
+      const target = V(0, -0.085, 0.01).applyQuaternion(this.ticCam.quaternion).add(this.ticCam.position);
+      vm.left.quaternion.slerp(hq, tb); vm.left.position.lerp(target.sub(V(0, -0.03, -0.1).applyQuaternion(vm.left.quaternion)), tb);
+      if (vm.left.userData.glove && tb > 0.5 && !this.ticGrip) { this.ticGrip = true; vm.left.userData.glove.userData.curl([0.85, 0.9, 0.92, 0.95], 0.7, 0); }
+      if (P.tool === 'axe') vm.halligan.visible = tb < 0.5;
+    }
+    if (!this.ticOn && this.ticGrip && this.ticBlend < 0.1) { this.ticGrip = false; if (vm.setGrip) vm.setGrip(P.tool); this.gripT = -1; if (P.tool === 'axe') vm.halligan.visible = true; }
     // dragging a victim: both fists locked on the collar and air-pack straps, tugging with every step
     if (this.V && this.V.dragging && P.tool === 'hands') {
       const ph = this.bobT || 0, tug = moving ? Math.max(0, Math.sin(ph)) : 0, strain = (Math.random() - 0.5) * 0.004 * (moving ? 1 : 0.3);
@@ -1121,6 +1139,78 @@ export class Game {
         this.fx.glass.spawn({ pos: p, vel: V(0, -0.2, 0), life: 0.7, size0: 0.012, size1: 0.01, alpha: 0.7, color: new THREE.Color('#cfe2ee'), gravity: -9.8, stretch: 2.2 });
       }
     }
+  }
+
+  // Thermal imaging: render the scene with a heat shader into the camera's screen, about 15 times a second.
+  // Hot gas layers, fires and anything near them glow white to yellow; people show warm; smoke is invisible.
+  renderThermal(dt) {
+    this.ticT = (this.ticT || 0) - dt; if (this.ticT > 0 || !this.ticCam) return; this.ticT = 1 / 15;
+    if (!this.ticRT) {
+      this.ticRT = new THREE.WebGLRenderTarget(192, 144);
+      this.ticCam.userData.screen.material.map = this.ticRT.texture; this.ticCam.userData.screen.material.color.set('#ffffff'); this.ticCam.userData.screen.material.needsUpdate = true;
+      this.ticMat = new THREE.ShaderMaterial({
+        uniforms: { fires: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, nf: { value: 0 }, layerY: { value: 99 }, roomTemp: { value: 20 }, box: { value: new THREE.Vector4(-1e3, 1e3, -1e3, 1e3) }, ambient: { value: 20 }, body: { value: 0 }, time: { value: 0 } },
+        vertexShader: 'varying vec3 wp; void main(){ vec4 w = modelMatrix * vec4(position,1.0); wp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: `uniform vec4 fires[8]; uniform int nf; uniform float layerY, roomTemp, ambient, body, time; uniform vec4 box; varying vec3 wp;
+          vec3 pal(float t){ t = clamp(t, 0.0, 1.0); vec3 c = vec3(t); if (t > 0.72) c = mix(vec3(1.0), vec3(1.0, 0.85, 0.2), (t - 0.72) / 0.14); if (t > 0.86) c = mix(vec3(1.0, 0.85, 0.2), vec3(1.0, 0.25, 0.05), (t - 0.86) / 0.14); return c; }
+          void main(){
+            float temp = ambient;
+            bool inRoom = wp.x > box.x && wp.x < box.y && wp.z > box.z && wp.z < box.w;
+            if (inRoom) { float k = smoothstep(layerY - 0.6, layerY + 0.2, wp.y); temp += (roomTemp - ambient) * (0.15 + 0.85 * k); }
+            for (int i = 0; i < 8; i++) { if (i >= nf) break; vec4 f = fires[i]; float d = distance(wp, f.xyz); temp += f.w * 650.0 * exp(-d * d / 1.4); }
+            temp = max(temp, body);
+            float t = temp < 80.0 ? (temp - 15.0) / 90.0 : 0.72 + (temp - 80.0) / 1400.0;
+            float n = fract(sin(dot(gl_FragCoord.xy + time, vec2(12.9898, 78.233))) * 43758.5453);
+            gl_FragColor = vec4(pal(t) + (n - 0.5) * 0.04, 1.0);
+          }`,
+      });
+      this.ticBody = this.ticMat.clone(); this.ticBody.uniforms = THREE.UniformsUtils.clone(this.ticMat.uniforms);
+      this.ticHudCanvas = document.createElement('canvas'); this.ticHudCanvas.width = 192; this.ticHudCanvas.height = 144;
+      this.ticHudTex = new THREE.CanvasTexture(this.ticHudCanvas); this.ticCam.userData.hud.material.map = this.ticHudTex; this.ticCam.userData.hud.material.needsUpdate = true;
+    }
+    const u = this.ticMat.uniforms, fires = this.fx.fires.filter(f => !f.out && !f.hidden && f.intensity > 0.02).slice(0, 8);
+    fires.forEach((f, i) => u.fires.value[i].set(f.pos.x, f.pos.y + f.height * 0.4, f.pos.z, f.intensity * Math.min(1.5, f.radius + 0.3)));
+    u.nf.value = fires.length; u.time.value = this.time;
+    const room = this.roomOf();
+    if (room && room.maxX !== undefined) { u.layerY.value = this.layerY(room); u.roomTemp.value = room.temp; u.box.value.set(room.minX, room.maxX, room.minZ, room.maxZ); }
+    else { u.layerY.value = 99; u.roomTemp.value = 20; u.box.value.set(1e3, -1e3, 1e3, -1e3); }
+    u.ambient.value = this.night ? 12 : 22;
+    for (const k of ['fires', 'nf', 'layerY', 'roomTemp', 'box', 'ambient', 'time']) this.ticBody.uniforms[k].value = u[k].value;
+    this.ticBody.uniforms.body.value = 36;
+    // people get the warm-body version of the shader
+    const people = []; const addP = o => o && o.traverse(c => { if (c.isMesh) people.push([c, c.material]); });
+    for (const n of this.W.npcs) addP(n.group); if (this.V && this.V.obj) addP(this.V.obj.group || this.V.obj);
+    for (const [m] of people) m.material = this.ticBody;
+    const hide = [this.vm.root, this.fx.group, this.bodyModel && this.bodyModel.group, this.sky].filter(Boolean);
+    this.scene.traverse(o => { if ((o.isSprite || o.isPoints || o.isInstancedMesh || (o.material && o.material.isShaderMaterial && o.material !== this.ticBody)) && o.visible) hide.push(o); });
+    const vis = hide.map(o => o.visible); hide.forEach(o => { o.visible = false; });
+    const fog = this.scene.fog, bg = this.scene.background, ov = this.scene.overrideMaterial;
+    this.scene.fog = null; this.scene.background = new THREE.Color('#050505'); this.scene.overrideMaterial = this.ticMat;
+    const fov = this.camera.fov; this.camera.fov = 50; this.camera.updateProjectionMatrix();
+    const tm = this.renderer.toneMapping; this.renderer.toneMapping = THREE.NoToneMapping;
+    const prevRT = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.ticRT);
+    // people keep their own (warm) material, so skip the override for them by rendering twice
+    this.renderer.render(this.scene, this.camera);
+    this.scene.overrideMaterial = null;
+    const others = []; this.scene.traverse(o => { if (o.isMesh && o.visible && o.material !== this.ticBody) { others.push(o); o.visible = false; } });
+    this.renderer.autoClear = false; this.renderer.render(this.scene, this.camera); this.renderer.autoClear = true;
+    others.forEach(o => { o.visible = true; });
+    this.renderer.setRenderTarget(prevRT);
+    this.renderer.toneMapping = tm; this.camera.fov = fov; this.camera.updateProjectionMatrix();
+    this.scene.fog = fog; this.scene.background = bg; this.scene.overrideMaterial = ov;
+    hide.forEach((o, i) => { o.visible = vis[i]; });
+    for (const [m, mt] of people) m.material = mt;
+    // readout: temperature where you're aiming, and a crosshair
+    const x = this.ticHudCanvas.getContext('2d'); x.clearRect(0, 0, 192, 144);
+    const aim = V(0, 0, -3).applyQuaternion(this.camera.getWorldQuaternion(new THREE.Quaternion())).add(this.camera.getWorldPosition(V()));
+    let tc = u.ambient.value; if (room && room.maxX !== undefined) tc += (room.temp - tc) * (aim.y > u.layerY.value ? 1 : 0.15);
+    for (const f of fires) { const d = aim.distanceTo(f.pos); tc += f.intensity * 650 * Math.exp(-d * d / 1.4); }
+    x.strokeStyle = 'rgba(120,255,140,0.9)'; x.lineWidth = 2; x.strokeRect(86, 62, 20, 20);
+    x.fillStyle = 'rgba(120,255,140,0.95)'; x.font = 'bold 18px Arial'; x.fillText(Math.round(tc * 9 / 5 + 32) + '°F', 8, 22);
+    const bar = x.createLinearGradient(178, 136, 178, 10); bar.addColorStop(0, '#000'); bar.addColorStop(0.6, '#fff'); bar.addColorStop(0.8, '#ffd84a'); bar.addColorStop(1, '#ff4010');
+    x.fillStyle = bar; x.fillRect(176, 10, 8, 126);
+    this.ticHudTex.needsUpdate = true;
   }
 
   // One-shot hand movements: reaching for things, feeling a door with the back of the glove,
