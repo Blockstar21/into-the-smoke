@@ -1068,12 +1068,65 @@ export function makeWindow(w = 1.1, h = 1.2, opts = {}) {
   for (const sx of [-1, 1]) { const s = rbox(0.06, h, depth, 0.012, frame); at(s, sx * (w / 2), 0, 0); g.add(s); }
   for (const sy of [-1, 1]) { const s = rbox(w + 0.06, 0.06, depth, 0.012, frame); at(s, 0, sy * (h / 2), 0); g.add(s); }
   const mid = rbox(w, 0.04, 0.06, 0.01, frame); g.add(mid);
+  // muntins split each sash into panes, and a head casing caps the window outside
+  const mun = mat(opts.frame || '#f4f1ea', 0.45);
+  for (const fx of [-1 / 6, 1 / 6]) { const m = rbox(0.022, h - 0.06, 0.03, 0.006, mun); at(m, fx * w * 1.5 / 1.5, 0, 0.02); m.position.x = fx * w; g.add(m); }
+  const head = rbox(w + 0.22, 0.09, 0.05, 0.015, frame); at(head, 0, h / 2 + 0.07, depth / 2 + 0.02); g.add(head);
+  for (const sx of [-1, 1]) { const cas = rbox(0.08, h + 0.06, 0.03, 0.01, frame); at(cas, sx * (w / 2 + 0.07), 0, depth / 2 + 0.012); g.add(cas); }
   const sill = rbox(w + 0.2, 0.04, depth + 0.1, 0.012, frame); at(sill, 0, -h / 2 - 0.03, 0.04); g.add(sill);
   const glassMat = opts.dark
     ? new THREE.MeshPhysicalMaterial({ color: '#1c140e', roughness: 0.25, metalness: 0, transparent: true, opacity: 0.92, clearcoat: 1 })
     : new THREE.MeshPhysicalMaterial({ color: '#9fb4c2', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.28, clearcoat: 1 });
   const glass = mesh(new THREE.PlaneGeometry(w - 0.04, h - 0.04), glassMat, false); g.add(glass);
   g.userData.glass = glass;
+  return g;
+}
+
+// ---------------------------------------------------------------- house exterior pieces
+// Louvered shutter.
+export function makeShutter(h = 1.3, w = 0.42, color = '#2c3a33') {
+  const g = new THREE.Group(); const m = mat(color, 0.55);
+  for (const sx of [-1, 1]) { const st = rbox(0.06, h, 0.035, 0.01, m); at(st, sx * (w / 2 - 0.03), 0, 0); g.add(st); }
+  for (const sy of [-1, 0, 1]) { const r = rbox(w, 0.06, 0.035, 0.01, m); at(r, 0, sy * (h / 2 - 0.03), 0); g.add(r); }
+  const n = Math.floor(h / 0.055);
+  for (let i = 0; i < n; i++) { const l = rbox(w - 0.1, 0.045, 0.012, 0.005, m); at(l, 0, -h / 2 + 0.06 + i * ((h - 0.12) / n), 0, -0.6); g.add(l); }
+  return g;
+}
+// Outdoor AC condenser: round-cornered cabinet with coil fins, top fan grille and service panel.
+export function makeCondenser() {
+  const g = new THREE.Group();
+  const cab = mat('#cfd2cc', 0.5, 0.3);
+  const pad = rbox(0.95, 0.08, 0.95, 0.02, mat('#9a968c', 0.9)); at(pad, 0, 0.04, 0); g.add(pad);
+  const body = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.72, 4, 1, true), mat('#4a4e50', 0.6, 0.6)); body.rotation.y = Math.PI / 4; body.position.y = 0.48; g.add(body);
+  for (let i = 0; i < 4; i++) { const post = capsule(0.035, 0.7, cab, 8); const a = i / 4 * Math.PI * 2 + Math.PI / 4; at(post, Math.cos(a) * 0.42, 0.48, Math.sin(a) * 0.42); g.add(post); }
+  for (let k = 0; k < 14; k++) { const ring = mesh(new THREE.TorusGeometry(0.43, 0.004, 4, 4), cab); ring.rotation.set(Math.PI / 2, 0, Math.PI / 4); ring.position.y = 0.16 + k * 0.047; g.add(ring); }
+  const top = rbox(0.66, 0.05, 0.66, 0.025, cab); at(top, 0, 0.86, 0); g.add(top);
+  const grille = mesh(new THREE.CircleGeometry(0.26, 28), mat('#151617', 0.6)); at(grille, 0, 0.89, 0, -Math.PI / 2); g.add(grille);
+  for (let k = 1; k <= 4; k++) { const r = mesh(new THREE.TorusGeometry(0.065 * k, 0.004, 4, 28), mat('#2a2b2c', 0.5, 0.5)); r.rotation.x = Math.PI / 2; r.position.y = 0.895; g.add(r); }
+  const hubC = cyl(0.04, 0.04, 0.03, mat('#2a2b2c', 0.5, 0.5), 14); hubC.position.y = 0.9; g.add(hubC);
+  const panel = rbox(0.22, 0.32, 0.02, 0.01, cab); at(panel, 0.18, 0.6, 0.305, 0, Math.PI / 4); g.add(panel);
+  const lines = capsule(0.018, 0.5, mat('#1a1a1a', 0.8), 6); at(lines, -0.25, 0.45, -0.3, 0, 0, 0.1); g.add(lines);
+  const disc = rbox(0.18, 0.26, 0.08, 0.015, mat('#8d9196', 0.5, 0.5)); at(disc, -0.25, 1.0, -0.45); g.add(disc);
+  return g;
+}
+// Electric meter and its round glass.
+export function makeMeter() {
+  const g = new THREE.Group();
+  const base = rbox(0.28, 0.4, 0.1, 0.03, mat('#8d9196', 0.45, 0.6)); g.add(base);
+  const glass = mesh(lathe([[0, 0.12], [0.09, 0.11], [0.1, 0.05], [0.1, 0]], 18), new THREE.MeshPhysicalMaterial({ color: '#e8eef2', transmission: 0.8, roughness: 0.05, transparent: true, opacity: 0.5 }));
+  glass.rotation.x = Math.PI / 2; at(glass, 0, 0.03, 0.05); glass.rotation.x = Math.PI / 2; g.add(glass);
+  const conduit = capsule(0.025, 0.9, mat('#8d9196', 0.45, 0.6), 8); at(conduit, 0, -0.65, 0); g.add(conduit);
+  return g;
+}
+// Brick chimney with a flue cap.
+export function makeChimney(h = 2.2) {
+  const g = new THREE.Group();
+  const b = TX.brick();
+  const bm = mat('#ffffff', 0.85, 0, { map: b.map, normalMap: b.normalMap });
+  const stack = rbox(0.7, h, 0.6, 0.02, bm); stack.position.y = h / 2; g.add(stack);
+  const crown = rbox(0.82, 0.08, 0.72, 0.02, mat('#8a8780', 0.85)); crown.position.y = h + 0.04; g.add(crown);
+  const flue = cyl(0.1, 0.1, 0.25, mat('#6a6e72', 0.5, 0.6), 14); flue.position.y = h + 0.2; g.add(flue);
+  const cap = mesh(new THREE.ConeGeometry(0.2, 0.08, 16), mat('#4a4e52', 0.5, 0.7)); cap.position.y = h + 0.38; g.add(cap);
   return g;
 }
 

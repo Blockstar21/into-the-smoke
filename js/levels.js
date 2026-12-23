@@ -32,6 +32,40 @@ function roofGable(G, x1, x2, z1, z2, wallH, rise, overhang = 0.5) {
   }
 }
 
+// Roof trim for a gable roof running along x: ridge cap, soffits, gutters with downspouts, rake boards.
+// parent can be the world root (world coordinates) or a house group (local coordinates).
+function roofTrim(parent, x1, x2, zc, halfD, wallH, rise, overhang, o = {}) {
+  const white = MD.mat(o.trim || '#f0ede6', 0.5);
+  const len = x2 - x1 + 2 * overhang, xc = (x1 + x2) / 2, half = halfD + overhang;
+  const ridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, len - 0.1, 4, 10), MD.mat('#2c2b2a', 0.85));
+  ridge.rotation.z = Math.PI / 2; ridge.scale.set(1, 1, 0.75); ridge.position.set(xc, wallH + rise + 0.12, zc); parent.add(ridge);
+  const gutterM = MD.mat(o.gutter || '#ece9e2', 0.4, 0.3);
+  for (const s of [-1, 1]) {
+    const soffit = MD.rbox(len, 0.03, overhang, 0.01, white); soffit.position.set(xc, wallH - 0.08, zc + s * (halfD + overhang / 2)); parent.add(soffit);
+    const g = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, len, 12, 1, true, 0, Math.PI), gutterM);
+    g.material = gutterM.clone(); g.material.side = THREE.DoubleSide;
+    g.rotation.set(Math.PI, 0, Math.PI / 2);
+    g.position.set(xc, wallH - 0.02, zc + s * (half + 0.05)); parent.add(g);
+    const lip = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, len, 3, 6), gutterM); lip.rotation.z = Math.PI / 2; lip.position.set(xc, wallH + 0.04, zc + s * (half + 0.12)); parent.add(lip);
+    for (const ex of [x1 - overhang + 0.15, x2 + overhang - 0.15]) {
+      const dsM = MD.mat(o.gutter || '#ece9e2', 0.4, 0.3);
+      const down = MD.rbox(0.07, wallH - 0.1, 0.05, 0.02, dsM); down.position.set(ex, (wallH - 0.1) / 2, zc + s * (halfD + 0.05)); parent.add(down);
+      const elbow = MD.rbox(0.07, 0.05, half - halfD + 0.12, 0.02, dsM); elbow.position.set(ex, wallH - 0.08, zc + s * (halfD + (half - halfD) / 2 + 0.05)); parent.add(elbow);
+      const shoe = MD.rbox(0.07, 0.05, 0.3, 0.02, dsM); shoe.position.set(ex, 0.06, zc + s * (halfD + 0.2)); parent.add(shoe);
+      const splash = MD.rbox(0.25, 0.04, 0.5, 0.02, MD.mat('#9a968c', 0.9)); splash.position.set(ex, 0.02, zc + s * (halfD + 0.45)); parent.add(splash);
+    }
+  }
+  // rake boards along both gable edges
+  const slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
+  for (const ex of [x1 - overhang + 0.02, x2 + overhang - 0.02]) for (const s of [-1, 1]) {
+    const rake = MD.rbox(0.05, 0.2, slope, 0.015, white); rake.position.set(ex, wallH + rise / 2 - 0.02, zc + s * half / 2); rake.rotation.x = s * ang; parent.add(rake);
+  }
+  // corner boards
+  if (o.corners) for (const [cx, cz] of o.corners) { const cb = MD.rbox(0.12, wallH, 0.12, 0.02, white); cb.position.set(cx, wallH / 2, cz); parent.add(cb); }
+  if (o.chimney) { const ch = MD.makeChimney(rise + 0.75); ch.position.set(o.chimney[0], wallH + 0.05, o.chimney[1]); parent.add(ch); }
+  if (o.vents) for (const vx of o.vents) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.25, 12), MD.mat('#2a2b2c', 0.6, 0.4)); v.position.set(vx, wallH + rise * 0.55, zc - half * 0.4); parent.add(v); const vc = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.06, 12), MD.mat('#2a2b2c', 0.6, 0.4)); vc.position.set(vx, wallH + rise * 0.55 + 0.15, zc - half * 0.4); parent.add(vc); }
+}
+
 // Background house: shell, roof, windows. No inside.
 function bgHouse(G, x, z, ry, o = {}) {
   const grp = new THREE.Group();
@@ -56,7 +90,12 @@ function bgHouse(G, x, z, ry, o = {}) {
     const win = MD.makeWindow(1.0, 1.2); win.position.set(wx, 1.5, d / 2 + 0.02);
     win.userData.glass.material = (o.night && TX.rng(i * 7 + x)() > 0.4) ? lit : dark;
     grp.add(win);
+    if (!o.brick) for (const sx of [-1, 1]) { const sh = MD.makeShutter(1.3, 0.38, o.shutter || ['#2c3a33', '#28323e', '#3a2a24'][Math.abs(Math.round(x)) % 3]); sh.position.set(wx + sx * 0.74, 1.5, d / 2 + 0.03); grp.add(sh); }
   }
+  roofTrim(grp, -w / 2, w / 2, 0, d / 2, h, rise, 0.5, { corners: [[-w / 2, d / 2], [w / 2, d / 2], [-w / 2, -d / 2], [w / 2, -d / 2]], chimney: Math.abs(Math.round(x)) % 2 ? [w / 2 - 1.2, -0.8] : null, vents: [-w / 4] });
+  const stoop = MD.rbox(1.8, 0.16, 1.1, 0.04, SURF.concrete(150, 84)); stoop.position.set(-w / 2 + (Math.floor(n / 2) + 0.5) * (w / n), 0.08, d / 2 + 0.55); grp.add(stoop);
+  const lampC = MD.mat('#ffe2b0', 0.3, 0, { emissive: '#ffcf8a', emissiveIntensity: o.night ? 1.5 : 0.05 });
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.2, 10), lampC); lamp.position.set(-w / 2 + (Math.floor(n / 2) + 0.5) * (w / n) + 0.65, 2.1, d / 2 + 0.08); grp.add(lamp);
   grp.position.set(x, 0, z); grp.rotation.y = ry; G.W.root.add(grp);
   grp.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
   G.W.solid(body);
@@ -460,11 +499,33 @@ const L5 = {
     W.wall(-2, -5, -2, -1.2, { h: H, t: 0.14, inner: dry2 });
     W.wall(1, -5, 1, -1.2, { h: H, t: 0.14, inner: dry2 });
     roofGable(G, -7, 7, -5, 5, H, 1.9, 0.55);
+    roofTrim(W.root, -7, 7, 0, 5, H, 1.9, 0.55, { corners: [[-7.02, 5.02], [7.02, 5.02], [-7.02, -5.02], [7.02, -5.02]], chimney: [-4.6, -1.6], vents: [2.5, 4.2] });
+    // shutters on the front windows, AC condenser and meter on the side, hose bib, house numbers by the door
+    for (const [wx, h] of [[-5.8, 1.3], [-3.4, 1.3], [4, 1.2]]) for (const sx of [-1, 1]) { const sh = MD.makeShutter(h, 0.42, '#2c3a33'); sh.position.set(wx + sx * (0.65 + 0.31), h > 1.25 ? 1.55 : 1.6, 5.13); W.root.add(sh); }
+    const ac = MD.makeCondenser(); W.add(ac, 7.75, 0, -1.6); W.collider(7.25, 8.25, -2.1, -1.1, 'prop');
+    const meter = MD.makeMeter(); meter.rotation.y = Math.PI / 2; meter.position.set(7.15, 1.5, 0.8); W.root.add(meter);
+    const bib = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.12, 8), MD.mat('#b8862e', 0.3, 1)); bib.rotation.z = Math.PI / 2; bib.position.set(7.16, 0.5, 3.2); W.root.add(bib);
+    const reel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 20), MD.mat('#2f6a3a', 0.7)); reel.rotation.y = Math.PI / 2; reel.position.set(7.3, 0.4, 3.6); W.root.add(reel);
+    const mat_ = MD.rbox(0.9, 0.02, 0.5, 0.01, MD.mat('#5a4632', 0.95)); mat_.position.set(-1.2, 0.19, 5.45); W.root.add(mat_);
+    for (const px of [-2.4, 0.0]) { const pot = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.16, 0], [0.22, 0.32], [0.24, 0.34]].map(p => new THREE.Vector2(...p)), 18), MD.mat('#8a4e32', 0.8)); pot.position.set(px, 0.18, 6.4); W.root.add(pot); const plant = MD.makeBush((px * 5) | 0); plant.scale.setScalar(0.35); plant.position.set(px, 0.45, 6.4); W.root.add(plant); }
+    // porch rail between the columns and the steps
+    for (const [x1, x2] of [[-2.8, -1.95], [-0.45, 0.4]]) {
+      const top = MD.rbox(x2 - x1, 0.06, 0.08, 0.02, MD.mat('#f2efe8', 0.5)); top.position.set((x1 + x2) / 2, 1.05, 6.55); W.root.add(top);
+      const bot = MD.rbox(x2 - x1, 0.05, 0.06, 0.02, MD.mat('#f2efe8', 0.5)); bot.position.set((x1 + x2) / 2, 0.32, 6.55); W.root.add(bot);
+      for (let b = x1 + 0.1; b < x2 - 0.05; b += 0.13) { const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.72, 8), MD.mat('#f2efe8', 0.5)); bal.position.set(b, 0.68, 6.55); W.root.add(bal); }
+    }
     // porch
     const porch = MD.rbox(3.6, 0.2, 1.6, 0.05, SURF.concrete(150, 82)); porch.position.set(-1.2, 0.08, 5.9); W.root.add(porch);
     const step = MD.rbox(1.6, 0.1, 0.4, 0.03, SURF.concrete(150, 83)); step.position.set(-1.2, 0.04, 6.85); W.root.add(step);
     for (const x of [-2.8, 0.4]) { const col = new THREE.Mesh(new THREE.LatheGeometry([[0.1, 0], [0.12, 0.05], [0.08, 0.15], [0.08, 2.3], [0.12, 2.4], [0.12, 2.5]].map(p => new THREE.Vector2(...p)), 16), MD.mat('#f2efe8', 0.5)); col.position.set(x, 0.15, 6.5); col.castShadow = true; W.root.add(col); W.collider(x - 0.12, x + 0.12, 6.38, 6.62, 'prop'); }
-    const porchRoof = MD.rbox(3.8, 0.12, 1.9, 0.04, SURF.roof()); porchRoof.position.set(-1.2, 2.72, 5.95); porchRoof.rotation.x = 0.18; W.root.add(porchRoof);
+    { // small gable over the porch, ridge running out from the house
+      const rm = SURF.roof(); const half = 2.0, rise = 0.7, slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
+      for (const s2 of [-1, 1]) { const sl = MD.rbox(slope, 0.1, 1.9, 0.03, rm); sl.position.set(-1.2 + s2 * half / 2, 2.68 + rise / 2, 5.98); sl.rotation.z = -s2 * ang; W.root.add(sl); }
+      const tri = new THREE.Shape(); tri.moveTo(-half + 0.1, 0); tri.lineTo(half - 0.1, 0); tri.lineTo(0, rise - 0.05);
+      const ped = new THREE.Mesh(new THREE.ShapeGeometry(tri), MD.mat('#f2efe8', 0.5)); ped.material.side = THREE.DoubleSide; ped.position.set(-1.2, 2.62, 6.9); W.root.add(ped);
+      const beam = MD.rbox(3.7, 0.18, 0.14, 0.03, MD.mat('#f2efe8', 0.5)); beam.position.set(-1.2, 2.6, 6.85); W.root.add(beam);
+      const ridgeP = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 1.8, 4, 8), MD.mat('#2c2b2a', 0.85)); ridgeP.rotation.x = Math.PI / 2; ridgeP.position.set(-1.2, 2.68 + rise + 0.06, 5.98); W.root.add(ridgeP);
+    }
     const numSign = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.2), new THREE.MeshStandardMaterial({ map: TX.label(['1140'], { bg: '#20252b', fg: '#e8e2d0', w: 256, h: 96 }), roughness: 0.5 })); numSign.position.set(0.3, 2.2, 5.115); W.root.add(numSign);
     const porchLight = new THREE.PointLight('#ffd9a0', 4, 7, 1.8); porchLight.position.set(-0.1, 2.3, 5.5); W.root.add(porchLight);
 
