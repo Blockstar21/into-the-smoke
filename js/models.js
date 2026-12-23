@@ -2065,6 +2065,26 @@ export function makeTraumaBag() {
   return g;
 }
 
+// Oxygen for a rescued patient: a clear non-rebreather mask over nose and mouth, an elastic strap,
+// the reservoir bag under the chin, green tubing to a small cylinder set beside them.
+export function addOxygen(person, bottleParent, bottlePos) {
+  const head = person.parts.head, face = head.userData.face;
+  const clear = new THREE.MeshPhysicalMaterial({ color: '#e8f4ee', transparent: true, opacity: 0.45, roughness: 0.15, clearcoat: 1 });
+  const mask = mesh(new THREE.SphereGeometry(0.045, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), clear, false);
+  mask.rotation.x = Math.PI / 2; mask.scale.set(0.9, 1.15, 0.75); mask.position.set(0, -0.035, 0.112); (face || head).add(mask);
+  const rim = mesh(new THREE.TorusGeometry(0.041, 0.003, 5, 20), mat('#cfe0d8', 0.4)); rim.scale.set(0.9, 1.15, 1); rim.position.set(0, -0.035, 0.1); (face || head).add(rim);
+  const strap = mesh(new THREE.TorusGeometry(0.1, 0.0025, 4, 24), mat('#3a8a5a', 0.6)); strap.rotation.y = Math.PI / 2; strap.rotation.z = 0.15; strap.position.set(0, -0.005, 0.005); strap.scale.set(1, 0.92, 1.1); (face || head).add(strap);
+  const bag = mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshPhysicalMaterial({ color: '#9fd0b0', transparent: true, opacity: 0.55, roughness: 0.3 }), false);
+  bag.scale.set(1, 1.4, 0.7); bag.position.set(0, -0.11, 0.12); (face || head).add(bag);
+  if (bottleParent) {
+    const b = new THREE.Group();
+    const cyl = mesh(lathe([[0, 0], [0.045, 0.005], [0.05, 0.03], [0.05, 0.36], [0.035, 0.42], [0.012, 0.44], [0, 0.45]], 16), mat('#2a8a4a', 0.35, 0.3, { physical: true, clearcoat: 0.6 })); b.add(cyl);
+    const top = mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.06, 10), M.chrome); top.position.y = 0.48; b.add(top);
+    const gauge = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.01, 14), mat('#f0f0e8', 0.3)); gauge.rotation.x = Math.PI / 2; gauge.position.set(0, 0.5, 0.02); b.add(gauge);
+    b.position.copy(bottlePos); b.rotation.z = Math.PI / 2 - 0.15; bottleParent.add(b);
+  }
+}
+
 export function makeMannequin() {
   // Rescue dummy: heavy tan canvas body with straps, simplified face.
   const p = makePerson({ outfit: 'casual', shirt: '#9b7b4e', pants: '#7d633f', skin: '#9b7b4e', hair: '#5d4a30' });
