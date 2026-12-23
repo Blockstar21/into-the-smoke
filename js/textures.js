@@ -798,6 +798,21 @@ export function iris(color = '#4a3420') {
   });
 }
 
+// Helmet shell wear: scuffs through the finish, soot creeping up from the brim, heat-dulled patches.
+export function helmetWear(color = '#151515') {
+  return make('helm' + color, () => {
+    const S = 256, r = rng(191), c = canvas(S, S), x = c.getContext('2d');
+    x.fillStyle = color; x.fillRect(0, 0, S, S);
+    const light = new THREE.Color(color).getHSL({}).l > 0.5;
+    for (let i = 0; i < 160; i++) { x.strokeStyle = light ? `rgba(90,80,70,${0.08 + r() * 0.15})` : `rgba(200,190,175,${0.05 + r() * 0.12})`; x.lineWidth = 0.6 + r(); const px = r() * S, py = r() * S, a = r() * Math.PI; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * (4 + r() * 18), py + Math.sin(a) * (4 + r() * 18)); x.stroke(); }
+    const sg = x.createLinearGradient(0, 0, 0, S); sg.addColorStop(0, 'rgba(20,16,12,0.45)'); sg.addColorStop(0.35, 'rgba(20,16,12,0.08)'); sg.addColorStop(1, 'rgba(20,16,12,0)'); x.fillStyle = sg; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 14; i++) { const px = r() * S, py = r() * S * 0.5, rad = 10 + r() * 30; const g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, 'rgba(25,20,15,0.3)'); g.addColorStop(1, 'rgba(25,20,15,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
+    const rc = canvas(S, S), rx = rc.getContext('2d'); rx.fillStyle = '#404040'; rx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 30; i++) { const v = 120 + r() * 100; rx.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; rx.beginPath(); rx.arc(r() * S, r() * S, 6 + r() * 20, 0, Math.PI * 2); rx.fill(); }
+    return { map: toTex(c), roughnessMap: toTex(rc, [1, 1], false) };
+  });
+}
+
 // Hair: fine strands running one way.
 export function hair(color = '#2b1d14') {
   return make('hair' + color, () => {

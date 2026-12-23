@@ -584,20 +584,40 @@ export function pose(person, name, t = 0) {
   }
 }
 
-export function makeHelmet(color = '#151515') {
+export function makeHelmet(color = '#151515', num = '01') {
   const g = new THREE.Group();
-  const shell = mat(color, 0.25, 0.1, { physical: true, clearcoat: 1, clearcoatRoughness: 0.15 });
+  const hw = TX.helmetWear(color);
+  const shell = mat('#ffffff', 0.3, 0.05, { physical: true, map: hw.map, roughnessMap: hw.roughnessMap, clearcoat: 0.8, clearcoatRoughness: 0.25 });
   // traditional style: dome plus long rear brim
-  const dome = mesh(lathe([[0.128, -0.01], [0.13, 0], [0.125, 0.05], [0.1, 0.1], [0.06, 0.125], [0, 0.13]], 28), shell);
+  const dome = mesh(lathe([[0.128, -0.01], [0.13, 0], [0.125, 0.05], [0.1, 0.1], [0.06, 0.125], [0, 0.13]], 32), shell);
   dome.scale.set(1, 1, 1.12); g.add(dome);
   const brimShape = new THREE.Shape();
   brimShape.absellipse(0, -0.02, 0.17, 0.22, 0, Math.PI * 2);
   const hole = new THREE.Path(); hole.absellipse(0, 0, 0.122, 0.142, 0, Math.PI * 2, true); brimShape.holes.push(hole);
-  const brim = mesh(new THREE.ExtrudeGeometry(brimShape, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2, curveSegments: 32 }), shell);
+  const brimGeo = new THREE.ExtrudeGeometry(brimShape, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2, curveSegments: 40 });
+  // the brim curves down at the sides and sweeps down at the back, like a real leather-style helmet
+  { const p = brimGeo.attributes.position; for (let i = 0; i < p.count; i++) { const bx = p.getX(i), by = p.getY(i); const side = Math.max(0, Math.abs(bx) - 0.12) * 0.5, back = Math.max(0, -by - 0.12) * 0.35; p.setZ(i, p.getZ(i) + side + back); } brimGeo.computeVertexNormals(); }
+  const brim = mesh(brimGeo, shell);
   brim.rotation.x = Math.PI / 2; brim.position.set(0, -0.004, -0.02); g.add(brim);
-  for (let i = -3; i <= 3; i++) { const rib = capsule(0.008, 0.16, shell, 6); rib.rotation.set(Math.PI / 2, 0, 0); at(rib, i * 0.03, 0.12 - Math.abs(i) * 0.012, 0); rib.scale.set(1, 1, 1); g.add(rib); }
-  const front = rbox(0.09, 0.07, 0.02, 0.01, mat('#d8c27a', 0.4, 0.8)); at(front, 0, 0.06, 0.14, -0.2); g.add(front);
-  const shield = rbox(0.07, 0.05, 0.022, 0.008, mat('#8e1015', 0.5)); at(shield, 0, 0.062, 0.15, -0.2); g.add(shield);
+  for (let i = -3; i <= 3; i++) { const rib = capsule(0.008, 0.16, shell, 6); rib.rotation.set(Math.PI / 2, 0, 0); at(rib, i * 0.03, 0.12 - Math.abs(i) * 0.012, 0); g.add(rib); }
+  // reflective tape squares around the dome
+  const tape = mat('#d8f040', 0.4, 0, { emissive: '#3a4a00', emissiveIntensity: 0.35 });
+  for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI]) { const t = mesh(new THREE.CylinderGeometry(0.1315, 0.1295, 0.022, 8, 1, true, a - 0.22, 0.44), tape); t.scale.z = 1.12; t.position.y = 0.025; g.add(t); }
+  // brass bracket and a shaped leather front shield with the company number
+  const brass = mat('#c4a050', 0.3, 1);
+  const brk = mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0.125, 0.03), new THREE.Vector3(0, 0.13, 0.12), new THREE.Vector3(0, 0.1, 0.15)), 12, 0.006, 6), brass); g.add(brk);
+  const sh = new THREE.Shape(); sh.moveTo(-0.045, 0.03); sh.quadraticCurveTo(0, 0.058, 0.045, 0.03); sh.lineTo(0.042, -0.012); sh.quadraticCurveTo(0.03, -0.04, 0, -0.048); sh.quadraticCurveTo(-0.03, -0.04, -0.042, -0.012); sh.closePath();
+  const lt = TX.leather();
+  const shieldM = mat('#7e1016', 0.55, 0, { physical: true, normalMap: lt.normalMap, clearcoat: 0.4 });
+  const shield = mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 16 }), shieldM);
+  at(shield, 0, 0.065, 0.143, -0.25); g.add(shield);
+  const rim = mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: false, curveSegments: 16 }), mat('#e8e2d0', 0.5)); rim.scale.set(1.08, 1.08, 1); at(rim, 0, 0.063, 0.141, -0.25); g.add(rim);
+  const nt = TX.label([num], { w: 128, h: 96, fg: '#f4ecd0', bg: '#7e1016', size: 60 });
+  const np = mesh(new THREE.PlaneGeometry(0.05, 0.036), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.5, transparent: true, opacity: 0.98 }), false); at(np, 0, 0.068, 0.157, -0.25); g.add(np);
+  // chin strap hanging under the brim, with a buckle
+  const strapM = mat('#1a1a1a', 0.7);
+  const strap = mesh(new THREE.TorusGeometry(0.1, 0.006, 4, 20, Math.PI), strapM); strap.rotation.set(0, Math.PI / 2, Math.PI); strap.scale.set(1, 1.25, 1); strap.position.set(0, -0.01, 0.01); g.add(strap);
+  const buckle = rbox(0.02, 0.014, 0.006, 0.003, mat('#888', 0.35, 0.8)); at(buckle, 0.0, -0.135, 0.02, 0, 0); buckle.rotation.y = Math.PI / 2; buckle.position.x = 0.1; g.add(buckle);
   return g;
 }
 
