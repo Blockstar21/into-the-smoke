@@ -32,6 +32,7 @@ const LensShader = {
     }`,
 };
 import * as MD from './models.js';
+import * as TX from './textures.js';
 import { World } from './world.js';
 import { FireSystem, Stream } from './fx.js';
 import { LEVELS } from './levels.js';
@@ -84,7 +85,12 @@ export class Game {
     this.vm = MD.makeViewModel(); this.camera.add(this.vm.root);
     // soft close-range fill so your own gloves and tools stay readable in dark smoke
     this.handFill = new THREE.PointLight('#ffe9d2', 0.9, 1.3, 2); this.handFill.position.set(0.05, 0.12, -0.15); this.camera.add(this.handFill);
-    this.hoseMat = MD.mat('#b3261e', 0.85);
+    { // attack line: woven jacket texture that repeats along its length, glossier when wet
+      const hj = TX.hoseJacket(); const map = hj.map.clone(); map.needsUpdate = true; map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      const nmap = hj.normalMap ? hj.normalMap.clone() : null; if (nmap) { nmap.needsUpdate = true; nmap.wrapS = nmap.wrapT = THREE.RepeatWrapping; }
+      this.hoseMat = new THREE.MeshPhysicalMaterial({ color: '#c42a20', roughness: 0.82, map, normalMap: nmap, clearcoat: 0, clearcoatRoughness: 0.35 });
+      this.couplingMat = new THREE.MeshStandardMaterial({ color: '#b8862e', roughness: 0.3, metalness: 1 });
+    }
     this.stream = null;
     this.clock = new THREE.Clock();
     this.running = false; this.paused = true;
@@ -353,8 +359,25 @@ export class Game {
     const pts = [h.origin.clone(), ...h.points];
     if (pts.length < 2) return;
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-    h.mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(400, pts.length * 4), 0.045, 8), this.hoseMat);
+    h.mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(400, pts.length * 4), 0.045, 10), this.hoseMat);
     h.mesh.castShadow = true; h.mesh.receiveShadow = true; this.W.root.add(h.mesh);
+    const L = curve.getLength();
+    if (this.hoseMat.map) this.hoseMat.map.repeat.set(L / 0.35, 1); if (this.hoseMat.normalMap) this.hoseMat.normalMap.repeat.set(L / 0.35, 1);
+    // brass couplings every 50 feet of line
+    h.couplings = h.couplings || [];
+    const need = Math.floor(L / 15);
+    while (h.couplings.length < need) {
+      const c = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 16), this.couplingMat); body.rotation.z = Math.PI / 2; c.add(body);
+      for (const sx of [-0.045, 0.045]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.008, 6, 16), this.couplingMat); r.rotation.y = Math.PI / 2; r.position.x = sx; c.add(r); }
+      for (let k = 0; k < 2; k++) { const lug = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.03, 3, 6), this.couplingMat); lug.position.set(0, Math.cos(k * Math.PI) * 0.068, Math.sin(k * Math.PI) * 0.068); c.add(lug); }
+      c.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      this.W.root.add(c); h.couplings.push(c);
+    }
+    h.couplings.forEach((c, i) => {
+      const u = Math.min(1, (i + 1) * 15 / L); const p = curve.getPointAt(u), tng = curve.getTangentAt(u);
+      c.position.copy(p); c.position.y = Math.max(c.position.y, 0.06); c.quaternion.setFromUnitVectors(V(1, 0, 0), tng.normalize()); c.visible = i < need;
+    });
     if (!h.tail) { const tg = new THREE.CylinderGeometry(0.045, 0.045, 1, 8); tg.translate(0, 0.5, 0); h.tail = new THREE.Mesh(tg, this.hoseMat); h.tail.castShadow = true; this.W.root.add(h.tail); }
   }
 
@@ -1195,6 +1218,7 @@ export class Game {
     if (this.spraying) w.wet = Math.min(1, w.wet + dt * 0.12);
     w.wet = Math.max(0, w.wet - dt * (0.004 + Math.max(0, heat - 60) / 9000));
     w.soot = Math.min(0.85, w.soot + dt * (smoke * 0.006 + (heat > 120 ? 0.004 : 0)));
+    if (this.hoseMat) { this.hoseMat.clearcoat = w.wet * 0.7; this.hoseMat.roughness = 0.82 - w.wet * 0.4; }
     const wm = this.vm.right.userData.glove && this.vm.right.userData.glove.userData.wearMats;
     if (wm && (Math.abs((w.lastWet || 0) - w.wet) > 0.01 || Math.abs((w.lastSoot || 0) - w.soot) > 0.01)) {
       w.lastWet = w.wet; w.lastSoot = w.soot;
