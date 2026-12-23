@@ -112,34 +112,72 @@ export function makePerson(opts = {}) {
   }
   head.userData.lids = face.userData.lids;
 
-  // arms
+  // arms: tapered, muscled limbs that hang from each shoulder
+  const limb = (len, radii, m, flat = 0.86) => {
+    const pts = radii.map((r, i) => [r, len * i / (radii.length - 1)]);
+    pts.unshift([0, -0.012]); pts.push([0, len + 0.012]);
+    const l = mesh(lathe(pts, 18), m);
+    l.rotation.x = Math.PI; l.scale.z = flat; return l;
+  };
+  const isSkinArm = o.outfit === 'pajamas' && o.shortSleeves;
   const arm = (side) => {
     const sh = new THREE.Group(); sh.position.set(side * 0.19 * bulk, 0.46, 0); spine.add(sh);
-    const upper = capsule(0.048 * bulk, 0.2, shirtM); upper.position.y = -0.14; sh.add(upper);
-    if (o.outfit === 'turnout') { const b = mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 18), M.reflect); b.rotation.x = Math.PI / 2; b.position.y = -0.2; sh.add(b); }
+    const delt = sphere(0.058 * bulk, shirtM, 16, 12); delt.scale.set(1, 0.9, 0.9); delt.position.y = -0.01; sh.add(delt);
+    sh.add(limb(0.29, [0.05 * bulk, 0.052 * bulk, 0.047 * bulk, 0.042 * bulk, 0.039 * bulk], isSkinArm ? skin : shirtM));
+    if (o.outfit === 'turnout') {
+      for (const [y, m] of [[-0.19, M.reflect], [-0.205, M.silverTape], [-0.22, M.reflect]]) { const bnd = mesh(new THREE.CylinderGeometry(0.062, 0.061, 0.014, 18, 1, true), m); bnd.position.y = y; bnd.scale.z = 0.86; sh.add(bnd); }
+    }
     const el = new THREE.Group(); el.position.y = -0.29; sh.add(el);
-    const fore = capsule(0.042 * bulk, 0.19, o.outfit === 'pajamas' || o.outfit === 'casual' ? shirtM : shirtM); fore.position.y = -0.12; el.add(fore);
+    const elbow = sphere(0.04 * bulk, shirtM, 12, 10); el.add(elbow);
+    const sleeveEnd = o.outfit === 'casual' || o.outfit === 'instructor' || o.outfit === 'turnout' || o.outfit === 'pajamas';
+    el.add(limb(0.25, [0.041 * bulk, 0.043 * bulk, 0.038 * bulk, 0.032 * bulk, 0.028 * bulk], sleeveEnd ? shirtM : skin));
+    if (o.outfit !== 'turnout') { const cuff = mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 16), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.245; el.add(cuff); }
     const wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
     const handM = o.outfit === 'turnout' ? M.leather : skin;
-    const palm = rbox(0.075, 0.09, 0.035, 0.016, handM); palm.position.y = -0.045; wr.add(palm);
-    const thumb = capsule(0.013, 0.035, handM); at(thumb, side * -0.035, -0.035, 0.015, 0, 0, side * 0.5); wr.add(thumb);
-    const fingers = capsule(0.016, 0.04, handM); fingers.scale.set(2.1, 1, 1); fingers.position.y = -0.105; wr.add(fingers);
+    const palm = mesh(lathe([[0, 0.006], [0.03, 0], [0.038, -0.03], [0.036, -0.07], [0, -0.078]], 14), handM); palm.scale.z = 0.42; wr.add(palm);
+    for (let i = 0; i < 4; i++) {
+      const f = capsule(0.0085, [0.036, 0.042, 0.04, 0.032][i], handM, 6);
+      f.position.set((-0.024 + i * 0.016) * -side, -0.1, 0.004); f.rotation.x = 0.25; wr.add(f);
+    }
+    const thumb = capsule(0.01, 0.034, handM, 6); at(thumb, side * 0.034, -0.04, 0.016, 0.4, 0, side * 0.6); wr.add(thumb);
+    if (o.outfit === 'turnout') { const g2 = mesh(lathe([[0.03, 0], [0.042, 0.04], [0.044, 0.06]], 14), M.leather); g2.position.y = 0.02; wr.add(g2); }
     return { sh, el, wr };
   };
   const L = arm(-1), R = arm(1);
 
   const leg = (side) => {
     const hp = new THREE.Group(); hp.position.set(side * 0.09 * bulk, -0.04, 0); hips.add(hp);
-    const thigh = capsule(0.068 * bulk, 0.3, pantsM); thigh.position.y = -0.2; hp.add(thigh);
+    hp.add(limb(0.43, [0.075 * bulk, 0.077 * bulk, 0.068 * bulk, 0.058 * bulk, 0.05 * bulk], pantsM, 0.92));
     const kn = new THREE.Group(); kn.position.y = -0.43; hp.add(kn);
-    const shin = capsule(0.055 * bulk, 0.3, pantsM); shin.position.y = -0.2; kn.add(shin);
-    if (o.outfit === 'turnout') { const b = mesh(new THREE.TorusGeometry(0.068, 0.012, 6, 18), M.reflect); b.rotation.x = Math.PI / 2; b.position.y = -0.3; kn.add(b); }
+    const knee = sphere(0.052 * bulk, pantsM, 12, 10); kn.add(knee);
+    kn.add(limb(0.42, [0.05 * bulk, 0.056 * bulk, 0.05 * bulk, 0.038 * bulk, 0.033 * bulk], o.outfit === 'pajamas' && o.shorts ? skin : pantsM, 0.92));
+    if (o.outfit === 'turnout') {
+      for (const [y, m] of [[-0.26, M.reflect], [-0.275, M.silverTape], [-0.29, M.reflect]]) { const bnd = mesh(new THREE.CylinderGeometry(0.068, 0.066, 0.014, 18, 1, true), m); bnd.position.y = y; sh_noop(); kn.add(bnd); }
+      const boot = mesh(lathe([[0.05, 0], [0.058, -0.2], [0.06, -0.33], [0, -0.34]], 18), M.rubber); boot.position.y = -0.1; kn.add(boot);
+    }
     const an = new THREE.Group(); an.position.y = -0.42; kn.add(an);
-    const shoe = o.outfit === 'pajamas' ? sphere(0.05, skin) : rbox(0.1, 0.08, 0.24, 0.035, shoeM);
-    if (o.outfit === 'pajamas') shoe.scale.set(0.9, 0.6, 2); at(shoe, 0, -0.04, 0.05); an.add(shoe);
+    let shoe;
+    if (o.outfit === 'pajamas') {
+      shoe = mesh(lathe([[0, 0], [0.03, 0.01], [0.04, 0.06], [0.035, 0.15], [0.02, 0.19], [0, 0.2]], 14), skin);
+      shoe.rotation.x = Math.PI / 2; shoe.position.set(0, -0.03, -0.04); shoe.scale.set(1, 1, 0.65);
+    } else {
+      shoe = new THREE.Group();
+      const upper = mesh(lathe([[0, 0], [0.035, 0.01], [0.047, 0.06], [0.046, 0.18], [0.035, 0.24], [0, 0.25]], 16), shoeM);
+      upper.rotation.x = Math.PI / 2; upper.scale.set(1, 1, 0.7); upper.position.set(0, 0, -0.06); shoe.add(upper);
+      const sole = rbox(0.1, 0.022, 0.26, 0.01, o.outfit === 'turnout' ? M.rubber : mat('#d8d2c6', 0.8)); sole.position.set(0, -0.032, 0.065); shoe.add(sole);
+      shoe.position.set(0, -0.04, 0);
+    }
+    an.add(shoe);
     return { hp, kn, an };
   };
+  const sh_noop = () => {};
   const LL = leg(-1), RL = leg(1);
+  // collar and waistband details
+  if (o.outfit !== 'turnout') {
+    const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
+    const band = mesh(new THREE.CylinderGeometry(0.152 * bulk, 0.152 * bulk, 0.03, 22, 1, true), o.outfit === 'instructor' ? mat('#1a1a1a', 0.5) : pantsM); band.position.y = 0.09; band.scale.z = 0.72; hips.add(band);
+    if (o.outfit === 'instructor') { const buckle = rbox(0.04, 0.03, 0.01, 0.004, mat('#c0c4c8', 0.2, 1)); buckle.position.set(0, 0.09, 0.112); hips.add(buckle); }
+  }
 
   root.scale.setScalar(s);
   root.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
