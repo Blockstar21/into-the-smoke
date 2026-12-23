@@ -176,11 +176,19 @@ export function makePerson(opts = {}) {
     const wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
     const handM = o.outfit === 'turnout' ? M.leather : skin;
     const palm = mesh(lathe([[0, -0.078], [0.036, -0.07], [0.038, -0.03], [0.03, 0], [0, 0.006]], 14), handM); palm.scale.z = 0.42; wr.add(palm);
+    // jointed fingers so the hand can point, make a fist, or open while talking
+    const fingers = [];
     for (let i = 0; i < 4; i++) {
-      const f = capsule(0.0085, [0.036, 0.042, 0.04, 0.032][i], handM, 6);
-      f.position.set((-0.024 + i * 0.016) * -side, -0.1, 0.004); f.rotation.x = 0.25; wr.add(f);
+      const L = [0.036, 0.042, 0.04, 0.032][i];
+      const base = new THREE.Group(); base.position.set((-0.024 + i * 0.016) * -side, -0.074, 0.004); wr.add(base);
+      const p1 = capsule(0.0088, L * 0.55, handM, 6); p1.position.y = -L * 0.3; base.add(p1);
+      const mid = new THREE.Group(); mid.position.y = -L * 0.58; base.add(mid);
+      const p2 = capsule(0.008, L * 0.42, handM, 6); p2.position.y = -L * 0.22; mid.add(p2);
+      fingers.push({ base, mid });
     }
-    const thumb = capsule(0.01, 0.034, handM, 6); at(thumb, side * 0.034, -0.04, 0.016, 0.4, 0, side * 0.6); wr.add(thumb);
+    const thumbG = new THREE.Group(); thumbG.position.set(side * 0.03, -0.03, 0.012); thumbG.rotation.set(0.4, 0, side * 0.6); wr.add(thumbG);
+    const thumb = capsule(0.01, 0.034, handM, 6); thumb.position.y = -0.02; thumbG.add(thumb);
+    wr.userData.fingers = fingers; wr.userData.thumb = thumbG; wr.userData.side = side;
     if (o.outfit === 'turnout') { const g2 = mesh(lathe([[0.03, 0], [0.042, 0.04], [0.044, 0.06]], 14), M.leather); g2.position.y = 0.02; wr.add(g2); }
     return { sh, el, wr };
   };
@@ -317,6 +325,13 @@ function makeHair(o) {
   return g;
 }
 
+// Bend an NPC hand: c = [index, middle, ring, little] curl 0..1, th = thumb tuck 0..1.
+function handPose(wr, c, th = 0.3) {
+  const f = wr && wr.userData.fingers; if (!f) return;
+  f.forEach((g, i) => { g.base.rotation.x = -c[i] * 1.4; g.mid.rotation.x = -c[i] * 1.5; });
+  wr.userData.thumb.rotation.x = 0.4 + th * 0.6;
+}
+
 // Poses: 'stand', 'point', 'lie', 'drag', 'arms_folded', 'sit_slump', 'frantic', 'wave', 'kneel'.
 // pose() keeps people alive: breathing, weight shifting, glancing about, talking with their hands
 // (person.talk > 0), turning to look at the player (person.look = yaw offset), and a lying victim's
@@ -386,12 +401,21 @@ export function pose(person, name, t = 0) {
       else { p.L.el.rotation.x += g1 * 0.15 * talk; }
       p.spine.rotation.y += g1 * 0.04 * talk;
     }
+    // hands: relaxed curl by default, a pointing finger, fists when arms are folded, open while talking
+    const relax = [0.35, 0.42, 0.5, 0.56];
+    handPose(p.L.wr, relax, 0.3); handPose(p.R.wr, relax, 0.3);
+    if (name === 'point') { const pointing = ((tt * 0.12) % 1) < 0.6; if (pointing) handPose(p.R.wr, [0, 0.95, 1, 1], 0.9); else handPose(p.L.wr, [0.7, 0.75, 0.8, 0.85], 0.6); }
+    if (name === 'arms_folded') { handPose(p.L.wr, [0.6, 0.65, 0.7, 0.75], 0.5); handPose(p.R.wr, [0.6, 0.65, 0.7, 0.75], 0.5); }
+    if (name === 'frantic') { const o = Math.abs(Math.sin(tt * 3)) * 0.3; handPose(p.L.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); if (((tt * 0.35) % 1) >= 0.45) handPose(p.R.wr, [0, 0.9, 1, 1], 0.8); else handPose(p.R.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); }
+    if (name === 'wave') handPose(p.R.wr, [0.05, 0.05, 0.08, 0.1], 0.1);
+    if (talk > 0.1 && name !== 'arms_folded' && name !== 'frantic') { const g = (Math.sin(tt * 3.3) * 0.5 + 0.5) * 0.25; handPose(p.L.wr, [0.1 + g, 0.15 + g, 0.2 + g, 0.25 + g], 0.2); if (name !== 'point') handPose(p.R.wr, [0.12 + g, 0.15 + g, 0.2 + g, 0.25 + g], 0.2); }
   } else if (name === 'kneel') {
     p.hips.position.y = 0.5; p.spine.rotation.x = 0.35 + br * 0.02;
     p.LL.hp.rotation.x = -1.5; p.LL.kn.rotation.x = 1.5; p.RL.hp.rotation.x = 0.2; p.RL.kn.rotation.x = 1.9; p.RL.an.rotation.x = 0.6;
     p.L.sh.rotation.set(-0.9 + Math.sin(tt * 1.2) * 0.1, 0, 0.1); p.L.el.rotation.x = -0.5; p.R.sh.rotation.set(-0.8, 0, -0.1); p.R.el.rotation.x = -0.6 + Math.sin(tt * 1.7) * 0.1;
     p.head.rotation.x = 0.4; p.head.rotation.y = Math.sin(tt * 0.5) * 0.2;
   } else if (name === 'lie') {
+    handPose(p.L.wr, [0.3, 0.35, 0.4, 0.45], 0.2); handPose(p.R.wr, [0.25, 0.3, 0.35, 0.4], 0.2);
     p.hips.position.y = 0.12; p.hips.rotation.x = -Math.PI / 2;
     // shallow breaths, a cough now and then that jerks the chest and head
     const coughing = (tt % 7) < 0.6 && !person.still;
@@ -405,6 +429,7 @@ export function pose(person, name, t = 0) {
     p.LL.hp.rotation.x = -0.1; p.LL.kn.rotation.x = 0.35; p.RL.hp.rotation.set(0.05, 0, -0.08);
     p.LL.an.rotation.x = 0.5; p.RL.an.rotation.x = 0.6;
   } else if (name === 'drag') {
+    handPose(p.L.wr, [0.15, 0.2, 0.25, 0.3], 0.1); handPose(p.R.wr, [0.15, 0.2, 0.25, 0.3], 0.1);
     // pulled by the collar: arms trail up over the head, legs and head sway with each step
     const m = person.move || 0, ph = (person.dragPhase || 0);
     const sw = Math.sin(ph) * m;
