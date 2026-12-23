@@ -204,6 +204,22 @@ export function makePerson(opts = {}) {
       const lp = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.02, 0.09, 0.19 * bulk), new THREE.Vector3(0.1, -0.02, 0.18 * bulk), new THREE.Vector3(0.17, 0.05, 0.12 * bulk), new THREE.Vector3(0.19, 0.25, 0.05)]), 24, 0.011, 8), rubber);
       spine.add(lp); spine.userData.lpHose = lp;
     }
+    // a flathead axe hanging head-up in a belt scabbard on the right hip, and a coiled webbing strap on the left
+    if (o.tools !== false) {
+      const ax = new THREE.Group();
+      const fiberA = mat('#d9b326', 0.35, 0, { physical: true, clearcoat: 0.7, clearcoatRoughness: 0.2 });
+      ax.add(mesh(lathe([[0.014, 0], [0.017, 0.02], [0.016, 0.5], [0.017, 0.74], [0.02, 0.8], [0.016, 0.84]], 10), fiberA));
+      const agp = mesh(lathe([[0.019, 0], [0.02, 0.02], [0.019, 0.2], [0.017, 0.22]], 10), M.rubber); agp.position.y = 0.02; ax.add(agp);
+      const hs = new THREE.Shape(); hs.moveTo(-0.07, 0.035); hs.lineTo(0.06, 0.05); hs.quadraticCurveTo(0.12, 0.06, 0.175, 0.105); hs.lineTo(0.185, -0.085); hs.quadraticCurveTo(0.12, -0.04, 0.06, -0.02); hs.lineTo(-0.07, -0.005);
+      const ah = mesh(new THREE.ExtrudeGeometry(hs, { depth: 0.02, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.006, bevelSegments: 2 }), mat('#a8121a', 0.45, 0.35, { physical: true, clearcoat: 0.4 }));
+      ah.position.set(0, 0.765, -0.01); ax.add(ah);
+      const es = new THREE.Shape(); es.moveTo(0.16, 0.098); es.lineTo(0.185, 0.105); es.lineTo(0.195, -0.09); es.lineTo(0.17, -0.078);
+      const ae = mesh(new THREE.ExtrudeGeometry(es, { depth: 0.008, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.006, bevelSegments: 1 }), mat('#c9ced4', 0.25, 1)); ae.position.set(0, 0.765, -0.004); ax.add(ae);
+      ax.position.set(0.215 * bulk, -0.8, 0.02); ax.rotation.set(0, Math.PI / 2 + 0.2, 0.06); spine.add(ax);
+      const scab = mesh(new THREE.TorusGeometry(0.03, 0.009, 6, 14), M.leather); scab.rotation.x = Math.PI / 2; scab.position.set(0.215 * bulk, -0.07, 0.02); spine.add(scab);
+      const web = mesh(new THREE.TorusGeometry(0.045, 0.014, 6, 18), mat('#c4842a', 0.85)); web.position.set(-0.2 * bulk, -0.12, 0.03); web.rotation.y = Math.PI / 2; web.scale.set(1, 1.3, 1); spine.add(web);
+      const web2 = mesh(new THREE.TorusGeometry(0.038, 0.012, 6, 18), mat('#b8761e', 0.85)); web2.position.set(-0.205 * bulk, -0.13, 0.03); web2.rotation.set(0.3, Math.PI / 2, 0); web2.scale.set(1, 1.25, 1); spine.add(web2);
+    }
     // shoulder reinforcement patches where the SCBA straps rub, in darker leather-look material
     for (const sx of [-1, 1]) { const pad = mesh(new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), M.turnoutDark); at(pad, sx * 0.13, 0.43, 0); pad.scale.set(0.9, 0.5, 0.8); pad.rotation.z = -sx * 0.5; spine.add(pad); }
     // drag-rescue strap loop at the back of the collar
