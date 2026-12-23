@@ -134,7 +134,7 @@ export function makePerson(opts = {}) {
     if (o.outfit !== 'turnout') { const cuff = mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 16), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.245; el.add(cuff); }
     const wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
     const handM = o.outfit === 'turnout' ? M.leather : skin;
-    const palm = mesh(lathe([[0, 0.006], [0.03, 0], [0.038, -0.03], [0.036, -0.07], [0, -0.078]], 14), handM); palm.scale.z = 0.42; wr.add(palm);
+    const palm = mesh(lathe([[0, -0.078], [0.036, -0.07], [0.038, -0.03], [0.03, 0], [0, 0.006]], 14), handM); palm.scale.z = 0.42; wr.add(palm);
     for (let i = 0; i < 4; i++) {
       const f = capsule(0.0085, [0.036, 0.042, 0.04, 0.032][i], handM, 6);
       f.position.set((-0.024 + i * 0.016) * -side, -0.1, 0.004); f.rotation.x = 0.25; wr.add(f);
@@ -153,7 +153,7 @@ export function makePerson(opts = {}) {
     kn.add(limb(0.42, [0.05 * bulk, 0.056 * bulk, 0.05 * bulk, 0.038 * bulk, 0.033 * bulk], o.outfit === 'pajamas' && o.shorts ? skin : pantsM, 0.92));
     if (o.outfit === 'turnout') {
       for (const [y, m] of [[-0.26, M.reflect], [-0.275, M.silverTape], [-0.29, M.reflect]]) { const bnd = mesh(new THREE.CylinderGeometry(0.068, 0.066, 0.014, 18, 1, true), m); bnd.position.y = y; sh_noop(); kn.add(bnd); }
-      const boot = mesh(lathe([[0.05, 0], [0.058, -0.2], [0.06, -0.33], [0, -0.34]], 18), M.rubber); boot.position.y = -0.1; kn.add(boot);
+      const boot = mesh(lathe([[0, -0.34], [0.06, -0.33], [0.058, -0.2], [0.05, 0]], 18), M.rubber); boot.position.y = -0.1; kn.add(boot);
     }
     const an = new THREE.Group(); an.position.y = -0.42; kn.add(an);
     let shoe;
@@ -309,7 +309,7 @@ export function makeHelmet(color = '#151515') {
   const g = new THREE.Group();
   const shell = mat(color, 0.25, 0.1, { physical: true, clearcoat: 1, clearcoatRoughness: 0.15 });
   // traditional style: dome plus long rear brim
-  const dome = mesh(lathe([[0, 0.13], [0.06, 0.125], [0.1, 0.1], [0.125, 0.05], [0.13, 0], [0.128, -0.01]], 28), shell);
+  const dome = mesh(lathe([[0.128, -0.01], [0.13, 0], [0.125, 0.05], [0.1, 0.1], [0.06, 0.125], [0, 0.13]], 28), shell);
   dome.scale.set(1, 1, 1.12); g.add(dome);
   const brimShape = new THREE.Shape();
   brimShape.absellipse(0, -0.02, 0.17, 0.22, 0, Math.PI * 2);
@@ -803,7 +803,7 @@ export function makeHydrant() {
 
 export function makeCone() {
   const g = new THREE.Group();
-  const c = mesh(lathe([[0, 0.7], [0.03, 0.69], [0.16, 0.04], [0.17, 0.02], [0, 0.02]], 20), mat('#ff5a14', 0.5)); g.add(c);
+  const c = mesh(lathe([[0, 0.02], [0.17, 0.02], [0.16, 0.04], [0.03, 0.69], [0, 0.7]], 20), mat('#ff5a14', 0.5)); g.add(c);
   const band = mesh(lathe([[0.1, 0.3], [0.08, 0.42]], 20), mat('#eeeeee', 0.3, 0.2, { emissive: '#333', side: THREE.DoubleSide })); g.add(band);
   const base = rbox(0.4, 0.03, 0.4, 0.04, mat('#222', 0.8)); base.position.y = 0.015; g.add(base);
   return g;
@@ -823,7 +823,7 @@ export function makePallets(n = 6) {
 
 export function makeBurnPan() {
   const g = new THREE.Group();
-  const pan = mesh(lathe([[0, 0.02], [1.3, 0.02], [1.35, 0.25], [1.4, 0.25], [1.35, 0.0], [0, 0]], 40), mat('#3a3633', 0.6, 0.7)); g.add(pan);
+  const pan = mesh(lathe([[0, 0.02], [1.3, 0.02], [1.35, 0.25], [1.4, 0.25], [1.35, 0.0], [0, 0]], 40), mat('#3a3633', 0.6, 0.7, { side: THREE.DoubleSide })); g.add(pan);
   const sootM = mat('#141210', 1); const soot = mesh(new THREE.CircleGeometry(1.3, 32), sootM); soot.rotation.x = -Math.PI / 2; soot.position.y = 0.04; g.add(soot);
   return g;
 }
