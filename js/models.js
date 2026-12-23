@@ -172,7 +172,11 @@ export function makePerson(opts = {}) {
       const pf = rbox(0.12, 0.035, 0.04, 0.01, M.turnout); at(pf, sx * 0.12, -0.05, 0.116 * bulk, 0.12, -sx * 0.35); spine.add(pf);
     }
     // radio strap across the chest, radio holster and lapel mic
-    const strap = mesh(new THREE.TorusGeometry(0.2, 0.012, 6, 30, Math.PI * 0.9), M.black); strap.rotation.set(0, 0, -0.95); strap.scale.set(1, 1.1, 0.7); at(strap, 0.02, 0.24, 0.0); spine.add(strap);
+    // tooled leather radio strap with a brass buckle and keeper
+    const rlt = TX.leather();
+    const strapM = mat('#5a2e18', 0.55, 0, { physical: true, normalMap: rlt.normalMap, sheen: 0.3, sheenColor: new THREE.Color('#a06a40'), clearcoat: 0.25 });
+    const strap = mesh(new THREE.TorusGeometry(0.2, 0.012, 6, 36, Math.PI * 0.9), strapM); strap.rotation.set(0, 0, -0.95); strap.scale.set(1, 1.1, 0.7); strap.scale.z *= 1; at(strap, 0.02, 0.24, 0.0); spine.add(strap);
+    { const sb = mesh(new THREE.TorusGeometry(0.014, 0.003, 4, 4), mat('#c4a050', 0.3, 1)); sb.rotation.set(0, 0, Math.PI / 4); at(sb, 0.12, 0.38, 0.1); spine.add(sb); }
     const radio = rbox(0.06, 0.13, 0.035, 0.01, mat('#1b1c1e', 0.45, 0.2)); at(radio, -0.17, 0.02, 0.07, 0, 0.4); spine.add(radio);
     const ant = cyl(0.006, 0.004, 0.09, M.black); at(ant, -0.185, 0.13, 0.065); spine.add(ant);
     const mic = rbox(0.04, 0.06, 0.025, 0.008, M.black); at(mic, 0.1, 0.43, 0.11, -0.2); spine.add(mic);
@@ -209,7 +213,19 @@ export function makePerson(opts = {}) {
     // sleeve cuff wristlets (dark knit) are added on the arms; a small carabiner on the coat
     const cara = mesh(new THREE.TorusGeometry(0.012, 0.003, 6, 12), M.chrome); at(cara, 0.15, -0.02, 0.09); cara.scale.y = 1.5; spine.add(cara);
     // reflective lettering block on the back below the cylinder
-    const tag = rbox(0.22, 0.05, 0.01, 0.006, M.reflect); at(tag, 0, -0.06, -0.12 * bulk); spine.add(tag);
+    // curved reflective name panel across the lower back, lettered like real gear (a generic word, no department)
+    {
+      const lt = TX.label(['FIREFIGHTER'], { w: 512, h: 96, fg: '#1a1a12', bg: '#d8e85a', weight: 800 });
+      const panelM = new THREE.MeshStandardMaterial({ map: lt, roughness: 0.45, emissive: new THREE.Color('#3a4a00'), emissiveIntensity: 0.3, side: THREE.DoubleSide });
+      const panel = mesh(new THREE.CylinderGeometry(0.152 * bulk + 0.004, 0.155 * bulk + 0.004, 0.06, 20, 1, true, Math.PI - 0.75, 1.5), panelM);
+      panel.scale.z = 0.62 / 1; panel.position.y = -0.06; spine.add(panel);
+      if (o.name) {
+        // the firefighter's own name on a second strip, hanging from the coat hem
+        const nt = TX.label([String(o.name).toUpperCase().slice(0, 10)], { w: 256, h: 64, fg: '#d8e85a', bg: '#161616', weight: 800 });
+        const strip = mesh(new THREE.CylinderGeometry(0.2 * bulk + 0.004, 0.2 * bulk + 0.004, 0.045, 18, 1, true, Math.PI - 0.55, 1.1), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.5, side: THREE.DoubleSide }));
+        strip.scale.z = 0.66; strip.position.y = -0.2; spine.add(strip);
+      }
+    }
   } else if (o.outfit === 'instructor') {
     const badge = rbox(0.05, 0.06, 0.01, 0.006, mat('#d7b44a', 0.3, 1)); at(badge, -0.08, 0.38, 0.105); spine.add(badge);
   }
