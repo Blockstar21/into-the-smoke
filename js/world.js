@@ -87,13 +87,26 @@ export class World {
         const hw = alongX ? pl / 2 : T / 2 + 0.02, hd = alongX ? T / 2 + 0.02 : pl / 2;
         this.collider(cx - hw, cx + hw, cz - hd, cz + hd, 'wall');
       }
-      // baseboard trim on solid floor pieces
+      // baseboard trim on solid floor pieces: a tall board, a rounded cap and a shoe moulding at the floor
       if (o.trim !== false && pc.solid && pc.y0 === 0 && !pc.colliderOnly && !pc.sill) {
+        const tm = this.trimMat || (this.trimMat = MD.mat('#f1eee6', 0.38, 0, { physical: true, clearcoat: 0.3, clearcoatRoughness: 0.5 }));
         for (const s of (o.outer ? [-side] : [-1, 1])) {
-          const tb = MD.rbox(alongX ? pl : 0.02, 0.1, alongX ? 0.02 : pl, 0.006, MD.mat('#f1eee6', 0.5), 1);
-          tb.castShadow = false;
-          tb.position.set(cx + (alongX ? 0 : s * (T / 2 + 0.01)), 0.05, cz + (alongX ? s * (T / 2 + 0.01) : 0));
-          this.root.add(tb);
+          const put = (thick, hh, y, out) => {
+            const tb = MD.rbox(alongX ? pl : thick, hh, alongX ? thick : pl, Math.min(0.006, thick / 2.2), tm, 1);
+            tb.castShadow = false;
+            tb.position.set(cx + (alongX ? 0 : s * (T / 2 + out)), y, cz + (alongX ? s * (T / 2 + out) : 0));
+            this.root.add(tb);
+          };
+          put(0.018, 0.12, 0.06, 0.009);
+          put(0.012, 0.016, 0.124, 0.01);
+          put(0.014, 0.018, 0.009, 0.022);
+          // crown moulding where the wall meets the ceiling
+          if (pc.y1 === H && H < 3.4) {
+            const cr = MD.rbox(alongX ? pl : 0.09, 0.012, alongX ? 0.09 : pl, 0.005, tm, 1); cr.castShadow = false;
+            cr.position.set(cx + (alongX ? 0 : s * (T / 2 + 0.03)), H - 0.03, cz + (alongX ? s * (T / 2 + 0.03) : 0));
+            if (alongX) cr.rotation.x = s * Math.PI / 4; else cr.rotation.z = -s * Math.PI / 4;
+            this.root.add(cr);
+          }
         }
       }
     }
@@ -173,14 +186,14 @@ export class World {
 
 // Shared material sets
 export const SURF = {
-  drywall: (c = '#d9d3c7') => surfaceMat(TX.drywall(c), '#ffffff', 0.92),
+  drywall: (c = '#d9d3c7') => surfaceMat(TX.drywall(c), '#ffffff', 1),
   siding: (c = '#b9c4c0') => surfaceMat(TX.siding(c), '#ffffff', 0.6),
   brick: () => surfaceMat(TX.brick(), '#ffffff', 1),
-  wood: () => surfaceMat(TX.woodFloor(), '#ffffff', 0.45),
+  wood: () => surfaceMat(TX.woodFloor(), '#ffffff', 0.7),
   carpet: (c) => surfaceMat(TX.carpet(c), '#ffffff', 1),
   concrete: (t = 150, s = 5) => surfaceMat(TX.concrete(t, s), '#ffffff', 0.92),
   asphalt: () => surfaceMat(TX.asphalt(), '#ffffff', 0.9),
   grass: () => surfaceMat(TX.grass(), '#ffffff', 1),
   roof: () => surfaceMat(TX.roofShingles(), '#ffffff', 0.85),
-  ceiling: () => surfaceMat(TX.drywall('#eeeae2'), '#ffffff', 0.95),
+  ceiling: () => surfaceMat(TX.ceilingKnock('#eeeae2'), '#ffffff', 0.95),
 };

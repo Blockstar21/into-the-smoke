@@ -140,14 +140,38 @@ export function siding(color = '#c9d2cf') {
 
 export function drywall(color = '#d8d2c6') {
   return make('dry' + color, () => {
-    const w = 256, h = 256, r = rng(3);
+    const w = 512, h = 512, r = rng(3);
     const c = canvas(w, h), x = c.getContext('2d');
     x.fillStyle = color; x.fillRect(0, 0, w, h);
-    noiseFill(x, w, h, r, 128, 50, 0.06, 2);
+    noiseFill(x, w, h, r, 128, 50, 0.05, 2);
+    // a faint taped seam, and the scuffs and fingerprints walls collect near the floor and at hand height
+    x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(w / 2 - 14, 0, 28, h);
+    for (let i = 0; i < 26; i++) { const py = r() < 0.7 ? h * (0.85 + r() * 0.15) : h * (0.4 + r() * 0.2); x.strokeStyle = `rgba(60,55,50,${0.04 + r() * 0.08})`; x.lineWidth = 1 + r() * 2; const px = r() * w; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 6 + r() * 30, py + (r() - 0.5) * 4); x.stroke(); }
+    for (let i = 0; i < 8; i++) { const px = r() * w, py = h * (0.4 + r() * 0.2), rad = 6 + r() * 10; const g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, 'rgba(90,80,70,0.06)'); g.addColorStop(1, 'rgba(90,80,70,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
+    // orange-peel spray texture in the height map
     const hc = canvas(w, h), hx = hc.getContext('2d');
     hx.fillStyle = '#808080'; hx.fillRect(0, 0, w, h);
-    noiseFill(hx, w, h, r, 128, 120, 0.5, 2);
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 0.8), [1, 1], false) };
+    for (let i = 0; i < 9000; i++) { const v = 110 + r() * 60, rad = 0.8 + r() * 2.2; hx.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; hx.beginPath(); hx.arc(r() * w, r() * h, rad, 0, Math.PI * 2); hx.fill(); }
+    const rc = canvas(w, h), rx = rc.getContext('2d'); rx.fillStyle = '#e6e6e6'; rx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { rx.fillStyle = `rgba(190,190,190,${0.3 + r() * 0.3})`; rx.fillRect(r() * w, h * (0.38 + r() * 0.25), 6 + r() * 14, 6 + r() * 14); }
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 0.7), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
+  });
+}
+
+// Ceiling: knockdown texture with flattened splats, and a faint water stain now and then.
+export function ceilingKnock(color = '#eeeae2') {
+  return make('ceil' + color, () => {
+    const w = 512, h = 512, r = rng(29);
+    const c = canvas(w, h), x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, w, h);
+    const hc = canvas(w, h), hx = hc.getContext('2d'); hx.fillStyle = '#707070'; hx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1400; i++) {
+      const px = r() * w, py = r() * h, rx2 = 3 + r() * 9, ry = rx2 * (0.5 + r() * 0.5), a = r() * Math.PI;
+      hx.fillStyle = `rgb(${170 + r() * 50 | 0},${170 + r() * 50 | 0},${170 + r() * 50 | 0})`; hx.beginPath(); hx.ellipse(px, py, rx2, ry, a, 0, Math.PI * 2); hx.fill();
+      x.fillStyle = `rgba(255,255,255,${r() * 0.06})`; x.beginPath(); x.ellipse(px, py, rx2, ry, a, 0, Math.PI * 2); x.fill();
+    }
+    noiseFill(x, w, h, r, 128, 30, 0.04, 2);
+    { const px = w * 0.7, py = h * 0.3, rad = 70; const g = x.createRadialGradient(px, py, rad * 0.6, px, py, rad); g.addColorStop(0, 'rgba(180,150,100,0.06)'); g.addColorStop(0.9, 'rgba(150,110,60,0.14)'); g.addColorStop(1, 'rgba(150,110,60,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1.6), [1, 1], false) };
   });
 }
 
@@ -177,7 +201,18 @@ export function woodFloor() {
       }
       x.fillStyle = 'rgba(30,18,10,0.6)'; x.fillRect(i * pw, 0, 2, h);
     }
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 2), [1, 1], false) };
+    // knots with grain swirling around them
+    for (let i = 0; i < 10; i++) {
+      const kx = r() * w, ky = r() * h, kr = 3 + r() * 5;
+      for (let k = 4; k >= 0; k--) { x.strokeStyle = `rgba(55,30,15,${0.1 + (4 - k) * 0.08})`; x.lineWidth = 1; x.beginPath(); x.ellipse(kx, ky, kr + k * 3, (kr + k * 3) * 2.2, 0, 0, Math.PI * 2); x.stroke(); }
+      x.fillStyle = 'rgba(45,25,12,0.75)'; x.beginPath(); x.ellipse(kx, ky, kr, kr * 1.6, 0, 0, Math.PI * 2); x.fill();
+    }
+    // finish: glossy where untouched, duller and lighter down the middle where people walk
+    const rc = canvas(w, h), rx = rc.getContext('2d'); rx.fillStyle = '#6a6a6a'; rx.fillRect(0, 0, w, h);
+    const tg = rx.createLinearGradient(0, 0, w, 0); tg.addColorStop(0, 'rgba(160,160,160,0)'); tg.addColorStop(0.5, 'rgba(160,160,160,0.7)'); tg.addColorStop(1, 'rgba(160,160,160,0)'); rx.fillStyle = tg; rx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 400; i++) { rx.fillStyle = `rgba(200,200,200,${r() * 0.4})`; rx.fillRect(r() * w, r() * h, 1 + r() * 20, 1); }
+    const wg = x.createLinearGradient(0, 0, w, 0); wg.addColorStop(0, 'rgba(255,235,200,0)'); wg.addColorStop(0.5, 'rgba(255,235,200,0.05)'); wg.addColorStop(1, 'rgba(255,235,200,0)'); x.fillStyle = wg; x.fillRect(0, 0, w, h);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 2), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 
@@ -194,6 +229,9 @@ export function carpet(color = [120, 110, 98]) {
     const hc = canvas(w, h), hx = hc.getContext('2d');
     hx.fillStyle = '#808080'; hx.fillRect(0, 0, w, h);
     noiseFill(hx, w, h, r, 128, 200, 0.7, 1);
+    for (let yy = 0; yy < h; yy += 3) for (let xx = (yy / 3) % 2 ? 1 : 0; xx < w; xx += 3) { hx.fillStyle = `rgba(255,255,255,${0.15 + r() * 0.15})`; hx.fillRect(xx, yy, 2, 2); }
+    // flattened, slightly darker pile where it gets walked on
+    for (let i = 0; i < 5; i++) { const px = r() * w, py = r() * h, rad = 30 + r() * 50; const g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, 'rgba(40,35,30,0.08)'); g.addColorStop(1, 'rgba(40,35,30,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
     return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1.5), [1, 1], false) };
   });
 }
