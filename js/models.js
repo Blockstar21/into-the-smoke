@@ -105,24 +105,12 @@ export function makePerson(opts = {}) {
   const neck = new THREE.Group(); neck.position.y = 0.53; spine.add(neck);
   const neckMesh = capsule(0.05, 0.06, skin); neckMesh.position.y = 0.04; neck.add(neckMesh);
   const head = new THREE.Group(); head.position.y = 0.11; neck.add(head);
-  const skull = sphere(0.1, skin, 28, 20); skull.scale.set(0.92, 1.12, 1.02); skull.position.y = 0.06; head.add(skull);
-  const jaw = sphere(0.075, skin, 20, 14); jaw.scale.set(1, 0.8, 1); at(jaw, 0, 0.0, 0.025); head.add(jaw);
-  const nose = mesh(new THREE.ConeGeometry(0.016, 0.045, 10), skin); at(nose, 0, 0.055, 0.1, Math.PI / 2 - 0.25); head.add(nose);
-  const tip = sphere(0.014, skin, 10, 8); at(tip, 0, 0.04, 0.115); head.add(tip);
-  for (const sx of [-1, 1]) {
-    const ear = sphere(0.022, skin, 10, 8); ear.scale.set(0.5, 1, 0.8); at(ear, sx * 0.093, 0.06, 0); head.add(ear);
-    const eye = sphere(0.014, mat('#f2eee8', 0.2), 12, 10); at(eye, sx * 0.034, 0.075, 0.088); head.add(eye);
-    const iris = sphere(0.0075, mat('#3b2a1c', 0.2), 10, 8); at(iris, sx * 0.034, 0.075, 0.1); head.add(iris);
-    const brow = capsule(0.006, 0.03, mat(o.hair, 0.8)); at(brow, sx * 0.035, 0.097, 0.094, 0, 0, Math.PI / 2 + sx * 0.12); head.add(brow);
-  }
-  const lips = capsule(0.008, 0.03, mat('#9c5a4c', 0.5)); at(lips, 0, 0.012, 0.094, 0, 0, Math.PI / 2); head.add(lips);
+  const face = makeHead(o, skin);
+  face.position.y = 0.06; head.add(face);
   if (o.outfit === 'turnout') {
     const helmet = makeHelmet(o.helmet); helmet.position.y = 0.11; head.add(helmet);
-  } else {
-    const hair = mesh(new THREE.SphereGeometry(0.106, 26, 16, 0, Math.PI * 2, 0, o.female ? Math.PI * 0.62 : Math.PI * 0.48), mat(o.hair, 0.85));
-    hair.scale.set(0.95, 1.12, 1.06); at(hair, 0, 0.07, -0.006, -0.25); head.add(hair);
-    if (o.female) { const tail = capsule(0.045, 0.14, mat(o.hair, 0.85)); at(tail, 0, -0.02, -0.09, 0.35); head.add(tail); }
   }
+  head.userData.lids = face.userData.lids;
 
   // arms
   const arm = (side) => {
@@ -160,6 +148,96 @@ export function makePerson(opts = {}) {
   return { group: root, parts };
 }
 
+// Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
+const gauss = (d2, w) => Math.exp(-d2 / (w * w));
+function headGeometry(female) {
+  const geo = new THREE.SphereGeometry(0.1, 56, 44);
+  const pos = geo.attributes.position, v = new THREE.Vector3();
+  const bump = (x, y, z, cx, cy, cz, w) => gauss((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2, w);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    let { x, y, z } = v;
+    // base ellipsoid: taller than wide, deeper at the back of the skull
+    let sx = 0.086, sy = 0.112, sz = 0.098;
+    if (z < 0) sz += 0.008 * Math.max(0, y + 0.2);
+    // narrower jaw and a defined chin
+    const low = Math.max(0, -y);
+    sx *= 1 - 0.3 * low * low * (female ? 1.15 : 1) - (y < -0.3 ? 0.06 : 0);
+    let px = x * sx, py = y * sy, pz = z * sz;
+    if (z > 0) {
+      pz += 0.012 * bump(x, y, z, 0, -0.85, 0.5, 0.35) * (female ? 0.7 : 1);          // chin
+      pz += 0.012 * bump(x, y, z, 0, 0.33, 0.95, 0.3);                                   // brow ridge
+      pz -= 0.012 * (bump(x, y, z, -0.33, 0.17, 0.93, 0.17) + bump(x, y, z, 0.33, 0.17, 0.93, 0.17)); // eye sockets
+      px *= 1 + 0.06 * (bump(x, y, z, -0.62, -0.02, 0.75, 0.25) + bump(x, y, z, 0.62, -0.02, 0.75, 0.25)); // cheekbones
+      pz += 0.03 * bump(x, y, z, 0, -0.05, 1, 0.13) + 0.012 * bump(x, y, z, 0, 0.12, 1, 0.1);  // nose and bridge
+      pz += 0.006 * bump(x, y, z, 0, -0.43, 0.92, 0.12);                                 // lips
+      pz -= 0.004 * bump(x, y, z, 0, -0.52, 0.9, 0.07);                                  // line between the lips
+      pz -= 0.006 * bump(x, y, z, 0, -0.64, 0.82, 0.1);                                  // dip above the chin
+      py -= 0.004 * bump(x, y, z, 0, -0.08, 1, 0.08);                                    // nose tip droops a little
+    }
+    pos.setXYZ(i, px, py, pz);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function makeHead(o, skin) {
+  const g = new THREE.Group();
+  const st = TX.skin(o.skin || '#c58c66');
+  const skinM = mat('#ffffff', 0.58, 0, { physical: true, map: st.map, normalMap: st.normalMap, sheen: 0.35, sheenColor: new THREE.Color('#ffb8a0'), color: new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#ffffff'), 0.55) });
+  g.add(mesh(headGeometry(o.female), skinM));
+  const lips = mat(new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#a0403a'), 0.45).getStyle(), 0.4);
+  const up = capsule(0.006, 0.026, lips, 8); up.rotation.z = Math.PI / 2; up.position.set(0, -0.0455, 0.0985); up.scale.set(1, 1, 0.6); g.add(up);
+  const lo = capsule(0.007, 0.022, lips, 8); lo.rotation.z = Math.PI / 2; lo.position.set(0, -0.054, 0.096); lo.scale.set(1, 1, 0.6); g.add(lo);
+  const lids = [];
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Group(); eye.position.set(sx * 0.031, 0.017, 0.072); g.add(eye);
+    const ball = sphere(0.0135, mat('#f3efe9', 0.15, 0, { physical: true, clearcoat: 1 }), 16, 12); eye.add(ball);
+    const iris = mesh(new THREE.CircleGeometry(0.0068, 20), mat(o.eyes || '#4a3420', 0.2)); iris.position.z = 0.0132; eye.add(iris);
+    const pupil = mesh(new THREE.CircleGeometry(0.003, 14), mat('#050505', 0.1)); pupil.position.z = 0.0134; eye.add(pupil);
+    const glint = mesh(new THREE.CircleGeometry(0.0012, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' })); glint.position.set(0.002, 0.002, 0.0136); eye.add(glint);
+    // eyelids: an upper shell that closes over the ball
+    const lid = mesh(new THREE.SphereGeometry(0.0145, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), skinM); lid.rotation.x = 0.25; eye.add(lid); lids.push(lid);
+    const lower = mesh(new THREE.SphereGeometry(0.0143, 16, 8, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.2), skinM); eye.add(lower);
+    // brows
+    const browShape = new THREE.Shape(); browShape.moveTo(-0.019, -0.002); browShape.quadraticCurveTo(0, 0.005, 0.019, 0.001); browShape.lineTo(0.017, 0.005); browShape.quadraticCurveTo(0, 0.009, -0.018, 0.003);
+    const brow = mesh(new THREE.ExtrudeGeometry(browShape, { depth: 0.003, bevelEnabled: false }), mat(o.hair || '#2b1d14', 0.9));
+    brow.position.set(sx * 0.032, 0.036, 0.097); brow.scale.x = sx; brow.rotation.y = sx * 0.25; g.add(brow);
+    // ears
+    const ear = mesh(new THREE.TorusGeometry(0.014, 0.005, 6, 14, Math.PI * 1.5), skinM); ear.position.set(sx * 0.087, 0.0, -0.005); ear.rotation.set(0, sx * Math.PI / 2, -Math.PI * 0.75); ear.scale.set(1, 1.35, 1); g.add(ear);
+    const lobe = sphere(0.009, skinM, 10, 8); lobe.position.set(sx * 0.088, -0.006, -0.004); lobe.scale.set(0.5, 1.4, 1); g.add(lobe);
+  }
+  g.userData.lids = lids;
+  if (o.outfit !== 'turnout') g.add(makeHair(o));
+  else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
+  return g;
+}
+
+function makeHair(o) {
+  const g = new THREE.Group();
+  const ht = TX.hair(o.hair || '#2b1d14');
+  const hm = mat('#ffffff', 0.55, 0, { physical: true, map: ht.map, normalMap: ht.normalMap, sheen: 0.8, sheenColor: new THREE.Color('#ffffff'), color: new THREE.Color(o.hair || '#2b1d14').lerp(new THREE.Color('#ffffff'), 0.25) });
+  const geo = new THREE.SphereGeometry(0.104, 40, 28, 0, Math.PI * 2, 0, o.female ? Math.PI * 0.72 : Math.PI * 0.52);
+  const pos = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const n = v.clone().normalize();
+    // volume on top, tucked in at the hairline, a little lift at the front
+    let k = 1 + 0.06 * Math.max(0, n.y) + 0.02 * Math.sin(n.x * 22 + n.z * 9) * Math.max(0, n.y);
+    if (n.z > 0.5 && n.y < 0.45) k -= 0.05;
+    v.set(v.x * 0.9 * k, v.y * 1.08 * k, v.z * 1.0 * k);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  const cap = mesh(geo, hm); cap.position.set(0, 0.012, -0.006); cap.rotation.x = -0.22; g.add(cap);
+  if (o.female) {
+    const tail = mesh(lathe([[0, 0], [0.03, 0.02], [0.042, 0.08], [0.035, 0.14], [0.015, 0.19], [0, 0.2]], 16), hm);
+    tail.rotation.x = Math.PI - 0.35; tail.position.set(0, 0.02, -0.095); g.add(tail);
+    const tie = mesh(new THREE.TorusGeometry(0.02, 0.005, 6, 14), mat('#202020', 0.6)); tie.position.set(0, 0.005, -0.1); tie.rotation.x = 0.5; g.add(tie);
+  }
+  return g;
+}
+
 // Poses: 'stand', 'point', 'lie', 'drag', 'arms_folded', 'sit_slump'
 export function pose(person, name, t = 0) {
   const p = person.parts;
@@ -167,6 +245,8 @@ export function pose(person, name, t = 0) {
   [p.hips, p.spine, p.neck, p.head, p.L.sh, p.L.el, p.R.sh, p.R.el, p.LL.hp, p.LL.kn, p.RL.hp, p.RL.kn, p.L.wr, p.R.wr].forEach(reset);
   p.hips.position.y = 0.95;
   const br = Math.sin(t * 1.6) * 0.02;
+  const lids = p.head.userData.lids;
+  if (lids) { const blink = name === 'lie' || name === 'drag' ? 1 : ((t % 4.2) < 0.13 ? 1 : 0); lids.forEach(l => { l.rotation.x = 0.25 + blink * 1.0; }); }
   if (name === 'stand' || name === 'point' || name === 'arms_folded') {
     p.spine.rotation.x = br * 0.5; p.head.rotation.y = Math.sin(t * 0.4) * 0.3;
     p.L.sh.rotation.z = 0.12; p.R.sh.rotation.z = -0.12; p.L.el.rotation.x = -0.15; p.R.el.rotation.x = -0.15;

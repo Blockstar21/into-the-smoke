@@ -428,3 +428,36 @@ export function flameTongue() {
     const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   });
 }
+
+// Skin: soft colour variation, freckles of pores, faint redness.
+export function skin(tone = '#c58c66') {
+  return make('skin' + tone, () => {
+    const S = 256, r = rng(101), c = canvas(S, S), x = c.getContext('2d');
+    x.fillStyle = tone; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 40; i++) {
+      const g = x.createRadialGradient(r() * S, r() * S, 0, r() * S, r() * S, 20 + r() * 60);
+      g.addColorStop(0, `rgba(${180 + r() * 60 | 0},${70 + r() * 30 | 0},${60 + r() * 30 | 0},0.06)`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.fillRect(0, 0, S, S);
+    }
+    for (let i = 0; i < 2500; i++) { x.fillStyle = `rgba(60,30,20,${r() * 0.06})`; x.fillRect(r() * S, r() * S, 1, 1); }
+    const hc = canvas(S, S), hx = hc.getContext('2d'); hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 6000; i++) { const v = 100 + r() * 60; hx.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; hx.fillRect(r() * S, r() * S, 1, 1); }
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 0.6), [1, 1], false) };
+  });
+}
+
+// Hair: fine strands running one way.
+export function hair(color = '#2b1d14') {
+  return make('hair' + color, () => {
+    const S = 128, r = rng(111), c = canvas(S, S), x = c.getContext('2d');
+    x.fillStyle = color; x.fillRect(0, 0, S, S);
+    const hc = canvas(S, S), hx = hc.getContext('2d'); hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 900; i++) {
+      const px = r() * S, py = r() * S, len = 10 + r() * 30, a = r();
+      x.strokeStyle = a < 0.5 ? `rgba(255,255,255,${0.04 + r() * 0.06})` : `rgba(0,0,0,${0.08 + r() * 0.1})`; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + (r() - 0.5) * 4, py + len / 2, px + (r() - 0.5) * 6, py + len); x.stroke();
+      hx.strokeStyle = a < 0.5 ? '#b0b0b0' : '#404040'; hx.beginPath(); hx.moveTo(px, py); hx.lineTo(px + (r() - 0.5) * 6, py + len); hx.stroke();
+    }
+    return { map: toTex(c, [3, 2]), normalMap: toTex(heightToNormal(hc, 1.5), [3, 2], false) };
+  });
+}
