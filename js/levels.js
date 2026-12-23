@@ -708,6 +708,7 @@ const L5 = {
     const frame = MD.rbox(0.66, 0.05, 2.04, 0.02, MD.M.chrome); frame.position.y = 0.74; stretcher.add(frame);
     for (const [x, z] of [[-0.25, -0.85], [0.25, -0.85], [-0.25, 0.85], [0.25, 0.85]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.66, 8), MD.M.chrome); l.position.set(x, 0.38, z); stretcher.add(l); const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), MD.M.rubber); wh.rotation.z = Math.PI / 2; wh.position.set(x, 0.05, z); stretcher.add(wh); }
     W.add(stretcher, 1.6, 0, 10.0, Math.PI / 2); W.solid(stretcher);
+    W.add(MD.makeTraumaBag(), 3.1, 0, 10.4, 0.4);
     const amb = MD.makeAmbulance(); W.add(amb, 8, 0, 13.0, Math.PI); W.solid(amb); G.ambulance = amb;
     const eng = MD.makeEngine(); W.add(eng, -4, 0, 14.4, 0); G.engine = eng; G.flashLight(V(1.5, 3, 14.4));
     W.collider(-9.2, 1.3, 13.1, 15.7, 'truck');
@@ -862,6 +863,7 @@ function sceneCrew(G, o) {
     const fr = MD.rbox(0.66, 0.05, 2.04, 0.02, MD.M.chrome); fr.position.y = 0.74; st.add(fr);
     for (const [x, z] of [[-0.25, -0.85], [0.25, -0.85], [-0.25, 0.85], [0.25, 0.85]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.66, 8), MD.M.chrome); l.position.set(x, 0.38, z); st.add(l); const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), MD.M.rubber); wh.rotation.z = Math.PI / 2; wh.position.set(x, 0.05, z); st.add(wh); }
     W.add(st, o.stretcher[0], 0, o.stretcher[1], Math.PI / 2); W.solid(st);
+    W.add(MD.makeTraumaBag(), o.medic[0] + 0.5, 0, o.medic[1] + 0.4, 0.4);
   }
   if (o.amb) { const amb = MD.makeAmbulance(); W.add(amb, o.amb[0], 0, o.amb[1], o.amb[2]); W.solid(amb); G.ambulance = amb; }
   const eng = MD.makeEngine(); W.add(eng, o.engine[0], 0, o.engine[1], 0); G.engine = eng; G.flashLight(V(o.engine[0] + 5.5, 3, o.engine[1]));

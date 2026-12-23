@@ -257,6 +257,17 @@ export function makePerson(opts = {}) {
     for (const y of [0.1, 0.24]) { const b = mesh(new THREE.TorusGeometry(0.163 * bulk, 0.011, 4, 30), M.silverTape); b.rotation.x = Math.PI / 2; b.scale.set(1.02, 0.66, 1); b.position.y = y; spine.add(b); }
     const lbl = rbox(0.2, 0.05, 0.006, 0.004, mat('#1a1a1a', 0.6)); at(lbl, 0, 0.36, -0.12 * bulk); spine.add(lbl);
   }
+  if (o.vest) {
+    // stethoscope draped round the neck, a radio clipped at the shoulder, and a trauma shears pocket
+    const steth = mat('#1a1a1a', 0.4, 0.1), chromeS = M.chrome;
+    const tube = mesh(new THREE.TorusGeometry(0.1, 0.0045, 6, 28, Math.PI * 1.15), steth); tube.position.set(0, 0.46, 0.03); tube.rotation.set(-1.25, 0, Math.PI * 0.92); tube.scale.set(1, 1.3, 1); spine.add(tube);
+    for (const sx of [-1, 1]) { const hang = mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.2, 6), steth); hang.position.set(sx * 0.07, 0.33, 0.115 * bulk); hang.rotation.z = sx * 0.12; spine.add(hang); }
+    const bell = mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.01, 16), chromeS); bell.rotation.x = Math.PI / 2; bell.position.set(0.085, 0.22, 0.12 * bulk); spine.add(bell);
+    const ear = mesh(new THREE.TorusGeometry(0.03, 0.003, 4, 12, Math.PI), chromeS); ear.position.set(-0.075, 0.23, 0.118 * bulk); ear.rotation.z = Math.PI; spine.add(ear);
+    const rad = capsule(0.018, 0.06, mat('#202224', 0.45, 0.2), 8); rad.position.set(-0.14, 0.42, 0.08); rad.rotation.z = 0.2; spine.add(rad);
+    const ant = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.06, 5), mat('#202224', 0.6)); ant.position.set(-0.15, 0.49, 0.08); spine.add(ant);
+    const shears = mesh(new THREE.TorusGeometry(0.012, 0.004, 4, 10), mat('#3a6ab0', 0.5)); shears.position.set(0.1, 0.06, 0.125 * bulk); spine.add(shears);
+  }
   if (o.robe) {
     // bathrobe thrown on in a hurry: belted, hanging to the knees
     const rm = cloth(o.robe, 'knit', 69);
@@ -299,7 +310,7 @@ export function makePerson(opts = {}) {
     el.add(limb(0.25, [0.041 * bulk, 0.043 * bulk, 0.038 * bulk, 0.032 * bulk, 0.028 * bulk], sleeveEnd ? shirtM : skin));
     if (o.outfit !== 'turnout') { const cuff = mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 16), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.245; el.add(cuff); }
     const wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
-    const handM = o.outfit === 'turnout' ? M.leather : skin;
+    const handM = o.outfit === 'turnout' ? M.leather : o.vest ? mat('#4a7ad0', 0.45, 0, { physical: true, sheen: 0.4, sheenColor: new THREE.Color('#a8c8ff') }) : skin;
     const nailM = mat(new THREE.Color(o.skin).lerp(new THREE.Color('#f4d8d0'), 0.6).getStyle(), 0.25, 0, { physical: true, clearcoat: 0.8, clearcoatRoughness: 0.2 });
     const palm = mesh(lathe([[0, -0.078], [0.036, -0.07], [0.038, -0.03], [0.03, 0], [0, 0.006]], 14), handM); palm.scale.z = 0.42; wr.add(palm);
     // jointed fingers so the hand can point, make a fist, or open while talking
@@ -2039,6 +2050,19 @@ export function makeGrassField(x1, x2, z1, z2, count = 800, avoid = [], seed = 5
   }
   inst.count = n; inst.receiveShadow = true;
   return inst;
+}
+
+// Orange EMS trauma bag: padded soft bag with zipped side pockets, reflective strip and carry straps.
+export function makeTraumaBag() {
+  const g = new THREE.Group();
+  const nylon = mat('#d8601a', 0.75, 0, { physical: true, sheen: 0.4, sheenColor: new THREE.Color('#ffb080') });
+  const body = softBox(0.55, 0.3, 0.32, 0.06, nylon, 0.02, 21); body.position.y = 0.15; g.add(body);
+  for (const sx of [-1, 1]) { const pk = softBox(0.08, 0.2, 0.26, 0.03, nylon, 0.012, 22 + sx); pk.position.set(sx * 0.3, 0.13, 0); g.add(pk); }
+  const strip = mesh(new THREE.PlaneGeometry(0.5, 0.025), M.silverTape); strip.position.set(0, 0.2, 0.162); g.add(strip);
+  const cross = mesh(new THREE.PlaneGeometry(0.07, 0.07), new THREE.MeshStandardMaterial({ map: TX.label(['+'], { bg: '#d8601a', fg: '#ffffff', w: 64, h: 64 }), roughness: 0.6 })); cross.position.set(-0.16, 0.12, 0.163); g.add(cross);
+  for (const sz of [-0.07, 0.07]) { const h = mesh(new THREE.TorusGeometry(0.09, 0.009, 5, 16, Math.PI), M.black); h.position.set(0, 0.3, sz); g.add(h); }
+  g.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  return g;
 }
 
 export function makeMannequin() {
