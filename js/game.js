@@ -39,6 +39,7 @@ import { LEVELS } from './levels.js';
 const $ = id => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const STAND = 1.66, CROUCH = 0.98;
+const SOOT_C = new THREE.Color('#1e1a16');
 
 const SKY_V = `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = gl_Position.w; }`;
 const SKY_F = `uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform float stars; varying vec3 vW;
@@ -416,7 +417,7 @@ export class Game {
     this.fx = new FireSystem(this.W.root, this.audio);
     this.stream = new Stream(this.fx);
     this.P = { pos: V(0, 0, 0), yaw: 0, pitch: 0, crouch: false, eye: STAND, air: 4500, health: 100, masked: false, onAir: false, tools: [], tool: 'hands', hose: null, pattern: 'straight', stillT: 0, breathT: 0, hurtT: 0, lowAir: false };
-    this.ambulance = null;
+    this.ambulance = null; this.gloveWear = { wet: 0, soot: 0, dripT: 0, lastWet: -1, lastSoot: -1 };
     this.visorHits = 0; this.visorBreath = 0; this.visorWipe = false; if (this.ui && this.ui.visorReset) this.ui.visorReset();
     this.S = {}; this.V = null; this.objectives = []; this.timers = []; this.time = 0;
     this.puddles = []; this.streamMesh = null;
@@ -1063,6 +1064,41 @@ export class Game {
     if (P.tool === 'axe' && vm.axe.visible) this.animateAxe(dt, b);
     else if (this.vmAnim) { this.vmAnim.t += dt; if (this.vmAnim.t > 0.7) this.vmAnim = null; }
     this.applyHandAnim(dt);
+    this.updateGloveWear(dt);
+  }
+
+  // Gloves get soaked when you flow water and blackened by smoke as a fire goes on, steam in
+  // high heat when wet, and drip. Reset at the start of each mission.
+  updateGloveWear(dt) {
+    const P = this.P, w = this.gloveWear || (this.gloveWear = { wet: 0, soot: 0, dripT: 0 });
+    const room = this.roomOf ? this.roomOf() : null;
+    const smoke = room ? room.smoke : 0, heat = P.headT || 20;
+    if (this.spraying) w.wet = Math.min(1, w.wet + dt * 0.12);
+    w.wet = Math.max(0, w.wet - dt * (0.004 + Math.max(0, heat - 60) / 9000));
+    w.soot = Math.min(0.85, w.soot + dt * (smoke * 0.006 + (heat > 120 ? 0.004 : 0)));
+    const wm = this.vm.right.userData.glove && this.vm.right.userData.glove.userData.wearMats;
+    if (wm && (Math.abs((w.lastWet || 0) - w.wet) > 0.01 || Math.abs((w.lastSoot || 0) - w.soot) > 0.01)) {
+      w.lastWet = w.wet; w.lastSoot = w.soot;
+      for (const g of [this.vm.right.userData.glove, this.vm.left.userData.glove]) for (const it of g.userData.wearMats) {
+        it.m.color.copy(it.c).lerp(SOOT_C, w.soot * 0.8).multiplyScalar(1 - w.wet * 0.35);
+        it.m.roughness = Math.max(0.18, it.r + w.soot * 0.25 - w.wet * 0.42);
+        if (it.m.clearcoat !== undefined) { it.m.clearcoat = w.wet * 0.8; it.m.clearcoatRoughness = 0.3; }
+      }
+    }
+    // steam rising off wet gloves in the heat, and drips falling from them
+    if (!this.xr.session && this.vm.root.parent) {
+      if (w.wet > 0.25 && heat > 140 && Math.random() < dt * 6 * w.wet) {
+        const p = this.vm.left.userData.glove.getWorldPosition(V());
+        this.fx.steam.spawn({ pos: p, vel: V((Math.random() - 0.5) * 0.2, 0.4 + Math.random() * 0.3, (Math.random() - 0.5) * 0.2), life: 0.9, size0: 0.04, size1: 0.22, alpha: 0.25, color: new THREE.Color('#e8eef2') });
+      }
+      w.dripT -= dt;
+      if (w.wet > 0.4 && w.dripT <= 0) {
+        w.dripT = 0.4 + Math.random() * (2.2 - w.wet * 1.6);
+        const g = Math.random() < 0.5 ? this.vm.left.userData.glove : this.vm.right.userData.glove;
+        const p = g.localToWorld(V(0, -0.015, -0.13));
+        this.fx.glass.spawn({ pos: p, vel: V(0, -0.2, 0), life: 0.7, size0: 0.012, size1: 0.01, alpha: 0.7, color: new THREE.Color('#cfe2ee'), gravity: -9.8, stretch: 2.2 });
+      }
+    }
   }
 
   // One-shot hand movements: reaching for things, feeling a door with the back of the glove,

@@ -503,6 +503,7 @@ export function makeGlove(side = 1) {
   const tab = rbox(0.016, 0.004, 0.04, 0.002, darkM); tab.position.set(-0.03 * side, 0.054, 0.12); tab.rotation.x = 0.4; g.add(tab);
   const knit = mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 22), mat('#3a352f', 1)); knit.position.z = 0.1; knit.scale.set(1, 0.82, 1); g.add(knit);
   g.userData.fingers = fingers; g.userData.thumb = { thumbBase, thumbMid, thumbTip };
+  g.userData.wearMats = [{ m: leatherM, c: leatherM.color.clone(), r: leatherM.roughness }, { m: darkM, c: darkM.color.clone(), r: darkM.roughness }];
   g.userData.curl = (c, thumb, spread = 0) => {
     const cs = Array.isArray(c) ? c : [c, c, c, c];
     const th = thumb === undefined ? cs[1] : thumb;
