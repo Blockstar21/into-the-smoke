@@ -242,7 +242,7 @@ export function makePerson(opts = {}) {
   if (o.outfit === 'turnout') {
     const helmet = makeHelmet(o.helmet); helmet.position.y = 0.11; head.add(helmet);
   }
-  head.userData.lids = face.userData.lids;
+  head.userData.lids = face.userData.lids; head.userData.face = face;
 
   // arms: tapered, muscled limbs that hang from each shoulder
   const limb = (len, radii, m, flat = 0.86) => {
@@ -454,24 +454,25 @@ export function makeHead(o, skin) {
   const lips = mat(new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#a0403a'), 0.3).getStyle(), 0.35, 0, { physical: true, clearcoat: 0.4, clearcoatRoughness: 0.3 });
   const up = capsule(0.006, 0.026, lips, 8); up.rotation.z = Math.PI / 2; up.position.set(0, -0.0455, 0.0985); up.scale.set(1, 1, 0.6); g.add(up);
   const lo = capsule(0.007, 0.022, lips, 8); lo.rotation.z = Math.PI / 2; lo.position.set(0, -0.054, 0.096); lo.scale.set(1, 1, 0.6); g.add(lo);
-  const lids = [];
+  const lids = [], globes = [], brows = [];
   for (const sx of [-1, 1]) {
     const eye = new THREE.Group(); eye.position.set(sx * 0.031, 0.017, 0.072); g.add(eye);
-    const ball = sphere(0.0135, mat('#f3efe9', 0.15, 0, { physical: true, clearcoat: 1 }), 16, 12); eye.add(ball);
-    const iris = mesh(new THREE.CircleGeometry(0.0068, 24), new THREE.MeshStandardMaterial({ map: TX.iris(o.eyes || '#4a3420'), roughness: 0.3 })); iris.position.z = 0.0132; eye.add(iris);
+    const globe = new THREE.Group(); eye.add(globe); globes.push(globe);
+    const ball = sphere(0.0135, mat('#f3efe9', 0.15, 0, { physical: true, clearcoat: 1 }), 16, 12); globe.add(ball);
+    const iris = mesh(new THREE.CircleGeometry(0.0068, 24), new THREE.MeshStandardMaterial({ map: TX.iris(o.eyes || '#4a3420'), roughness: 0.3 })); iris.position.z = 0.0132; globe.add(iris);
     // clear cornea bulging over the iris catches the light like a real wet eye
     const cornea = mesh(new THREE.SphereGeometry(0.0078, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.4), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0, clearcoat: 1, clearcoatRoughness: 0 }), false);
-    cornea.rotation.x = Math.PI / 2; cornea.position.z = 0.0105; eye.add(cornea);
+    cornea.rotation.x = Math.PI / 2; cornea.position.z = 0.0105; globe.add(cornea);
     // pink wet line in the inner corner
     const car = sphere(0.0022, mat('#d8888a', 0.2, 0, { physical: true, clearcoat: 1 }), 8, 6); car.position.set(-sx * 0.011, -0.001, 0.008); eye.add(car);
-    const glint = mesh(new THREE.CircleGeometry(0.0012, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' })); glint.position.set(0.002, 0.002, 0.0136); eye.add(glint);
+    const glint = mesh(new THREE.CircleGeometry(0.0012, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' })); glint.position.set(0.002, 0.002, 0.0136); globe.add(glint);
     // eyelids: an upper shell that closes over the ball
     const lid = mesh(new THREE.SphereGeometry(0.0145, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), skinM); lid.rotation.x = 0.25; eye.add(lid); lids.push(lid);
     const lower = mesh(new THREE.SphereGeometry(0.0143, 16, 8, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.2), skinM); eye.add(lower);
     // brows
     const browShape = new THREE.Shape(); browShape.moveTo(-0.019, -0.002); browShape.quadraticCurveTo(0, 0.005, 0.019, 0.001); browShape.lineTo(0.017, 0.005); browShape.quadraticCurveTo(0, 0.009, -0.018, 0.003);
     const brow = mesh(new THREE.ExtrudeGeometry(browShape, { depth: 0.0015, bevelEnabled: false }), mat(o.hair || '#2b1d14', 0.9, 0, { transparent: true, opacity: 0.55 }));
-    brow.position.set(sx * 0.032, 0.036, 0.097); brow.scale.x = sx; brow.rotation.y = sx * 0.25; g.add(brow);
+    brow.position.set(sx * 0.032, 0.036, 0.097); brow.scale.x = sx; brow.rotation.y = sx * 0.25; g.add(brow); brows.push(brow);
     // individual brow hairs angled outward
     const bh = new THREE.MeshStandardMaterial({ color: o.hair || '#2b1d14', roughness: 0.8 });
     const parts = [], tmp = new THREE.Object3D();
@@ -480,12 +481,13 @@ export function makeHead(o, skin) {
       tmp.position.set(hx, hy, 0.098 - Math.abs(t - 0.4) * 0.006); tmp.rotation.set(0.3, sx * 0.25, -sx * (1.1 + t * 0.4)); tmp.updateMatrix();
       const hg = new THREE.CapsuleGeometry(0.0007, 0.006, 2, 3); hg.applyMatrix4(tmp.matrix); parts.push(hg);
     }
-    g.add(new THREE.Mesh(mergeGeometries(parts), bh));
+    const bhm = new THREE.Mesh(mergeGeometries(parts), bh); g.add(bhm); brows.push(bhm);
     // ears
     const ear = mesh(new THREE.TorusGeometry(0.014, 0.005, 6, 14, Math.PI * 1.5), skinM); ear.position.set(sx * 0.087, 0.0, -0.005); ear.rotation.set(0, sx * Math.PI / 2, -Math.PI * 0.75); ear.scale.set(1, 1.35, 1); g.add(ear);
     const lobe = sphere(0.009, skinM, 10, 8); lobe.position.set(sx * 0.088, -0.006, -0.004); lobe.scale.set(0.5, 1.4, 1); g.add(lobe);
   }
-  g.userData.lids = lids;
+  g.userData.lids = lids; g.userData.globes = globes; g.userData.brows = brows; g.userData.mouth = { up, lo, upY: up.position.y, loY: lo.position.y };
+  brows.forEach(b => { b.userData.y0 = b.position.y; });
   if (o.outfit !== 'turnout') g.add(makeHair(o));
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
   return g;
@@ -566,6 +568,20 @@ export function pose(person, name, t = 0) {
   const talk = Math.min(1, person.talk || 0);
   const lids = p.head.userData.lids;
   if (lids) { const blink = name === 'lie' || name === 'drag' ? 1 : (((tt * 1.0) % 4.2) < 0.13 ? 1 : 0); lids.forEach(l => { l.rotation.x = 0.25 + blink * 1.0; }); }
+  // the face: mouth opens and closes while talking, eyes dart and settle on the player, brows lift when scared
+  const fd = p.head.userData.face && p.head.userData.face.userData;
+  if (fd && fd.mouth) {
+    const open = talk > 0 ? talk * Math.max(0, Math.sin(tt * 11) * 0.6 + Math.sin(tt * 7.3) * 0.4) : 0;
+    const gasp = name === 'frantic' ? 0.5 + Math.sin(tt * 2.6) * 0.3 : name === 'lie' ? 0.25 : 0;
+    const m = Math.max(open, gasp);
+    fd.mouth.lo.position.y = fd.mouth.loY - m * 0.008; fd.mouth.up.position.y = fd.mouth.upY + m * 0.0015;
+    const sacc = Math.floor(tt * 0.7), jx = Math.sin(sacc * 12.9898) * 0.25, jy = Math.sin(sacc * 78.233) * 0.12;
+    const lk = person.look ?? null;
+    const gx = lk !== null ? Math.max(-0.5, Math.min(0.5, lk * 0.5)) : jx, gy = lk !== null ? 0.03 : jy;
+    (fd.globes || []).forEach(gl => { gl.rotation.y += (gx - gl.rotation.y) * 0.35; gl.rotation.x += (-gy - gl.rotation.x) * 0.35; });
+    const lift = name === 'frantic' ? 0.005 : talk > 0 ? talk * Math.max(0, Math.sin(tt * 2.3)) * 0.002 : 0;
+    (fd.brows || []).forEach(b => { b.position.y = b.userData.y0 + lift; });
+  }
   const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave';
   if (upright) {
     // weight on one leg: hips slide and tilt, the other knee softens
