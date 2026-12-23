@@ -268,6 +268,7 @@ export function makePerson(opts = {}) {
     if (o.outfit !== 'turnout') { const cuff = mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 16), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.245; el.add(cuff); }
     const wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
     const handM = o.outfit === 'turnout' ? M.leather : skin;
+    const nailM = mat(new THREE.Color(o.skin).lerp(new THREE.Color('#f4d8d0'), 0.6).getStyle(), 0.25, 0, { physical: true, clearcoat: 0.8, clearcoatRoughness: 0.2 });
     const palm = mesh(lathe([[0, -0.078], [0.036, -0.07], [0.038, -0.03], [0.03, 0], [0, 0.006]], 14), handM); palm.scale.z = 0.42; wr.add(palm);
     // jointed fingers so the hand can point, make a fist, or open while talking
     const fingers = [];
@@ -276,11 +277,24 @@ export function makePerson(opts = {}) {
       const base = new THREE.Group(); base.position.set((-0.024 + i * 0.016) * -side, -0.074, 0.004); wr.add(base);
       const p1 = capsule(0.0088, L * 0.55, handM, 6); p1.position.y = -L * 0.3; base.add(p1);
       const mid = new THREE.Group(); mid.position.y = -L * 0.58; base.add(mid);
-      const p2 = capsule(0.008, L * 0.42, handM, 6); p2.position.y = -L * 0.22; mid.add(p2);
-      fingers.push({ base, mid });
+      const p2 = capsule(0.008, L * 0.3, handM, 6); p2.position.y = -L * 0.16; mid.add(p2);
+      // fingertip joint, slightly bent, tapering to a rounded pad
+      const tip = new THREE.Group(); tip.position.y = -L * 0.34; tip.rotation.x = 0.18; mid.add(tip);
+      const p3 = capsule(0.0072, L * 0.2, handM, 6); p3.position.y = -L * 0.11; p3.scale.set(1, 1, 0.92); tip.add(p3);
+      if (handM === skin) {
+        // fingernail on the back of the tip, and a knuckle bump at the base
+        const nail = sphere(0.0062, nailM, 8, 6); nail.scale.set(0.9, 1.3, 0.35); nail.position.set(0, -L * 0.15, -0.0062); tip.add(nail);
+        if (DETAIL.v >= 1) { const kn = sphere(0.0094, skin, 8, 6); kn.scale.set(1, 0.85, 0.8); kn.position.set(0, 0.002, -0.002); base.add(kn); }
+      }
+      fingers.push({ base, mid, tip });
     }
     const thumbG = new THREE.Group(); thumbG.position.set(side * 0.03, -0.03, 0.012); thumbG.rotation.set(0.4, 0, side * 0.6); wr.add(thumbG);
-    const thumb = capsule(0.01, 0.034, handM, 6); thumb.position.y = -0.02; thumbG.add(thumb);
+    const thumb = capsule(0.0105, 0.022, handM, 6); thumb.position.y = -0.014; thumbG.add(thumb);
+    const thumbTip = new THREE.Group(); thumbTip.position.y = -0.032; thumbTip.rotation.x = 0.25; thumbG.add(thumbTip);
+    const tt2 = capsule(0.0092, 0.016, handM, 6); tt2.position.y = -0.011; thumbTip.add(tt2);
+    if (handM === skin) { const tn = sphere(0.0072, nailM, 8, 6); tn.scale.set(0.95, 1.2, 0.35); tn.position.set(0, -0.015, -0.0078); thumbTip.add(tn); }
+    // wrist bone bump on the outer edge
+    if (handM === skin) { const ub = sphere(0.01, skin, 8, 6); ub.position.set(-side * 0.026, 0.004, -0.008); wr.add(ub); }
     wr.userData.fingers = fingers; wr.userData.thumb = thumbG; wr.userData.side = side;
     if (o.outfit === 'turnout') { const g2 = mesh(lathe([[0.03, 0], [0.042, 0.04], [0.044, 0.06]], 14), M.leather); g2.position.y = 0.02; wr.add(g2); }
     return { sh, el, wr };
