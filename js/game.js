@@ -1132,6 +1132,19 @@ export class Game {
       }
       this.maskDon = true;
     } else if (this.maskDon) { this.maskDon = false; if (vm.setGrip) vm.setGrip(P.tool); this.gripT = -1; }
+    // flinch: the left forearm comes up across the face when heat spikes or fire rolls at you
+    {
+      const fb = this.fx.lastFireball, recent = fb && this.fx.time - fb.t < 1.4 && fb.pos.distanceTo(this.P.pos) < 9;
+      const hot = (P.headT || 0) > 320 && !this.spraying;
+      this.flinch = (this.flinch || 0) + (((recent || hot) && !this.handAnim ? 1 : 0) - (this.flinch || 0)) * Math.min(1, dt * ((recent || hot) ? 14 : 4));
+      if (this.flinch > 0.02) {
+        const f = this.flinch, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.15, -Math.PI / 2, Math.PI / 2, 'YXZ'));
+        const target = V(0.1, -0.06 + Math.sin(t * 20) * 0.004 * f, -0.27);
+        vm.left.quaternion.slerp(q, f); vm.left.position.lerp(target.sub(V(0, 0, -0.085).applyQuaternion(vm.left.quaternion)), f);
+        if (vm.left.userData.glove) vm.left.userData.glove.userData.curl(0.35, 0.3, 0.1);
+        this.flinchOn = true;
+      } else if (this.flinchOn) { this.flinchOn = false; if (vm.setGrip) vm.setGrip(P.tool); this.gripT = -1; }
+    }
     this.applyHandAnim(dt);
     this.updateGloveWear(dt);
   }

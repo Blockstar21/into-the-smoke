@@ -275,6 +275,7 @@ export class FireSystem {
 
   // Fireball for backdraft / flashover.
   fireball(origin, dir, power = 1) {
+    this.lastFireball = { t: this.time, pos: origin.clone(), power };
     for (let i = 0; i < 160 * power; i++) {
       const v = dir.clone().multiplyScalar(6 + Math.random() * 10).add(new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.2) * 5, (Math.random() - 0.5) * 6));
       this.burst.spawn({ pos: origin.clone(), vel: v, life: 0.7 + Math.random() * 0.9, size0: 0.6, size1: 3.6, alpha: 0.9, color: new THREE.Color().setHSL(0.06 + Math.random() * 0.06, 1, 0.5 + Math.random() * 0.2), drag: 2.2, fadePow: 1.5 });
