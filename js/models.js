@@ -839,7 +839,20 @@ function makeHair(o) {
     locks.setMatrixAt(k++, m4);
   }
   locks.count = k; locks.castShadow = true; g.add(locks); g.userData.locks = locks;
-  if (o.female) {
+  const hstyle = !o.female ? null : o.hairStyle ?? (o.outfit === 'turnout' || o.outfit === 'recruit' ? 'bun' : ['tail', 'bun', 'loose'][((o.hair || '').charCodeAt(3) + (o.skin || '').charCodeAt(2) + (o.height * 100 | 0)) % 3]);
+  if (hstyle === 'bun') {
+    // a low twisted bun at the back of the head, wrapped strands and a tie
+    const bun = mesh(new THREE.TorusKnotGeometry(0.026, 0.014, 48, 8, 2, 3), hm); bun.scale.set(1, 1, 0.7); bun.position.set(0, -0.005, -0.112); bun.rotation.x = 0.4; g.add(bun);
+    const core = sphere(0.03, hm, 12, 10); core.scale.set(1, 0.9, 0.75); core.position.set(0, -0.005, -0.108); g.add(core);
+    const tieB = mesh(new THREE.TorusGeometry(0.03, 0.004, 6, 16), mat('#202020', 0.6)); tieB.position.set(0, -0.004, -0.096); tieB.rotation.x = 0.4; g.add(tieB);
+  } else if (hstyle === 'loose') {
+    // loose hair falling to the shoulders: a soft curtain behind the neck and down both sides
+    const fall = mesh(new THREE.SphereGeometry(0.108, 30, 16, Math.PI * 0.88, Math.PI * 1.24, Math.PI * 0.42, Math.PI * 0.42), hm);
+    fall.material = hm.clone(); fall.material.side = THREE.DoubleSide;
+    const fp = fall.geometry.attributes.position; for (let i = 0; i < fp.count; i++) { const y = fp.getY(i); if (y < 0) { const k = 1 + (-y) * 1.2; fp.setXYZ(i, fp.getX(i) * k, y * 1.9 - 0.01, fp.getZ(i) * k); } }
+    fall.geometry.computeVertexNormals(); fall.position.set(0, 0.0, -0.01); g.add(fall);
+  }
+  if (hstyle === 'tail') {
     const tail = mesh(lathe([[0, 0], [0.03, 0.02], [0.042, 0.08], [0.035, 0.14], [0.015, 0.19], [0, 0.2]], 16), hm);
     tail.rotation.x = Math.PI - 0.35; tail.position.set(0, 0.02, -0.095);
     // the ponytail hangs from a pivot at the tie so it can swing
