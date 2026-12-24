@@ -2011,6 +2011,13 @@ export function pose(person, name, t = 0) {
     for (const S of [p.L, p.R]) { S.sh.rotation.set(-Math.PI / 2 + tilt - 0.35 + u * 0.35, 0, 0); S.el.rotation.set(-1.25 * (1 - u), 0, 0); S.wr.rotation.set(1.2 - u * 0.3, 0, 0); }
     p.L.sh.rotation.z = 0.45; p.R.sh.rotation.z = -0.45;
     p.LL.hp.rotation.set(-0.02, 0, 0.05); p.RL.hp.rotation.set(-0.02, 0, -0.05); p.LL.an.rotation.x = 1.3; p.RL.an.rotation.x = 1.3;
+    // arms tremble at the bottom of each rep, and every set ends with a short rest on the knees, head hanging, shaking out one arm before going again
+    const tremble = (1 - u) * Math.sin(tt * 23) * 0.025; p.L.el.rotation.x += tremble; p.R.el.rotation.x -= tremble;
+    { const c = (tt + seed * 3) % 17; if (c < 3.4) { const e = Math.min(1, Math.sin(c / 3.4 * Math.PI) * 2);
+      p.hips.position.y = 0.37 * (1 - e) + 0.42 * e; p.hips.rotation.x = (Math.PI / 2 - tilt) * (1 - e) + 0.25 * e; p.head.rotation.x = -0.35 * (1 - e) + 0.55 * e;
+      p.LL.hp.rotation.x = -1.5 * e; p.RL.hp.rotation.x = -1.5 * e; p.LL.kn.rotation.x = 1.6 * e; p.RL.kn.rotation.x = 1.6 * e; p.LL.an.rotation.x = 1.3 * (1 - e) + 0.4 * e; p.RL.an.rotation.x = 1.3 * (1 - e) + 0.4 * e;
+      p.L.sh.rotation.set(-0.3 * e - (1 - e) * 1.2, 0, 0.45 * (1 - e) + 0.1 * e); p.L.el.rotation.set(-0.1 * e, 0, 0);
+      p.R.sh.rotation.set(-0.3 * e - (1 - e) * 1.2, 0, -0.45 * (1 - e) - 0.2 * e); p.R.el.rotation.set(-0.15 * e, 0, 0); p.R.wr.rotation.set(Math.sin(tt * 14) * 0.5 * e, 0, Math.sin(tt * 14) * 0.3 * e); } }
   } else if (name === 'kneel') {
     p.hips.position.y = 0.5; p.spine.rotation.x = 0.35 + br * 0.02;
     p.LL.hp.rotation.x = -1.5; p.LL.kn.rotation.x = 1.5; p.RL.hp.rotation.x = 0.2; p.RL.kn.rotation.x = 1.9; p.RL.an.rotation.x = 0.6;
