@@ -2028,6 +2028,12 @@ export function pose(person, name, t = 0) {
   } else if (name === 'sit_slump') {
     p.hips.position.y = 0.2; p.LL.hp.rotation.x = -1.4; p.RL.hp.rotation.x = -1.3; p.spine.rotation.x = 0.4 + br * 0.02; p.head.rotation.x = 0.5;
     p.L.sh.rotation.z = 0.3; p.R.sh.rotation.z = -0.3; p.LL.kn.rotation.x = 1.3; p.RL.kn.rotation.x = 1.2;
+    // worn out after getting out: forearms resting on the knees, hands hanging loose, chest heaving with deep breaths and a hacking cough now and then
+    const hv = Math.sin(tt * 2.1) * 0.5 + 0.5;
+    p.L.sh.rotation.set(-0.95, 0, 0.18); p.L.el.rotation.set(-0.75, 0, 0); p.L.wr.rotation.set(0.5, 0, 0);
+    p.R.sh.rotation.set(-0.9, 0, -0.18); p.R.el.rotation.set(-0.8, 0, 0); p.R.wr.rotation.set(0.45, 0, 0);
+    p.spine.rotation.x = 0.5 - hv * 0.06; p.head.rotation.x = 0.35 - hv * 0.12;
+    { const c = (tt + seed * 2) % 6.5; if (c < 0.9 && !person.still) { const e = Math.sin(c / 0.9 * Math.PI * 3) * Math.sin(c / 0.9 * Math.PI); p.spine.rotation.x += 0.18 * Math.abs(e); p.head.rotation.x += 0.2 * Math.abs(e); p.R.sh.rotation.x = -1.6; p.R.el.rotation.x = -2.0; p.R.wr.rotation.set(0, 0, -0.4); } }
   }
 }
 
