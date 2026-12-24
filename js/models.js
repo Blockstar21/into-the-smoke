@@ -1034,7 +1034,7 @@ function makeHair(o) {
   const g = new THREE.Group();
   const ht = TX.hair(o.hair || '#2b1d14');
   const hm = mat('#ffffff', 0.55, 0, { physical: true, map: ht.map, normalMap: ht.normalMap, sheen: 0.8, sheenColor: new THREE.Color('#ffffff'), color: new THREE.Color(o.hair || '#2b1d14').lerp(new THREE.Color('#ffffff'), 0.25) });
-  const mstyle = o.female || o.balding ? null : o.hairStyle ?? ['short', 'short', 'buzz', 'curly'][((o.hair || '').charCodeAt(2) + (o.skin || '').charCodeAt(3) + (o.height * 100 | 0)) % 4];
+  const mstyle = o.female || o.balding ? null : o.hairStyle ?? (o.outfit === 'recruit' ? 'buzz' : null) ?? ['short', 'short', 'buzz', 'curly'][((o.hair || '').charCodeAt(2) + (o.skin || '').charCodeAt(3) + (o.height * 100 | 0)) % 4];
   // balding men keep a horseshoe of hair round the sides and back, with a bare crown
   const geo = o.balding ? new THREE.SphereGeometry(0.104, 40, 28, 0, Math.PI * 2, Math.PI * 0.28, Math.PI * 0.27) : new THREE.SphereGeometry(0.104, 40, 28, 0, Math.PI * 2, 0, o.female ? Math.PI * 0.72 : Math.PI * 0.52);
   const pos = geo.attributes.position, v = new THREE.Vector3();
