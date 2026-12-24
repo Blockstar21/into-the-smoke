@@ -456,6 +456,14 @@ export function makePerson(opts = {}) {
     const peak = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.005, 20, 1, false, -Math.PI / 2, Math.PI), mat('#050505', 0.15, 0, { physical: true, clearcoat: 1 })); peak.scale.set(1, 1, 0.9); peak.position.set(0, 0.002, 0.075); peak.rotation.x = 0.25; cap.add(peak);
     const badgeC = mesh(new THREE.CircleGeometry(0.013, 6), mat('#d8c060', 0.3, 1), false); badgeC.position.set(0, 0.045, 0.118); badgeC.rotation.x = -0.2; cap.add(badgeC);
     cap.position.set(0, 0.06 + 0.06, -0.005); head.add(cap);
+    // a body-worn camera clipped to the centre of the chest, lens forward and a small red recording light, plus a shoulder mic on a coiled cord
+    const camG = new THREE.Group(); camG.position.set(0, 0.36, 0.13 * bulk + 0.012); spine.add(camG);
+    const camB = mesh(new THREE.CapsuleGeometry(0.018, 0.035, 4, 10), mat('#141414', 0.45)); camB.scale.z = 0.55; camG.add(camB);
+    const lensC = mesh(new THREE.CircleGeometry(0.009, 16), new THREE.MeshPhysicalMaterial({ color: '#0a0e18', roughness: 0.05, clearcoat: 1, metalness: 0.4 }), false); lensC.position.set(0, 0.01, 0.0105); camG.add(lensC);
+    const led = mesh(new THREE.SphereGeometry(0.0025, 6, 4), new THREE.MeshBasicMaterial({ color: '#ff2020' }), false); led.position.set(0.011, 0.026, 0.009); camG.add(led);
+    const clipC = mesh(new THREE.CapsuleGeometry(0.004, 0.03, 2, 6), mat('#2a2a2a', 0.5)); clipC.position.set(0, 0.0, -0.01); camG.add(clipC);
+    const micP = capsule(0.008, 0.03, mat('#141414', 0.5), 8); micP.position.set(-0.11 * bulk, 0.44, 0.1 * bulk); micP.rotation.x = 0.3; spine.add(micP);
+    const coil = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, k) => new THREE.Vector3(-0.11 * bulk - 0.02 * Math.sin(k * 0.9) * (1 - k / 40), 0.42 - k * 0.006, 0.1 * bulk - 0.015 * Math.cos(k * 0.9) * (1 - k / 40) - k * 0.002))), 80, 0.0018, 4), mat('#101010', 0.5)); spine.add(coil);
     const dbelt = mesh(new THREE.CylinderGeometry(0.162 * bulk, 0.162 * bulk, 0.05, 26, 1, true), mat('#0c0c0c', 0.35, 0, { physical: true, clearcoat: 0.6 })); dbelt.position.y = 0.09; dbelt.scale.z = 0.74; hips.add(dbelt);
     for (const a2 of [-1.0, -0.4, 0.5, 1.3, 2.4]) { const pouch = rbox(0.04, 0.05, 0.03, 0.008, mat('#101010', 0.4)); pouch.position.set(Math.sin(a2) * 0.168 * bulk, 0.085, Math.cos(a2) * 0.124 * bulk); pouch.rotation.y = a2; hips.add(pouch); }
   }
@@ -480,7 +488,7 @@ export function makePerson(opts = {}) {
       const pg = new THREE.Group(); pg.position.set(-0.054 * bulk - 0.004, -0.085, 0.0); pg.rotation.y = -Math.PI / 2; sh.add(pg);
       const pt = TX.label(['ENGINE', '3'], { w: 128, h: 128, fg: '#f2d470', bg: '#8a1a16', weight: 800 });
       const disc = mesh(new THREE.CircleGeometry(0.034, 24), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.85 }), false); pg.add(disc);
-      const rim = mesh(new THREE.TorusGeometry(0.034, 0.003, 5, 26), mat('#d8b040', 0.5, 0.3)); rim.position.z = 0.0008; pg.add(rim);
+      const rim = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 32 }, (_, k) => { const an = k / 32 * Math.PI * 2, xx = Math.cos(an) * 0.034; return new THREE.Vector3(xx, Math.sin(an) * 0.034, 0.0008 - xx * xx * 6); }), true), 64, 0.003, 5, true), mat('#d8b040', 0.5, 0.3)); pg.add(rim);
       const pb = disc.geometry.attributes.position; for (let k = 0; k < pb.count; k++) { const xx = pb.getX(k); pb.setZ(k, -xx * xx * 6); } disc.geometry.computeVertexNormals();
     }
     if (o.outfit === 'turnout') {
