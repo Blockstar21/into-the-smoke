@@ -529,6 +529,8 @@ const L4 = {
     G.label(capt, 'Captain Hale');
     const n1 = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#7a2a24', pants: '#2b2f3a', phone: false, cup: false, bag: false }, 14, 7.2, -2.6, 'stand');
     addDog(G, n1, 0.55, 0.55, '#6e4a2a');
+    // the car's owner, hands on head as they watch it burn
+    const owner = G.npc({ name: 'Car owner', outfit: 'casual', skin: '#c58c66', hair: '#3a2416', shirt: '#3a5a3a', pants: '#2b2f3a', height: 1.76, phone: false, cup: false, bag: false }, 12.2, 5.6, -2.2, 'distress'); owner.noTears = true;
     const n2 = G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#a87a3a', shirt: '#3b6a4a', pants: '#3a3a3a', female: true, height: 1.66 }, 15.2, 7.5, -2.8, 'arms_folded');
     G.spawn(-9.5, 0.4, -Math.PI / 2 - 0.25);
     G.P.masked = true; G.P.onAir = true; G.P.tools = ['axe'];
