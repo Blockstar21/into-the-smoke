@@ -748,7 +748,7 @@ const L5 = {
     // a police officer holding the neighbours back at the edge of the scene, arms folded
     G.npc({ name: 'Officer', outfit: 'instructor', police: true, skin: '#a87050', hair: '#1a120c', height: 1.84, stopwatch: false, glasses: false }, 11.0, 9.6, -2.3, 'arms_folded');
     // neighbours woken by the sirens, watching from the far edge of the lawn
-    G.npc({ outfit: 'casual', skin: '#d8b8a0', hair: '#b8b4ac', gray: 0.8, age: 3, shirt: '#3a3a40', pants: '#3a3a3a', height: 1.74, style: 'jacket', phone: false, cup: false }, 12.0, 10.6, -2.3, 'arms_folded');
+    G.npc({ outfit: 'casual', skin: '#d8b8a0', hair: '#b8b4ac', gray: 0.8, age: 3, shirt: '#3a3a40', pants: '#3a3a3a', height: 1.74, style: 'jacket', phone: false, cup: false, torch: true }, 12.0, 10.6, -2.3, 'stand');
     G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#5a2a3a', pants: '#2b2f3a', female: true, height: 1.64, style: 'hoodie', hoodUp: true, phone: false }, 13.1, 11.0, -2.5, 'stand');
     G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#7a4a2a', shirt: '#2a4a6a', pants: '#3a3a4a', height: 1.6, build: 0.85, phone: true }, 12.5, 11.9, -2.4, 'stand');
     const stretcher = new THREE.Group();

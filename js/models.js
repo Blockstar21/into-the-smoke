@@ -770,6 +770,16 @@ export function makePerson(opts = {}) {
     const butt = mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.04, 10), mat('#1a1a1a', 0.6)); butt.position.y = -0.4; pole.add(butt);
     pole.position.set(0, -0.085, 0.02); parts.R.wr.add(pole);
   }
+  // a neighbour who brought a torch out into the dark: the lens glows and a soft beam falls on the ground ahead
+  if (o.torch) {
+    const tg = new THREE.Group();
+    const tb = mesh(new THREE.CylinderGeometry(0.016, 0.014, 0.15, 12), mat('#1e1e20', 0.4, 0.4)); tg.add(tb);
+    const hd = mesh(new THREE.CylinderGeometry(0.024, 0.017, 0.04, 14), mat('#2a2a2c', 0.35, 0.5)); hd.position.y = -0.09; tg.add(hd);
+    const lens = mesh(new THREE.CircleGeometry(0.021, 16), new THREE.MeshBasicMaterial({ color: '#fff6dc' }), false); lens.rotation.x = Math.PI / 2; lens.position.y = -0.111; tg.add(lens);
+    const beam = mesh(new THREE.ConeGeometry(0.32, 1.4, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), false);
+    beam.position.y = -0.81; tg.add(beam);
+    tg.position.set(0, -0.08, 0.02); tg.rotation.x = -0.5; parts.R.wr.add(tg);
+  }
   // academy instructors carry a stopwatch for timing drills: chrome case, crown button and a white dial
   let stopwatch = null;
   if (o.outfit === 'instructor' && !o.vest && o.stopwatch !== false) {
