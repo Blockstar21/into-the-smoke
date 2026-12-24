@@ -1197,7 +1197,14 @@ function makeHair(o) {
     tail.rotation.x = Math.PI - 0.35; tail.position.set(0, 0.02, -0.095);
     // the ponytail hangs from a pivot at the tie so it can swing
     const piv = new THREE.Group(); piv.position.set(0, 0.02, -0.095); tail.position.set(0, 0, 0); piv.add(tail); g.add(piv); g.userData.tail = piv;
-    const tie = mesh(new THREE.TorusGeometry(0.02, 0.005, 6, 14), mat('#202020', 0.6)); tie.position.set(0, 0.005, -0.1); tie.rotation.x = 0.5; g.add(tie);
+    const kidTie = o.height < 1.4;
+    // grown-ups use a plain black elastic; girls get a bright fabric scrunchie with a little bow on top
+    const tieCol = kidTie ? (o.hairTie || ['#e05a8a', '#5a9ad8', '#f0c040', '#8ad05a'][((o.shirt || '').charCodeAt(2) || 0) % 4]) : '#202020';
+    const tie = mesh(new THREE.TorusGeometry(kidTie ? 0.022 : 0.02, kidTie ? 0.011 : 0.005, 8, 18), mat(tieCol, kidTie ? 0.85 : 0.6, 0, kidTie ? { physical: true, sheen: 0.6 } : {})); tie.position.set(0, 0.005, -0.1); tie.rotation.x = 0.5; g.add(tie);
+    if (kidTie) {
+      for (const sx of [-1, 1]) { const lp = mesh(new THREE.SphereGeometry(0.016, 10, 8), mat(tieCol, 0.85, 0, { physical: true, sheen: 0.6 })); lp.scale.set(1.3, 0.75, 0.4); lp.position.set(sx * 0.02, 0.03, -0.1); lp.rotation.z = sx * 0.3; g.add(lp); }
+      const knot = mesh(new THREE.SphereGeometry(0.008, 8, 6), mat(tieCol, 0.8)); knot.position.set(0, 0.03, -0.1); g.add(knot);
+    }
   }
   return g;
 }
