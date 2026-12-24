@@ -1298,12 +1298,16 @@ export function makeHead(o, skin) {
     const btn = mesh(new THREE.CylinderGeometry(0.006, 0.007, 0.006, 12), mat('#f4f4f4', 0.35)); btn.rotation.x = Math.PI / 2; btn.position.z = 0.007; pg.add(btn);
     const ring = mesh(new THREE.TorusGeometry(0.011, 0.0022, 6, 18), mat(pc, 0.3, 0, { physical: true, clearcoat: 0.8 })); ring.position.set(0, -0.01, 0.011); pg.add(ring);
   }
+  // eye colour varies from person to person: deep and warm browns on darker skin; on lighter skin also hazel, green, blue or grey
+  const eyeCol = o.eyes || (() => { const lum = new THREE.Color(o.skin || '#c58c66').getHSL({}).l, k = (((o.hair || '').charCodeAt(2) || 7) * 7 + ((o.skin || '').charCodeAt(4) || 3) * 13 + Math.round((o.height || 1.7) * 100)) % 10;
+    if (lum < 0.5) return ['#2a1a10', '#3a2416', '#4a2e18', '#2e1e14'][k % 4];
+    return ['#4a3420', '#5a3c22', '#6a5a2a', '#4a6a3a', '#3a5a8a', '#5a7a9a', '#6a7078', '#4a3420', '#7a5a30', '#3a4a6a'][k]; })();
   const lids = [], globes = [], brows = [];
   for (const sx of [-1, 1]) {
     const eye = new THREE.Group(); eye.position.set(sx * 0.031, 0.017, 0.072); g.add(eye);
     const globe = new THREE.Group(); eye.add(globe); globes.push(globe);
     const ball = sphere(0.0135, mat('#f3efe9', 0.15, 0, { physical: true, clearcoat: 1 }), 16, 12); globe.add(ball);
-    const iris = mesh(new THREE.CircleGeometry(0.0068, 24), new THREE.MeshStandardMaterial({ map: TX.iris(o.eyes || '#4a3420'), roughness: 0.3 })); iris.position.z = 0.0132; globe.add(iris);
+    const iris = mesh(new THREE.CircleGeometry(0.0068, 24), new THREE.MeshStandardMaterial({ map: TX.iris(eyeCol), roughness: 0.3 })); iris.position.z = 0.0132; globe.add(iris);
     // pupils: wide open in the dark of a night call, smaller in daylight, and narrowed a little when frightened
     const pupil = mesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: '#050404' }), false); const pr = o.day ? 0.0021 : 0.0031; pupil.scale.set(pr, pr, 1); pupil.position.z = 0.01325; globe.add(pupil); globe.userData.pupil = pupil; pupil.userData.r = pr;
     // clear cornea bulging over the iris catches the light like a real wet eye
