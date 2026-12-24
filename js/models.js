@@ -445,7 +445,10 @@ export function makePerson(opts = {}) {
     if (rolled) { const roll = mesh(new THREE.TorusGeometry(0.044 * bulk, 0.012, 8, 18), shirtM); roll.rotation.x = Math.PI / 2; roll.position.y = -0.03; roll.scale.set(1, 1, 1); el.add(roll); const roll2 = mesh(new THREE.TorusGeometry(0.043 * bulk, 0.009, 6, 18), shirtM); roll2.rotation.x = Math.PI / 2; roll2.position.y = -0.052; el.add(roll2); }
     if (o.outfit !== 'turnout' && !rolled) { const cuff = mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 16), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.245; el.add(cuff); }
     const wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
-    const handM = o.outfit === 'turnout' ? M.leather : o.vest ? mat('#4a7ad0', 0.45, 0, { physical: true, sheen: 0.4, sheenColor: new THREE.Color('#a8c8ff') }) : skin;
+    // a few neighbours out on a cold night are wearing knit gloves
+    const knitGloves = o.outfit === 'casual' && !o.day && o.height >= 1.4 && (o.gloves ?? (hsh > 0.05 && hsh < 0.13));
+    const handM = o.outfit === 'turnout' ? M.leather : o.vest ? mat('#4a7ad0', 0.45, 0, { physical: true, sheen: 0.4, sheenColor: new THREE.Color('#a8c8ff') })
+      : knitGloves ? mat(['#3a3a3e', '#5a2a24', '#2a3a2e'][Math.floor(hsh * 97) % 3], 0.98, 0, { physical: true, sheen: 0.8, sheenColor: new THREE.Color('#c8c8c8') }) : skin;
     // women who wear lipstick often have matching painted nails
     const lipK2 = ((o.hair || '').charCodeAt(1) + (o.skin || '').charCodeAt(3) + (o.height * 100 | 0)) % 5;
     const polish = o.lipstick ?? (o.female && o.height >= 1.4 && o.outfit !== 'turnout' && o.outfit !== 'recruit' && !o.soot && lipK2 < 3 ? ['#b04a5a', '#8a2a3e', '#a8302c'][lipK2] : null);
