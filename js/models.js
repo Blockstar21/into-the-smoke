@@ -898,6 +898,16 @@ export function makePerson(opts = {}) {
     const dust = mat('#f2efe6', 0.95, 0, { transparent: true, opacity: 0.55, depthWrite: false });
     for (let k = 0; k < 8; k++) { const lg = k % 2 ? LL : RL, yy = -0.1 - (k % 4) * 0.07; const d = mesh(new THREE.CircleGeometry(0.01 + (k % 3) * 0.005, 8), dust, false); d.position.set(((k * 37) % 5 - 2) * 0.008, yy, (0.071 - (-yy) * 0.04) * bulk + 0.003); lg.hp.add(d); }
   }
+  // the RIT firefighter carries the rescue air bag: a padded red bag with a carry handle, reflective lettering and the yellow top of the spare air bottle showing at one end
+  if (o.ritBag) {
+    const rg = new THREE.Group(); rg.position.set(0, -0.2, 0.0); parts.L.wr.add(rg);
+    const bag = mesh(new THREE.CapsuleGeometry(0.1, 0.3, 6, 16), mat('#b8201a', 0.8, 0, { physical: true, sheen: 0.4 })); bag.rotation.x = Math.PI / 2; bag.scale.set(1, 1, 0.85); rg.add(bag);
+    const handle = mesh(new THREE.TorusGeometry(0.045, 0.009, 6, 14, Math.PI), mat('#1a1a1a', 0.8)); handle.position.y = 0.09; rg.add(handle);
+    const lt = TX.label(['RIT'], { w: 128, h: 64, fg: '#f2f2e8', bg: '#b8201a', weight: 900 });
+    for (const sx of [-1, 1]) { const lb = mesh(new THREE.PlaneGeometry(0.14, 0.07), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.5, emissive: '#3a3a30', emissiveMap: lt }), false); lb.position.set(sx * 0.1 * 0.85 + sx * 0.003, 0, 0); lb.rotation.y = sx * Math.PI / 2; rg.add(lb); }
+    const bt = mesh(new THREE.SphereGeometry(0.07, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#e8c020', 0.35, 0.3, { physical: true, clearcoat: 0.6 })); bt.rotation.x = Math.PI / 2; bt.position.z = 0.24; rg.add(bt);
+    const valve = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.04, 10), M.chrome); valve.rotation.x = Math.PI / 2; valve.position.z = 0.32; rg.add(valve);
+  }
   // academy instructors carry a stopwatch for timing drills: chrome case, crown button and a white dial
   let stopwatch = null;
   if (o.outfit === 'instructor' && !o.vest && o.stopwatch !== false) {
