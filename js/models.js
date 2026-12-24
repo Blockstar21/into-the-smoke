@@ -181,6 +181,17 @@ export function makePerson(opts = {}) {
       const pk = rbox(0.11, 0.13, 0.035, 0.012, M.turnout); at(pk, sx * 0.12, -0.12, 0.112 * bulk, 0, -sx * 0.35); spine.add(pk);
       const pf = rbox(0.12, 0.035, 0.04, 0.01, M.turnout); at(pf, sx * 0.12, -0.05, 0.116 * bulk, 0.12, -sx * 0.35); spine.add(pf);
     }
+    // the officer also carries the thermal imaging camera, hanging on a strap at the chest: a rugged yellow body with rubber bumpers, a lens facing out and a glowing screen on top
+    if (o.helmet === '#f2f2f0' && !o.worn) {
+      const tg = new THREE.Group(); tg.position.set(0.04, 0.17, 0.13 * bulk + 0.06); tg.rotation.x = 0.15; spine.add(tg);
+      const yel = mat('#e8b818', 0.5, 0, { physical: true, clearcoat: 0.3 }), rub = mat('#1a1a1a', 0.9);
+      const tb = mesh(new THREE.CapsuleGeometry(0.045, 0.05, 6, 14), yel); tb.scale.set(1.25, 1, 0.75); tg.add(tb);
+      for (const sy of [-1, 1]) { const bmp = mesh(new THREE.TorusGeometry(0.05, 0.01, 6, 18), rub); bmp.scale.set(1.15, 1, 0.75); bmp.rotation.x = Math.PI / 2; bmp.position.y = sy * 0.04; tg.add(bmp); }
+      const lensT = mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.02, 16), rub); lensT.rotation.x = Math.PI / 2; lensT.position.set(0, 0, 0.042); tg.add(lensT);
+      const glassT = mesh(new THREE.CircleGeometry(0.016, 16), new THREE.MeshPhysicalMaterial({ color: '#1a1020', roughness: 0.05, clearcoat: 1, metalness: 0.5 }), false); glassT.position.z = 0.053; tg.add(glassT);
+      const scrT = mesh(new THREE.PlaneGeometry(0.06, 0.045), new THREE.MeshBasicMaterial({ map: TX.glow(), color: '#ff8a3a' }), false); scrT.rotation.x = -Math.PI / 2 + 0.3; scrT.position.set(0, 0.075, -0.005); tg.add(scrT);
+      const lan = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.07, 0), new THREE.Vector3(-0.03, 0.14, -0.02), new THREE.Vector3(-0.08, 0.26, -0.06)]), 16, 0.005, 5), mat('#2a2a2a', 0.8)); tg.add(lan);
+    }
     // the officer in charge wears a command vest over the coat: a white mesh vest with reflective bands and COMMAND lettered across the front
     if (o.helmet === '#f2f2f0' && !o.worn) {
       const cv = mat('#eeeeea', 0.75, 0, { physical: true, sheen: 0.4, side: THREE.DoubleSide });
