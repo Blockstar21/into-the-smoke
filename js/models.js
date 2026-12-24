@@ -1150,7 +1150,7 @@ export function pose(person, name, t = 0) {
   if (p.spine.userData.passLed) p.spine.userData.passLed.emissiveIntensity = ((tt * 0.55) % 1) < 0.08 ? 2.6 : 0.15;
   // the air mask hanging at a firefighter's chest swings a little as they breathe and move
   if (p.spine.userData.mask) { const mk = p.spine.userData.mask; mk.rotation.z = 0.12 + Math.sin(tt * 1.1) * 0.05 + (p.spine.rotation.z || 0) * -1.2; mk.rotation.x = -0.25 + Math.sin(tt * 1.6) * 0.03; }
-  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump' || name === 'comfort' || name === 'tend' || name === 'distress' || name === 'pace';
+  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump' || name === 'comfort' || name === 'tend' || name === 'distress' || name === 'pace' || name === 'hip_carry';
   if (upright) {
     // weight on one leg: hips slide and tilt, the other knee softens
     p.hips.position.x = sway * 0.025; p.hips.rotation.z = -sway * 0.035;
@@ -1239,6 +1239,13 @@ export function pose(person, name, t = 0) {
       p.L.sh.rotation.set(-1.1, 0, 0.45); p.L.el.rotation.x = -2.1; p.L.wr.rotation.x = 0.2;
       p.head.rotation.x = 0.35 + sob * 0.05; p.head.rotation.y = 0; p.neck.rotation.y = 0;
       p.LL.kn.rotation.x += 0.12; p.RL.kn.rotation.x += 0.12; p.hips.position.y -= 0.03;
+    }
+    if (name === 'hip_carry') {
+      // a parent with a toddler on the hip: hip pushed out under the child, one arm hooked under its seat, the other across its back
+      p.hips.position.x = 0.05; p.hips.rotation.z = -0.08; p.spine.rotation.z = 0.1; p.spine.rotation.x = -0.04;
+      p.L.sh.rotation.set(-0.35, 0, 0.25); p.L.el.rotation.set(-1.7, 0, 0); p.L.wr.rotation.set(0, 0, -0.3);
+      p.R.sh.rotation.set(-0.9, 0, -0.55); p.R.el.rotation.set(-1.6, 0, 0); p.R.wr.rotation.set(0, 0, 0.5);
+      p.head.rotation.y = 0.35 + Math.sin(tt * 0.4) * 0.1; p.head.rotation.x = 0.06; p.neck.rotation.y = 0.1;
     }
     if (name === 'pace') {
       // pacing up and down on a phone call: a steady walking stride, free arm swinging, phone held to the ear
@@ -1353,6 +1360,12 @@ export function pose(person, name, t = 0) {
       p.spine.rotation.x += 0.12; p.neck.rotation.x = (p.neck.rotation.x || 0) + 0.1; p.head.rotation.x -= 0.12;
       p.LL.kn.rotation.x += 0.08; p.RL.kn.rotation.x += 0.08; p.hips.position.y -= 0.012;
     }
+  } else if (name === 'held') {
+    // a toddler carried on a parent's hip: legs straddling, one arm round the parent's neck, head turned to watch
+    p.hips.position.y = 0.0; p.hips.rotation.y = -0.4;
+    p.LL.hp.rotation.set(-1.25, 0, 0.55); p.RL.hp.rotation.set(-1.25, 0, -0.55); p.LL.kn.rotation.x = 1.3; p.RL.kn.rotation.x = 1.3;
+    p.R.sh.rotation.set(-1.6, 0, 0.7); p.R.el.rotation.set(-1.4, 0, 0); p.L.sh.rotation.set(-0.5, 0, 0.2); p.L.el.rotation.set(-1.2, 0, 0);
+    p.head.rotation.y = -0.6 + Math.sin(tt * 0.5) * 0.25; p.head.rotation.x = 0.05 + br * 0.01;
   } else if (name === 'pushup') {
     // a recruit doing push-ups at the academy: straight plank, arms pressing up and lowering in a steady rhythm
     const u = 0.5 + 0.5 * Math.sin(tt * 2.6), tilt = 0.12 + 0.2 * u;
