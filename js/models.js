@@ -1327,6 +1327,15 @@ export function makeHead(o, skin) {
     const beadM = mat('#8ab0c8', 0.2, 0, { physical: true, clearcoat: 1 });
     for (let k = 1; k < 16; k++) { const bd = sphere(0.0024, k % 3 ? chainM : beadM, 6, 4); bd.position.copy(cc.getPoint(k / 16)); g.add(bd); }
   }
+  // whoever carries the clipboard keeps a yellow pencil tucked behind the right ear: painted body, metal ferrule, pink eraser, sharpened point
+  if (o.board && !o.police && o.outfit !== 'turnout') {
+    const pc = new THREE.Group(); pc.position.set(0.092, 0.03, -0.012); pc.rotation.set(0.25, 0.15, Math.PI / 2 - 0.35); g.add(pc);
+    const body = mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.12, 6), mat('#e8b820', 0.5)); pc.add(body);
+    const fer = mesh(new THREE.CylinderGeometry(0.0037, 0.0037, 0.008, 8), mat('#c8c8b8', 0.3, 0.9)); fer.position.y = 0.064; pc.add(fer);
+    const er = mesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.008, 8), mat('#e89090', 0.8)); er.position.y = 0.072; pc.add(er);
+    const tip = mesh(new THREE.ConeGeometry(0.0035, 0.014, 6), mat('#d8b890', 0.8)); tip.rotation.x = Math.PI; tip.position.y = -0.067; pc.add(tip);
+    const lead = mesh(new THREE.ConeGeometry(0.0012, 0.005, 5), mat('#2a2a2a', 0.5)); lead.rotation.x = Math.PI; lead.position.y = -0.0755; pc.add(lead);
+  }
   // a hearing aid tucked behind one ear
   if (o.hearingAid) { const ha = capsule(0.004, 0.012, mat('#d8b8a0', 0.4), 6); ha.position.set(0.09, 0.008, -0.016); ha.rotation.x = 0.4; g.add(ha); }
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
