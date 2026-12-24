@@ -359,7 +359,7 @@ export function makePerson(opts = {}) {
       const col = mesh(lathe([[0.075, 0.47], [0.085, 0.5], [0.083, 0.54]], 20), jm); col.scale.z = 0.9; spine.add(col);
       shirtM = jm;
     }
-    if (!o.female && hsh > 0.62) {
+    if (!o.female && o.cap !== false && (o.cap || hsh > 0.62)) {
       // ball cap with a curved brim
       const capM = mat(['#1a2a4a', '#6a1a1a', '#2a2a2a'][Math.floor(hsh * 31) % 3], 0.75);
       const crown = mesh(new THREE.SphereGeometry(0.106, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), capM); crown.position.set(0, 0.07, -0.004); crown.scale.set(0.95, 0.9, 1.05);
@@ -485,7 +485,7 @@ export function makePerson(opts = {}) {
     const dbelt = mesh(new THREE.CylinderGeometry(0.162 * bulk, 0.162 * bulk, 0.05, 26, 1, true), mat('#0c0c0c', 0.35, 0, { physical: true, clearcoat: 0.6 })); dbelt.position.y = 0.09; dbelt.scale.z = 0.74; hips.add(dbelt);
     for (const a2 of [-1.0, -0.4, 0.5, 1.3, 2.4]) { const pouch = rbox(0.04, 0.05, 0.03, 0.008, mat('#101010', 0.4)); pouch.position.set(Math.sin(a2) * 0.168 * bulk, 0.085, Math.cos(a2) * 0.124 * bulk); pouch.rotation.y = a2; hips.add(pouch); }
   }
-  if (capParts) { const cg = new THREE.Group(); capParts.forEach(c2 => cg.add(c2)); cg.position.y = face.position.y; head.add(cg); }
+  if (capParts) { const cg = new THREE.Group(); capParts.forEach(c2 => cg.add(c2)); cg.position.y = face.position.y; if (o.capBack) cg.rotation.y = Math.PI; head.add(cg); }
 
   // arms: tapered, muscled limbs that hang from each shoulder
   const limb = (len, radii, m, flat = 0.86) => {
