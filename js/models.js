@@ -738,6 +738,23 @@ export function makeHead(o, skin) {
       im.count = k; g.add(im);
     }
   }
+  // nostrils: two small dark openings on the underside of the nose, found from the face's own shape
+  {
+    const hp = headG.attributes.position, hn = headG.attributes.normal; let ti = 0;
+    for (let i = 0; i < hp.count; i++) if (hp.getZ(i) > hp.getZ(ti) && Math.abs(hp.getX(i)) < 0.01 && hp.getY(i) < 0.02 && hp.getY(i) > -0.05) ti = i;
+    const tx = hp.getX(ti), ty = hp.getY(ti), tz = hp.getZ(ti), nostM = mat('#2a1410', 0.9);
+    for (const sx of [-1, 1]) {
+      let best = -1, bs = -1e9;
+      for (let i = 0; i < hp.count; i++) {
+        const x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+        if (Math.abs(x - (tx + sx * 0.0075)) > 0.004 || y > ty - 0.002 || y < ty - 0.018 || z < tz - 0.022) continue;
+        const sc = -hn.getY(i) + z * 4; if (sc > bs) { bs = sc; best = i; }
+      }
+      if (best < 0) continue;
+      const nv = new THREE.Vector3().fromBufferAttribute(hn, best), pv = new THREE.Vector3().fromBufferAttribute(hp, best).addScaledVector(nv, 0.0004);
+      const ns = mesh(new THREE.CircleGeometry(0.0028, 12), nostM, false); ns.scale.set(1, 0.6, 1); ns.position.copy(pv); ns.lookAt(pv.clone().add(nv)); ns.rotateZ(sx * 0.5); g.add(ns);
+    }
+  }
   // tear tracks: thin wet streaks from the lower lids down the cheeks, laid on the face surface;
   // hidden until someone is crying (pose() shows them for frightened victims and family at the stretcher)
   const tears = [];
