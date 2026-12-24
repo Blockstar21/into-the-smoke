@@ -1782,6 +1782,8 @@ export function pose(person, name, t = 0) {
       const cyc = (tt * 0.12) % 1;
       if (cyc < 0.6) { p.R.sh.rotation.set(-1.35 + Math.sin(tt * 1.3) * 0.05, 0, -0.25); p.R.el.rotation.x = -0.12; p.spine.rotation.y = -0.15; if (person.board) { p.L.sh.rotation.set(-0.55, 0, 0.18); p.L.el.rotation.x = -1.25; } }
       else { p.L.sh.rotation.set(-0.9, 0, 0.5); p.L.el.rotation.x = -1.7; p.head.rotation.x = 0.25; p.head.rotation.y = 0.35; }
+      // while pointing, the head follows the arm and the forearm gives two short chops to say "that way" every few seconds
+      if (cyc < 0.6) { p.head.rotation.y = -0.25; p.neck.rotation.y = -0.1; const ch = (tt + seed * 2) % 4; if (ch < 0.8) { const e = Math.abs(Math.sin(ch / 0.8 * Math.PI * 2)); p.R.el.rotation.x -= 0.35 * e; p.R.sh.rotation.x += 0.12 * e; p.R.wr.rotation.z = -0.3 * e; } }
     }
     if (name === 'arms_folded') { p.L.sh.rotation.set(-0.5, 0, 0.35 + br * 0.02); p.L.el.rotation.set(-1.9, 0, 0); p.R.sh.rotation.set(-0.5, 0, -0.35 - br * 0.02); p.R.el.rotation.set(-1.9, 0, 0); }
     // the oldest people's hands carry a faint, fast tremor, and their head nods very slightly with it
