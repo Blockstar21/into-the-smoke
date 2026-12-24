@@ -382,13 +382,14 @@ export function glow() {
 }
 
 // A phone's camera screen while filming the fire: night sky, a house outline lit by flames, a red record dot and a timer.
-export function phoneScreen() {
-  return make('phoneScreen', () => {
+export function phoneScreen(day = false) {
+  return make('phoneScreen' + (day ? 'd' : ''), () => {
     const w = 96, h = 192, c = canvas(w, h), x = c.getContext('2d'), r = rng(404);
-    const sky = x.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#05070c'); sky.addColorStop(0.55, '#2a160c'); sky.addColorStop(1, '#0c0a08');
+    const sky = x.createLinearGradient(0, 0, 0, h); if (day) { sky.addColorStop(0, '#7fa6cc'); sky.addColorStop(0.6, '#c8d4dc'); sky.addColorStop(1, '#5a6a4a'); } else { sky.addColorStop(0, '#05070c'); sky.addColorStop(0.55, '#2a160c'); sky.addColorStop(1, '#0c0a08'); }
     x.fillStyle = sky; x.fillRect(0, 0, w, h);
     const gl = x.createRadialGradient(w * 0.5, h * 0.52, 2, w * 0.5, h * 0.52, w * 0.7); gl.addColorStop(0, 'rgba(255,170,70,0.9)'); gl.addColorStop(1, 'rgba(255,90,20,0)'); x.fillStyle = gl; x.fillRect(0, 0, w, h);
-    x.fillStyle = '#0a0806'; x.beginPath(); x.moveTo(8, h * 0.72); x.lineTo(8, h * 0.52); x.lineTo(w * 0.5, h * 0.36); x.lineTo(w - 8, h * 0.52); x.lineTo(w - 8, h * 0.72); x.fill();
+    if (day) for (let i = 0; i < 18; i++) { const sx2 = w * 0.5 + (r() - 0.5) * 30 + i * 1.5, sy2 = h * 0.42 - i * 5; x.fillStyle = `rgba(70,66,62,${0.5 - i * 0.02})`; x.beginPath(); x.arc(sx2, sy2, 10 + i * 1.6, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = day ? '#6a5a4a' : '#0a0806'; x.beginPath(); x.moveTo(8, h * 0.72); x.lineTo(8, h * 0.52); x.lineTo(w * 0.5, h * 0.36); x.lineTo(w - 8, h * 0.52); x.lineTo(w - 8, h * 0.72); x.fill();
     for (let i = 0; i < 26; i++) { const fx = w * 0.25 + r() * w * 0.5, fy = h * 0.5 - r() * h * 0.16, fh = 8 + r() * 22; const fg = x.createLinearGradient(fx, fy, fx, fy - fh); fg.addColorStop(0, 'rgba(255,220,120,0.95)'); fg.addColorStop(1, 'rgba(255,80,10,0)'); x.fillStyle = fg; x.beginPath(); x.ellipse(fx, fy - fh / 2, 2 + r() * 4, fh / 2, 0, 0, Math.PI * 2); x.fill(); }
     x.fillStyle = '#ffd890'; x.fillRect(w * 0.3, h * 0.6, 10, 9); x.fillRect(w * 0.58, h * 0.6, 10, 9);
     x.fillStyle = '#0b0b0b'; x.fillRect(0, h - 26, w, 26); x.fillStyle = '#e8e8e8'; x.beginPath(); x.arc(w / 2, h - 13, 8, 0, Math.PI * 2); x.fill(); x.fillStyle = '#e02020'; x.beginPath(); x.arc(w / 2, h - 13, 5.5, 0, Math.PI * 2); x.fill();

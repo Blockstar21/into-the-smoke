@@ -250,6 +250,7 @@ export class Game {
     this.W.root.add(a, b); this.flash = [a, b];
   }
   npc(o, x, z, ry, poseName) {
+    if (o.day === undefined) o = Object.assign({ day: !this.night }, o);
     const p = MD.makePerson(o); MD.pose(p, poseName);
     this.W.add(p.group, x, 0, z, ry); p.poseName = poseName; p.name = o.name || null; p.talk = 0; this.W.npcs.push(p);
     this.W.collider(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 'npc');
