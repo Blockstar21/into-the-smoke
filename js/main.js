@@ -4,11 +4,13 @@ import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { LEVELS } from './levels.js';
 import { Visor } from './visor.js';
+import { shareApp } from '../game-accounts/share-button.js';
+const PUBLIC_URL = 'https://blockstar21.github.io/into-the-smoke/';
 
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'into-the-smoke:save';
 const SAVE_VERSION = 1;
-const BUILD = 'Update 121';
+const BUILD = 'Update 122';
 
 // ------------------------------------------------------------ saves (never lose progress across updates)
 function blankSave() {
@@ -299,6 +301,8 @@ async function boot() {
   $('btnHow').onclick = () => show('how');
   $('btnSettings').onclick = () => show('settings');
   $('btnPauseSettings').onclick = () => show('settings');
+  // Share always sends the public GitHub link (phone share sheet, else copy, else a box to copy from)
+  for (const id of ['btnShare', 'btnPauseShare']) $(id).onclick = () => { shareApp({ appName: 'Into the Smoke', url: PUBLIC_URL, text: 'Try Into the Smoke, a realistic firefighting game' }).catch(() => {}); };
   $('btnGo').onclick = () => startLevel(pendingLevel);
   $('btnSkip').onclick = () => {
     const first = LEVELS.findIndex(L => L.chapter !== 'Fire Academy');
