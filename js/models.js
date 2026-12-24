@@ -828,7 +828,7 @@ export function makePerson(opts = {}) {
   }
   // academy recruits carry a small field notebook and a pen to take notes while the instructor talks
   let notebook = null;
-  if (o.outfit === 'recruit' && o.notes !== false) {
+  if ((o.outfit === 'recruit' && o.notes !== false) || o.notes === true) {
     notebook = new THREE.Group();
     const pad = rbox(0.075, 0.105, 0.01, 0.003, mat('#2e3a28', 0.75)); notebook.add(pad);
     const pages = rbox(0.07, 0.1, 0.008, 0.002, mat('#efe9d8', 0.9)); pages.position.z = 0.004; notebook.add(pages);
