@@ -1449,6 +1449,14 @@ export function makeHead(o, skin) {
     const tip = mesh(new THREE.ConeGeometry(0.0035, 0.014, 6), mat('#d8b890', 0.8)); tip.rotation.x = Math.PI; tip.position.y = -0.067; pc.add(tip);
     const lead = mesh(new THREE.ConeGeometry(0.0012, 0.005, 5), mat('#2a2a2a', 0.5)); lead.rotation.x = Math.PI; lead.position.y = -0.0755; pc.add(lead);
   }
+  // sunglasses pushed up on top of the head, resting in the hair above the forehead with the arms tucked back
+  if (o.shadesUp) {
+    const sg = new THREE.Group(); sg.position.set(0, 0.095, 0.055); sg.rotation.x = -1.05; g.add(sg);
+    const fr = mat('#2a1a12', 0.3, 0.2), ln = new THREE.MeshPhysicalMaterial({ color: '#1a1a1e', roughness: 0.05, metalness: 0.3, clearcoat: 1, transparent: true, opacity: 0.9 });
+    for (const sx of [-1, 1]) { const l = mesh(new THREE.CircleGeometry(0.019, 18), ln, false); l.scale.set(1.2, 0.85, 1); l.position.x = sx * 0.032; sg.add(l); const r = mesh(new THREE.TorusGeometry(0.019, 0.0025, 4, 20), fr); r.scale.set(1.2, 0.85, 1); r.position.x = sx * 0.032; sg.add(r);
+      const arm = mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.1, 4), fr); arm.rotation.x = Math.PI / 2; arm.position.set(sx * 0.056, 0, -0.05); arm.rotation.z = sx * 0.12; sg.add(arm); }
+    const br = mesh(new THREE.TorusGeometry(0.008, 0.002, 4, 10, Math.PI), fr); br.position.y = 0.004; sg.add(br);
+  }
   // a hearing aid tucked behind one ear
   if (o.hearingAid) { const ha = capsule(0.004, 0.012, mat('#d8b8a0', 0.4), 6); ha.position.set(0.09, 0.008, -0.016); ha.rotation.x = 0.4; g.add(ha); }
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
