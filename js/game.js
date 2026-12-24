@@ -277,6 +277,15 @@ export class Game {
         let a = Math.atan2(dx, dz) - n.group.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
         n.lookT = Math.abs(a) < 1.6 ? a : null;
       } else n.lookT = null;
+      // neighbours standing together chat now and then: they turn to each other and talk for a few seconds
+      if (n.casual && !n.lookT && !this.preview) {
+        if (n.chatMate === undefined) { n.chatMate = null; let bd = 2.2; for (const m of this.W.npcs) { if (m === n || !m.casual) continue; const dd = Math.hypot(m.group.position.x - gp.x, m.group.position.z - gp.z); if (dd < bd) { bd = dd; n.chatMate = m; } } n.chatSeed = Math.random() * 20; }
+        const mt = n.chatMate;
+        if (mt && ((this.time + n.chatSeed) % 14) < 3.5 && (n.poseName === 'stand' || n.poseName === 'arms_folded')) {
+          const mp = mt.group.position; let a = Math.atan2(mp.x - gp.x, mp.z - gp.z) - n.group.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
+          if (Math.abs(a) < 1.6) { n.lookT = a; if (((this.time + n.chatSeed) % 14) < 1.8 && n.talkT <= 0) n.talk = Math.max(n.talk, 0.35); }
+        }
+      }
       const target = n.lookT ?? null;
       if (target === null) n.look = n.look === undefined || n.look === null ? null : (Math.abs(n.look) < 0.03 ? null : n.look * (1 - Math.min(1, dt * 2)));
       else n.look = (n.look ?? 0) + (target - (n.look ?? 0)) * Math.min(1, dt * 3);
