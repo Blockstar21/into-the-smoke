@@ -151,14 +151,14 @@ export function makePerson(opts = {}) {
     const plate = mesh(new THREE.ExtrudeGeometry(plateShape, { depth: 0.02, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.006, bevelSegments: 2, curveSegments: 14 }), mat('#1a1b1d', 0.55, 0.1));
     at(plate, 0, 0.27, -0.13 * bulk); plate.position.z = -0.115 * bulk - 0.02; spine.add(plate);
     const band = mesh(new THREE.TorusGeometry(0.088, 0.008, 6, 24), mat('#202020', 0.6)); band.rotation.x = Math.PI / 2; at(band, 0, 0.32, -0.21); spine.add(band);
-    const buckleB = rbox(0.03, 0.02, 0.012, 0.004, M.chrome); at(buckleB, 0, 0.32, -0.3); spine.add(buckleB);
+    const buckleB = mesh(new THREE.TorusGeometry(0.012, 0.004, 6, 4), M.chrome); buckleB.scale.set(1.3, 0.9, 1); buckleB.rotation.z = Math.PI / 4; at(buckleB, 0, 0.32, -0.3, 0, 0, Math.PI / 4); spine.add(buckleB);
     const valve = cyl(0.026, 0.03, 0.05, M.chrome); at(valve, 0, -0.04, -0.21); spine.add(valve);
     const hand = mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 14), mat('#202020', 0.6)); at(hand, 0.03, -0.045, -0.21); hand.rotation.y = Math.PI / 2; spine.add(hand);
     const gauge = cyl(0.018, 0.018, 0.012, mat('#202020', 0.4, 0.3)); gauge.rotation.x = Math.PI / 2; at(gauge, -0.035, -0.045, -0.24); spine.add(gauge);
     const gf = mesh(new THREE.CircleGeometry(0.014, 14), mat('#f0f0e8', 0.2, 0, { emissive: '#5a8a40', emissiveIntensity: 0.3 })); at(gf, -0.035, -0.045, -0.247); gf.rotation.y = Math.PI; spine.add(gf);
     // waist belt with buckle
     const belt = mesh(new THREE.TorusGeometry(0.172 * bulk, 0.014, 6, 30), M.black); belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.66, 1); belt.position.y = -0.02; spine.add(belt);
-    const bk = rbox(0.06, 0.04, 0.015, 0.006, M.chrome); at(bk, 0, -0.02, 0.118 * bulk); spine.add(bk);
+    const bk = mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 4), M.chrome); bk.scale.set(1.35, 0.95, 1); bk.rotation.z = Math.PI / 4; at(bk, 0, -0.02, 0.118 * bulk, 0, 0, Math.PI / 4); spine.add(bk);
     for (const sx of [-0.09, 0.09]) {
       const strap = mesh(new THREE.TorusGeometry(0.15, 0.016, 6, 24, Math.PI), M.black);
       strap.rotation.set(0, Math.PI / 2, 0); strap.scale.set(1, 1.3, 0.9); at(strap, sx, 0.32, -0.02); strap.rotation.y = Math.PI / 2; spine.add(strap);
@@ -323,7 +323,7 @@ export function makePerson(opts = {}) {
     for (const sx of [-1, 1]) {
       const strap = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(sx * 0.07, 0.02, 0.1 * bulk), V3(sx * 0.085, 0.3, 0.115 * bulk), V3(sx * 0.1, 0.5, 0.04), V3(sx * 0.06, 0.4, -0.11 * bulk), V3(sx * 0.03, 0.02, -0.105 * bulk)]), 20, 0.011, 4), susM);
       strap.scale.z = 1; spine.add(strap);
-      const clip = rbox(0.022, 0.03, 0.01, 0.004, M.chrome); clip.position.set(sx * 0.07, 0.03, 0.108 * bulk); spine.add(clip);
+      const clip = mesh(new THREE.CapsuleGeometry(0.008, 0.014, 3, 8), M.chrome); clip.scale.z = 0.5; clip.position.set(sx * 0.07, 0.03, 0.108 * bulk); spine.add(clip);
     }
     // the top of the turnout pants sits high at the waist
     const waist = mesh(lathe([[0.152, -0.04], [0.158, 0.04], [0.156, 0.07]], 24), M.turnout); waist.scale.set(bulk, 1, 0.66 * bulk); spine.add(waist);
@@ -544,7 +544,7 @@ export function makePerson(opts = {}) {
     const micP = capsule(0.008, 0.03, mat('#141414', 0.5), 8); micP.position.set(-0.11 * bulk, 0.44, 0.1 * bulk); micP.rotation.x = 0.3; spine.add(micP);
     const coil = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, k) => new THREE.Vector3(-0.11 * bulk - 0.02 * Math.sin(k * 0.9) * (1 - k / 40), 0.42 - k * 0.006, 0.1 * bulk - 0.015 * Math.cos(k * 0.9) * (1 - k / 40) - k * 0.002))), 80, 0.0018, 4), mat('#101010', 0.5)); spine.add(coil);
     const dbelt = mesh(new THREE.CylinderGeometry(0.162 * bulk, 0.162 * bulk, 0.05, 26, 1, true), mat('#0c0c0c', 0.35, 0, { physical: true, clearcoat: 0.6 })); dbelt.position.y = 0.09; dbelt.scale.z = 0.74; hips.add(dbelt);
-    for (const a2 of [-1.0, -0.4, 0.5, 1.3, 2.4]) { const pouch = rbox(0.04, 0.05, 0.03, 0.008, mat('#101010', 0.4)); pouch.position.set(Math.sin(a2) * 0.168 * bulk, 0.085, Math.cos(a2) * 0.124 * bulk); pouch.rotation.y = a2; hips.add(pouch); }
+    for (const a2 of [-1.0, -0.4, 0.5, 1.3, 2.4]) { const pouch = mesh(new THREE.CapsuleGeometry(0.018, 0.016, 4, 10), mat('#101010', 0.4)); pouch.scale.set(1.1, 1, 0.75); pouch.position.set(Math.sin(a2) * 0.168 * bulk, 0.085, Math.cos(a2) * 0.124 * bulk); pouch.rotation.y = a2; hips.add(pouch); }
   }
   if (o.bucketHat && !capParts) {
       // a toddler's sun hat: a soft cotton bucket hat with a rounded crown, a stitched band and a wide floppy brim angled down all round
@@ -896,7 +896,7 @@ export function makePerson(opts = {}) {
   if (o.outfit !== 'turnout') {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
     const band = mesh(new THREE.CylinderGeometry(0.152 * bulk, 0.152 * bulk, 0.03, 22, 1, true), o.outfit === 'instructor' ? mat('#1a1a1a', 0.5) : pantsM); band.position.y = 0.09; band.scale.z = 0.72; hips.add(band);
-    if (o.outfit === 'instructor') { const buckle = rbox(0.04, 0.03, 0.01, 0.004, mat('#c0c4c8', 0.2, 1)); buckle.position.set(0, 0.09, 0.112); hips.add(buckle); }
+    if (o.outfit === 'instructor') { const buckle = mesh(new THREE.TorusGeometry(0.015, 0.0045, 6, 4), mat('#c0c4c8', 0.2, 1)); buckle.scale.set(1.3, 0.95, 1); buckle.rotation.z = Math.PI / 4; buckle.position.set(0, 0.09, 0.112); hips.add(buckle); }
     // jeans and trousers: belt loops, a leather belt with a buckle on grown-ups, front pocket openings and back pockets with stitching
     if (o.outfit === 'casual' && o.height >= 1.4) {
       const beltM = mat(hsh > 0.5 ? '#3a2416' : '#141414', 0.55, 0, { physical: true, clearcoat: 0.3 });
@@ -978,7 +978,7 @@ export function makePerson(opts = {}) {
     const plate = mesh(new THREE.ExtrudeGeometry(bs, { depth: 0.008, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 1 }), mat('#2a2c30', 0.5, 0.2)); board.add(plate);
     const cv = TX.commandBoard ? TX.commandBoard() : null;
     const sheet = mesh(new THREE.PlaneGeometry(0.2, 0.26), new THREE.MeshStandardMaterial({ map: cv, color: cv ? '#ffffff' : '#f0ece0', roughness: 0.8 }), false); sheet.position.set(0, -0.01, 0.0112); board.add(sheet);
-    const clamp = rbox(0.09, 0.025, 0.014, 0.005, M.chrome); clamp.position.set(0, 0.145, 0.014); board.add(clamp);
+    const clamp = mesh(new THREE.CapsuleGeometry(0.011, 0.07, 3, 10), M.chrome); clamp.rotation.z = Math.PI / 2; clamp.scale.z = 0.6; clamp.position.set(0, 0.145, 0.014); board.add(clamp);
     board.position.set(0.0, -0.11, 0.05); board.rotation.set(-1.2, 0, 0.2); parts.L.wr.add(board);
   }
   // a crossbody bag on some casual adults: strap slung from the left shoulder to the right hip and a soft pouch with a zip
