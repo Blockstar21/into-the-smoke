@@ -871,6 +871,17 @@ export function makePerson(opts = {}) {
     const pend = (hsh * 31) % 1 < 0.5 ? mesh(new THREE.SphereGeometry(0.0055, 10, 8), mat('#e8f0f8', 0.05, 0, { physical: true, clearcoat: 1, transmission: 0 })) : mesh(new THREE.TorusGeometry(0.006, 0.0018, 6, 14), gold);
     pend.position.set(0, 0.428, 0.118 * bulk + 0.004); spine.add(pend);
   }
+  // pyjamas of someone pulled out of a fire: a few small scorch holes with brown singed rims on the top and down a trouser leg
+  if (o.outfit === 'pajamas' && o.soot && o.height >= 1.4) {
+    const holeM = new THREE.MeshStandardMaterial({ color: '#0c0806', roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 });
+    const rimM = new THREE.MeshStandardMaterial({ color: '#5a3a1e', roughness: 1, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const [a, y, r] of [[0.5, 0.22, 0.012], [-0.9, 0.34, 0.008], [2.6, 0.18, 0.01]]) {
+      const rr = 0.168 * bulk + 0.0025, px = Math.sin(a) * rr, pz = Math.cos(a) * rr * 0.66;
+      const rim = mesh(new THREE.CircleGeometry(r * 1.8, 12), rimM, false); rim.position.set(px, y, pz); rim.lookAt(px * 2, y, pz * 2); spine.add(rim);
+      const hole = mesh(new THREE.CircleGeometry(r, 10), holeM, false); hole.position.set(px * 1.004, y, pz * 1.004); hole.lookAt(px * 2, y, pz * 2); spine.add(hole);
+    }
+    { const lg = RL.hp, rr = 0.07 * bulk; const rim = mesh(new THREE.CircleGeometry(0.016, 12), rimM, false); rim.position.set(0.01, -0.2, rr); lg.add(rim); const hole = mesh(new THREE.CircleGeometry(0.009, 10), holeM, false); hole.position.set(0.01, -0.2, rr + 0.0005); lg.add(hole); }
+  }
   // collar and waistband details
   if (o.outfit !== 'turnout') {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
