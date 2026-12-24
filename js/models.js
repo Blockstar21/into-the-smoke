@@ -354,6 +354,18 @@ export function makePerson(opts = {}) {
       const brimG = new THREE.CylinderGeometry(0.075, 0.075, 0.006, 20, 1, false, -Math.PI / 2, Math.PI); const brim = mesh(brimG, capM); brim.scale.set(1, 1, 1.25); brim.position.set(0, 0.065, 0.09); brim.rotation.x = 0.12;
       const btn = sphere(0.008, capM, 6, 4); btn.position.set(0, 0.165, -0.004);
       capParts = [crown, brim, btn];
+      // stitched panel seams running up to the button, a vent eyelet on each panel, a curved brim edge, an embroidered front badge and a snapback strap behind
+      const seamM = mat(new THREE.Color(capM.color).multiplyScalar(0.6).getStyle(), 0.8);
+      const bp = brimG.attributes.position; for (let k = 0; k < bp.count; k++) { const xx = bp.getX(k); bp.setY(k, bp.getY(k) - xx * xx * 2.2); } brimG.computeVertexNormals();
+      if (DETAIL.v >= 1) for (let k = 0; k < 6; k++) {
+        const a = k / 6 * Math.PI * 2;
+        const sm = mesh(new THREE.TorusGeometry(0.1065, 0.0014, 3, 16, Math.PI * 0.45), seamM); sm.rotation.set(0, a + Math.PI / 2, Math.PI / 2); sm.position.set(0, 0.07, -0.004); sm.scale.set(0.9, 0.95, 1.05); capParts.push(sm);
+        const ey = mesh(new THREE.TorusGeometry(0.0045, 0.0013, 4, 10), seamM); const ea = a + Math.PI / 6; ey.position.set(Math.sin(ea) * 0.074, 0.141, Math.cos(ea) * 0.078 - 0.004); ey.lookAt(Math.sin(ea) * 0.2, 0.3, Math.cos(ea) * 0.2); capParts.push(ey);
+      }
+      const badgeC = ['#e8e0c8', '#d8b040', '#c8d4e0'][Math.floor(hsh * 53) % 3];
+      const badge = mesh(new THREE.CircleGeometry(0.018, 16), mat(badgeC, 0.85, 0, { physical: true, sheen: 0.5 }), false); badge.position.set(0, 0.115, 0.0975); badge.rotation.x = -0.45; capParts.push(badge);
+      const strap = mesh(new THREE.TorusGeometry(0.032, 0.005, 4, 14, Math.PI), seamM); strap.position.set(0, 0.07, -0.103); strap.rotation.y = Math.PI; capParts.push(strap);
+      const gap = mesh(new THREE.CircleGeometry(0.028, 14, 0, Math.PI), mat(o.hair || '#2a1a12', 0.8), false); gap.position.set(0, 0.072, -0.106); gap.rotation.y = Math.PI; capParts.push(gap);
     }
     // a few people in hoodies have pulled the hood up against the night cold, framing the face
     if (style === 'hoodie' && !o.day && !capParts && (o.hoodUp ?? (hsh > 0.86))) {
