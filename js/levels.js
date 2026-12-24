@@ -1298,7 +1298,9 @@ const L8 = {
     // a police officer holding the tenants back from the building, arms out
     G.npc({ name: 'Officer', outfit: 'instructor', police: true, skin: '#e2b896', hair: '#6b4a2a', female: true, height: 1.72, stopwatch: false, glasses: false, hairStyle: 'bun' }, -19.2, 7.4, -1.3, 'hold_back');
     // a tenant who lost everything sitting on the kerb with her face in her hands
-    { const sitter = G.npc({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#7a4a2a', shirt: '#6a8a7a', pants: '#3a4a4a', female: true, height: 1.66, shawl: '#4a5a7a', hairStyle: 'loose' }, -22.8, 10.8, -1.4, 'sit_curb'); sitter.noTears = true; }
+    { const sitter = G.npc({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#7a4a2a', shirt: '#6a8a7a', pants: '#3a4a4a', female: true, height: 1.66, shawl: '#4a5a7a', hairStyle: 'loose' }, -22.8, 10.8, -1.4, 'sit_curb'); sitter.noTears = true;
+      // a neighbour kneeling beside her, a hand reaching to her shoulder
+      G.npc({ outfit: 'casual', skin: '#8d5a3b', hair: '#111', shirt: '#7a6a4a', pants: '#2b2f3a', female: true, height: 1.7, phone: false, cup: false, style: 'jacket', hairStyle: 'bun' }, -22.15, 11.55, -2.5, 'kneel'); }
     // a tenant pacing up and down the pavement on a phone call
     { const pacer = G.npc({ outfit: 'casual', skin: '#c58c66', hair: '#2a1a12', shirt: '#4a5a6a', pants: '#2b2f3a', height: 1.8, phone: true, cup: false, style: 'hoodie' }, -17.6, 9.0, 0, 'pace');
       { const c = G.W.colliders[G.W.colliders.length - 1]; if (c && c.tag === 'npc') c.active = false; }
