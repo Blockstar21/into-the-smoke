@@ -629,6 +629,22 @@ export function makePerson(opts = {}) {
       const lg = sphere(0.022, fur, 8, 6); lg.position.set(sx * 0.03, -0.06, 0.02); lg.scale.set(1, 1.2, 1); bear.add(lg);
       const am = sphere(0.018, fur, 8, 6); am.position.set(sx * 0.055, 0.01, 0); am.scale.set(1, 1.5, 1); bear.add(am);
     }
+    // well-loved details: lighter inner ears and paw pads, glossy button eyes, a stitched nose and mouth,
+    // a faded ribbon bow, a sewn-on patch on the tummy, and smudges of soot from the fire
+    const pale = mat('#d8b890', 0.95, 0, { physical: true, sheen: 0.8 });
+    for (const sx of [-1, 1]) {
+      const ie = sphere(0.009, pale, 8, 6); ie.scale.z = 0.4; ie.position.set(sx * 0.03, 0.108, 0.01); bear.add(ie);
+      const pad = sphere(0.012, pale, 8, 6); pad.scale.set(1, 1, 0.3); pad.position.set(sx * 0.03, -0.075, 0.038); bear.add(pad);
+      const gl = sphere(0.0055, mat('#060606', 0.05, 0, { physical: true, clearcoat: 1 }), 8, 6); gl.position.set(sx * 0.015, 0.084, 0.0365); bear.add(gl);
+    }
+    const nose = sphere(0.006, mat('#2a1a14', 0.6), 8, 6); nose.scale.set(1.3, 0.8, 0.8); nose.position.set(0, 0.075, 0.051); bear.add(nose);
+    const mouth2 = mesh(new THREE.TorusGeometry(0.006, 0.0012, 3, 10, Math.PI), mat('#2a1a14', 0.7)); mouth2.rotation.z = Math.PI; mouth2.position.set(0, 0.064, 0.05); bear.add(mouth2);
+    const bowM = mat('#a83a4a', 0.7, 0, { physical: true, sheen: 0.6 });
+    const knot = sphere(0.008, bowM, 8, 6); knot.position.set(0, 0.04, 0.04); bear.add(knot);
+    for (const sx of [-1, 1]) { const loop = sphere(0.012, bowM, 8, 6); loop.scale.set(1.3, 0.8, 0.5); loop.position.set(sx * 0.016, 0.04, 0.038); bear.add(loop); }
+    const patch = mesh(new THREE.CircleGeometry(0.016, 12), mat('#5a7aa0', 0.9), false); patch.position.set(0.012, -0.005, 0.0475); bear.add(patch);
+    const sootB = mat('#1e1a16', 0.95, 0, { transparent: true, opacity: 0.45 });
+    for (const [x, y, z, r] of [[-0.03, 0.02, 0.04, 0.014], [0.02, 0.09, 0.03, 0.01], [0.04, -0.04, 0.03, 0.012]]) { const sm = sphere(r, sootB, 8, 6); sm.scale.z = 0.3; sm.position.set(x, y, z); bear.add(sm); }
     bear.position.set(0, -0.08, 0.04); bear.rotation.x = 0.4; parts.R.wr.add(bear);
   }
   // some bystanders hold up a phone to film: rounded slab, camera bump, and a glowing screen facing them
