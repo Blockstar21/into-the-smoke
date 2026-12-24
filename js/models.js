@@ -1102,6 +1102,14 @@ export function makeHead(o, skin) {
     }
     const br = mesh(new THREE.TorusGeometry(0.008, 0.001, 4, 10, Math.PI), wire); br.position.set(0, 0.018, 0.1); g.add(br);
   }
+  // a teenager with wireless earbuds still in: a glossy white bud in each ear with a short stem pointing down
+  if (o.earbuds) {
+    const bm = mat('#f4f4f2', 0.18, 0, { physical: true, clearcoat: 1 });
+    for (const sx of [-1, 1]) {
+      const bud = mesh(new THREE.SphereGeometry(0.0062, 12, 10), bm); bud.scale.set(0.8, 1, 1); bud.position.set(sx * 0.087, 0.001, 0.0); g.add(bud);
+      const stem = capsule(0.0021, 0.013, bm, 6); stem.position.set(sx * 0.0885, -0.009, 0.003); stem.rotation.z = sx * 0.12; stem.rotation.x = -0.15; g.add(stem);
+    }
+  }
   // a hearing aid tucked behind one ear
   if (o.hearingAid) { const ha = capsule(0.004, 0.012, mat('#d8b8a0', 0.4), 6); ha.position.set(0.09, 0.008, -0.016); ha.rotation.x = 0.4; g.add(ha); }
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }

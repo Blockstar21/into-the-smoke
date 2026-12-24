@@ -752,7 +752,7 @@ const L5 = {
     // neighbours woken by the sirens, watching from the far edge of the lawn
     G.npc({ outfit: 'casual', skin: '#d8b8a0', hair: '#b8b4ac', gray: 0.8, age: 3, shirt: '#3a3a40', pants: '#3a3a3a', height: 1.74, style: 'jacket', phone: false, cup: false, torch: true }, 12.0, 10.6, -2.3, 'stand');
     G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#5a2a3a', pants: '#2b2f3a', female: true, height: 1.64, style: 'hoodie', hoodUp: true, phone: false }, 13.1, 11.0, -2.5, 'stand');
-    G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#7a4a2a', shirt: '#2a4a6a', pants: '#3a3a4a', height: 1.6, build: 0.85, phone: true }, 12.5, 11.9, -2.4, 'stand');
+    G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#7a4a2a', shirt: '#2a4a6a', pants: '#3a3a4a', height: 1.6, build: 0.85, phone: true, earbuds: true }, 12.5, 11.9, -2.4, 'stand');
     const stretcher = new THREE.Group();
     const pad = MD.rbox(0.62, 0.12, 2.0, 0.05, MD.mat('#2a3f6a', 0.6)); pad.position.y = 0.82; stretcher.add(pad);
     const frame = MD.rbox(0.66, 0.05, 2.04, 0.02, MD.M.chrome); frame.position.y = 0.74; stretcher.add(frame);
