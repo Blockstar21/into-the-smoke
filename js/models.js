@@ -1839,6 +1839,8 @@ export function pose(person, name, t = 0) {
       p.LL.an.rotation.x = -Math.max(0, -sw) * 0.25; p.RL.an.rotation.x = -Math.max(0, sw) * 0.25;
       p.hips.position.y = 0.95 - Math.abs(Math.cos(ph)) * 0.02; p.hips.rotation.y = sw * 0.06; p.spine.rotation.y = -sw * 0.08;
       p.L.sh.rotation.set(sw * 0.35, 0, 0.1); p.L.el.rotation.set(-0.3, 0, 0);
+      // stressed on the call, the free hand comes up and rakes back through the hair every so often, then drops to swing again
+      { const c = (tt + seed * 4) % 10; if (c < 2.4) { const e = Math.sin(c / 2.4 * Math.PI), k = Math.min(1, e * 1.5); p.L.sh.rotation.set(sw * 0.35 * (1 - k) - 2.6 * k, 0, 0.1 + 0.5 * k); p.L.el.rotation.set(-0.3 - 1.9 * k, 0, 0); p.L.wr.rotation.set(0.4 * k, 0, -0.3 * k); p.head.rotation.x -= 0.12 * e; } }
       p.R.sh.rotation.set(-0.35, 0, -0.95); p.R.el.rotation.set(-2.35, 0, 0); p.R.wr.rotation.set(0, 0, 0.9);
       p.head.rotation.z = 0.12; p.head.rotation.x = 0.1;
     }
