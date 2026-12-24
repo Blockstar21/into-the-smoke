@@ -640,7 +640,7 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
-  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4 };
+  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -1121,6 +1121,11 @@ export function pose(person, name, t = 0) {
         handPose(p.R.wr, [0.0, 0.85, 0.9, 0.9], 0.6);
         p.head.rotation.x = -0.18 * pt; p.head.rotation.y *= 1 - pt;
       }
+    }
+    // older people stand with a gentle stoop: upper back rounded, head carried forward, knees a little soft
+    if (person.elder && (name === 'stand' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'comfort')) {
+      p.spine.rotation.x += 0.12; p.neck.rotation.x = (p.neck.rotation.x || 0) + 0.1; p.head.rotation.x -= 0.12;
+      p.LL.kn.rotation.x += 0.08; p.RL.kn.rotation.x += 0.08; p.hips.position.y -= 0.012;
     }
   } else if (name === 'kneel') {
     p.hips.position.y = 0.5; p.spine.rotation.x = 0.35 + br * 0.02;
@@ -2495,6 +2500,8 @@ export function makeDog(coat = '#7a5230') {
   const tail = new THREE.Group(); tail.position.set(0, 0.5, -0.29); g.add(tail);
   const tseg = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.06, -0.08), new THREE.Vector3(0, 0.16, -0.12), new THREE.Vector3(0, 0.22, -0.08)]), 12, 0.018, 6), fur); tail.add(tseg);
   const collarPt = new THREE.Object3D(); collarPt.position.set(0, -0.05, 0.06); neck.add(collarPt);
+  const ds = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#000000', map: TX.glow(), transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  ds.rotation.x = -Math.PI / 2; ds.position.y = 0.012; ds.scale.set(0.42, 0.95, 1); g.add(ds);
   const seed = Math.random() * 10;
   const update = (t) => {
     const tt = t + seed;
