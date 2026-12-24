@@ -1323,7 +1323,7 @@ const L8 = {
     G.npc({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', gray: 0.9, age: 3, shirt: '#b89aa8', pants: '#7a6a7a', female: true, height: 1.6, robe: '#9aa8b8', slippers: '#d8c8d0', hairStyle: 'bun' }, -20.6, 10.3, -2.2, 'stand');
     G.npc({ outfit: 'pajamas', skin: '#8d5a3b', hair: '#111', shirt: '#7a4a3a', pants: '#3a3a3a', female: true, height: 1.68, shawl: '#9a2e2a', hairStyle: 'loose' }, -22.4, 8.4, -1.8, 'stand');
 
-    const pruitt = MD.makePerson({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#d8d4cc', shirt: '#c8a8c8', pants: '#8a7a9a', female: true, height: 1.58, age: 3, soot: 1, robe: '#e8d8e0', glasses: '#6a3a5a' });
+    const pruitt = MD.makePerson({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#d8d4cc', shirt: '#c8a8c8', pants: '#8a7a9a', female: true, height: 1.58, age: 3, soot: 1, robe: '#e8d8e0', glasses: '#6a3a5a', curlers: true, gray: 1, hairStyle: 'loose' });
     MD.pose(pruitt, 'lie'); W.add(pruitt.group, 8.2, 0, -2.4, 0.3);
     G.victim(pruitt, { name: 'Mrs. Pruitt', pos: V(8.2, 0, -2.4), weight: 0.95, condition: 100 });
 
@@ -1374,7 +1374,7 @@ const L8 = {
         const vp = G.V.obj.group.position;
         if (G.V.found && Math.abs(vp.x + 9.4) < 3 && vp.z > 5.2 && vp.z < 9.8) {
           delivered = true; G.drop(); G.done('rescue'); G.V.obj.group.visible = false;
-          const p2 = MD.makePerson({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#d8d4cc', shirt: '#c8a8c8', pants: '#8a7a9a', female: true, height: 1.58, age: 3, soot: 1, robe: '#e8d8e0', glasses: '#6a3a5a' });
+          const p2 = MD.makePerson({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#d8d4cc', shirt: '#c8a8c8', pants: '#8a7a9a', female: true, height: 1.58, age: 3, soot: 1, robe: '#e8d8e0', glasses: '#6a3a5a', curlers: true, gray: 1, hairStyle: 'loose' });
           MD.pose(p2, 'lie'); W.add(p2.group, -9.4, 0.8, 8.4, Math.PI / 2); p2.poseName = 'lie'; p2.talk = 0; p2.still = true; W.npcs.push(p2); { const md = W.npcs.find(n => n.name === 'Medic'); if (md) { md.poseName = 'tend'; md.group.position.set(-9.8, 0, 7.6); md.group.rotation.y = 0; } } MD.addBlanket(p2, '#9a2e2a'); MD.addOxygen(p2, W.root, V(-8.95, 0.92, 7.2));
           G.S.victimCondition = Math.round(G.V.condition);
           G.radio('Medic', `I have her. ${G.V.condition > 50 ? 'She\'s asking about her cat. She\'s going to be fine.' : 'Weak pulse, but she\'s breathing.'} Go get that fire.`); G.audio.ding();

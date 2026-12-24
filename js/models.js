@@ -1118,6 +1118,19 @@ function makeHair(o) {
     const fp = fall.geometry.attributes.position; for (let i = 0; i < fp.count; i++) { const y = fp.getY(i); if (y < 0) { const k = 1 + (-y) * 1.2; fp.setXYZ(i, fp.getX(i) * k, y * 1.9 - 0.01, fp.getZ(i) * k); } }
     fall.geometry.computeVertexNormals(); fall.position.set(0, 0.0, -0.01); g.add(fall);
   }
+  // night-time hair rollers pinned in rows over the top of the head
+  if (o.curlers) {
+    const cm = mat(o.curlers === true ? '#e8a0b8' : o.curlers, 0.5), tmpC = new THREE.Object3D(), parts2 = [];
+    // a grid of rollers over the crown, each sitting on the hair surface with its axis running ear to ear
+    for (const z of [0.05, 0.015, -0.02, -0.055, -0.085]) for (const x of [-0.042, 0, 0.042]) {
+      const nx = x / (0.104 * 0.92), nz = z / 0.104, ny2 = 1 - nx * nx - nz * nz; if (ny2 < 0.05) continue;
+      const nv = new THREE.Vector3(nx, Math.sqrt(ny2), nz).normalize();
+      tmpC.position.set(nv.x * 0.118 * 0.92, nv.y * 0.118 * 1.06 + 0.012, nv.z * 0.118 - 0.006);
+      tmpC.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), nv); tmpC.updateMatrix();
+      const cg = new THREE.CylinderGeometry(0.0135, 0.0135, 0.04, 10); cg.rotateZ(Math.PI / 2); cg.applyMatrix4(tmpC.matrix); parts2.push(cg);
+    }
+    g.add(new THREE.Mesh(mergeGeometries(parts2), cm));
+  }
   if (hstyle === 'tail') {
     const tail = mesh(lathe([[0, 0], [0.03, 0.02], [0.042, 0.08], [0.035, 0.14], [0.015, 0.19], [0, 0.2]], 16), hm);
     tail.rotation.x = Math.PI - 0.35; tail.position.set(0, 0.02, -0.095);
