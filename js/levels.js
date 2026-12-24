@@ -545,6 +545,8 @@ const L4 = {
     // the car's owner, hands on head as they watch it burn
     const owner = G.npc({ name: 'Car owner', outfit: 'casual', skin: '#c58c66', hair: '#3a2416', shirt: '#3a5a3a', pants: '#2b2f3a', height: 1.76, phone: false, cup: false, bag: false, keys: true, shadesOnShirt: true }, 12.2, 5.6, -2.2, 'distress'); owner.noTears = true;
     const n2 = G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#a87a3a', shirt: '#3b6a4a', pants: '#3a3a3a', female: true, height: 1.66 }, 15.2, 7.5, -2.8, 'arms_folded');
+    // a teenager who skated over to watch, board in hand
+    G.npc({ outfit: 'casual', skin: '#b07a58', hair: '#1a120c', shirt: '#2a2a30', pants: '#3a4a5a', height: 1.68, build: 0.82, style: 'hoodie', hoodUp: false, phone: false, cup: false, bag: false, skateboard: true, cap: true }, 16.6, 8.1, -2.6, 'stand');
     G.spawn(-9.5, 0.4, -Math.PI / 2 - 0.25);
     G.P.masked = true; G.P.onAir = true; G.P.tools = ['axe'];
     G.audio.siren(5);

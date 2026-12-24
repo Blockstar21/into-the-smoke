@@ -994,6 +994,20 @@ export function makePerson(opts = {}) {
     for (let k = -1; k <= 1; k++) { const b = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.17, 5), wire); b.rotation.z = Math.PI / 2; b.position.y = k * 0.05; dg.add(b); }
     for (const sx of [-1, 1]) { const ey = mesh(new THREE.CircleGeometry(0.008, 10), new THREE.MeshBasicMaterial({ color: '#c8e080' }), false); ey.scale.y = 0.7; ey.position.set(sx * 0.02, 0.01, -0.002); dg.add(ey); }
   }
+  // a teenager who skated over to watch: a skateboard held by the nose at the side, the deck's grip tape facing in, painted underside, trucks and four wheels
+  if (o.skateboard) {
+    const sg = new THREE.Group(); sg.position.set(0, -0.02, 0.0); sg.rotation.set(0, Math.PI / 2, 0); parts.L.wr.add(sg);
+    const dsh = new THREE.Shape(), dw = 0.1, dl = 0.4; dsh.moveTo(-dw, -dl + dw); dsh.absarc(0, -dl + dw, dw, Math.PI, 0, false); dsh.lineTo(dw, dl - dw); dsh.absarc(0, dl - dw, dw, 0, Math.PI, false); dsh.closePath();
+    const dg = new THREE.ExtrudeGeometry(dsh, { depth: 0.012, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 14 });
+    const dp = dg.attributes.position; for (let k = 0; k < dp.count; k++) { const yy = dp.getY(k), e = Math.max(0, Math.abs(yy) - 0.26); dp.setZ(k, dp.getZ(k) + e * e * 3.5); } dg.computeVertexNormals();
+    const deck = mesh(dg, mat('#c8501a', 0.5, 0, { physical: true, clearcoat: 0.5 })); deck.position.y = -0.36; sg.add(deck);
+    const grip = mesh(new THREE.ShapeGeometry(dsh, 14), mat('#1a1a1a', 0.98), false); grip.position.set(0, -0.36, -0.004); grip.rotation.y = Math.PI; grip.scale.x = -1; sg.add(grip);
+    for (const ty of [-0.62, -0.1]) {
+      const tr = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 8), mat('#b8b8b8', 0.3, 0.9)); tr.rotation.z = Math.PI / 2; tr.position.set(0, ty, 0.045); sg.add(tr);
+      const base = mesh(new THREE.CapsuleGeometry(0.014, 0.04, 3, 8), mat('#9a9a9a', 0.3, 0.9)); base.rotation.z = Math.PI / 2; base.position.set(0, ty, 0.025); sg.add(base);
+      for (const sx of [-1, 1]) { const wh = mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.03, 16), mat('#f0e8c8', 0.4)); wh.rotation.z = Math.PI / 2; wh.position.set(sx * 0.085, ty, 0.045); sg.add(wh); }
+    }
+  }
   // academy instructors carry a stopwatch for timing drills: chrome case, crown button and a white dial
   let stopwatch = null;
   if (o.outfit === 'instructor' && !o.vest && o.stopwatch !== false) {
