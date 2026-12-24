@@ -3331,6 +3331,16 @@ export function addBlanket(person, color = '#9a2e2a') {
 // the reservoir bag under the chin, green tubing to a small cylinder set beside them.
 export function addOxygen(person, bottleParent, bottlePos) {
   const head = person.parts.head, face = head.userData.face;
+  // a blood pressure cuff wrapped round the left upper arm: navy nylon with a hook-and-loop seam, the grey tube running down to a round dial gauge clipped to the cuff
+  { const sh = person.parts.L.sh, cg = new THREE.Group(); cg.position.y = -0.13; sh.add(cg);
+    const cuffM = mat('#1e2a48', 0.8, 0, { physical: true, sheen: 0.3 });
+    const cuffB = mesh(new THREE.CylinderGeometry(0.058, 0.056, 0.11, 18, 1, true), cuffM); cuffB.scale.z = 0.9; cg.add(cuffB);
+    for (const y of [-0.055, 0.055]) { const rim = mesh(new THREE.TorusGeometry(0.057, 0.004, 5, 18), cuffM); rim.rotation.x = Math.PI / 2; rim.scale.y = 0.9; rim.position.y = y; cg.add(rim); }
+    const seam = mesh(new THREE.CylinderGeometry(0.0592, 0.0592, 0.1, 6, 1, true, -0.25, 0.5), mat('#2a3658', 0.95)); seam.scale.z = 0.9; cg.add(seam);
+    const gauge = mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 18), mat('#e8e8e8', 0.3, 0.2)); gauge.rotation.z = Math.PI / 2; gauge.position.set(-0.066, 0.0, 0.0); cg.add(gauge);
+    const dial = mesh(new THREE.CircleGeometry(0.018, 18), new THREE.MeshStandardMaterial({ color: '#f8f8f4', roughness: 0.3 }), false); dial.rotation.y = -Math.PI / 2; dial.position.set(-0.0725, 0, 0); cg.add(dial);
+    const needle = mesh(new THREE.PlaneGeometry(0.0015, 0.014), new THREE.MeshBasicMaterial({ color: '#c81a1a' }), false); needle.rotation.set(0, -Math.PI / 2, 0.7); needle.position.set(-0.0732, 0.003, 0.003); cg.add(needle);
+    const tubeB = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.05, -0.05, 0.02), new THREE.Vector3(-0.04, -0.12, 0.05), new THREE.Vector3(-0.02, -0.2, 0.04)]), 14, 0.0025, 5), mat('#8a8a8a', 0.6)); cg.add(tubeB); }
   // a pulse oximeter clipped on the index finger: grey clip, a red glow through the fingertip, and its thin cable
   { const fw = person.parts.R.wr.userData.fingers; if (fw && fw[0]) {
     const tip = fw[0].tip, clip = new THREE.Group(); tip.add(clip);
