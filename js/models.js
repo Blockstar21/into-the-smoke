@@ -1372,6 +1372,10 @@ export function makeHead(o, skin) {
     for (const sx of [-1, 1]) {
       const rim = mesh(new THREE.TorusGeometry(0.0155, rimT, 5, 22), wire); rim.scale.set(1.15, 0.85, 1); rim.position.set(sx * 0.031, 0.016, 0.098); g.add(rim);
       const lens = mesh(new THREE.CircleGeometry(0.0152, 18), lensM, false); lens.scale.set(1.15, 0.85, 1); lens.position.set(sx * 0.031, 0.016, 0.0985); g.add(lens);
+      // a soft highlight sweeps across each lens, a thin diagonal glint like light off real glass, plus nose pads on the inside of the frame
+      const glint = mesh(new THREE.PlaneGeometry(0.004, 0.022), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: glassesKind === 'sun' ? 0.35 : 0.22, depthWrite: false }), false); glint.rotation.z = -0.6; glint.position.set(sx * 0.031 - 0.004, 0.019, 0.0992); g.add(glint);
+      const glint2 = mesh(new THREE.PlaneGeometry(0.0018, 0.012), glint.material, false); glint2.rotation.z = -0.6; glint2.position.set(sx * 0.031 + 0.002, 0.021, 0.0992); g.add(glint2);
+      const padN = mesh(new THREE.SphereGeometry(0.0028, 6, 4), new THREE.MeshPhysicalMaterial({ color: '#e8e8e8', transparent: true, opacity: 0.6, roughness: 0.1 })); padN.scale.set(0.5, 1, 0.8); padN.position.set(sx * 0.0115, 0.008, 0.094); g.add(padN);
       const arm = mesh(new THREE.CylinderGeometry(rimT * 0.75, rimT * 0.75, 0.1, 4), wire); arm.rotation.x = Math.PI / 2; arm.position.set(sx * 0.0505, 0.018, 0.05); arm.rotation.z = sx * 0.06; g.add(arm);
     }
     const br = mesh(new THREE.TorusGeometry(0.008, 0.001, 4, 10, Math.PI), wire); br.position.set(0, 0.018, 0.1); g.add(br);
