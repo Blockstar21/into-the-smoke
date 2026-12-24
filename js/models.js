@@ -716,6 +716,9 @@ function makeHair(o) {
   const lg = new THREE.PlaneGeometry(lockW, lockLen, 1, 3); lg.translate(0, -lockLen / 2, 0);
   { const lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const yy = lp.getY(i); lp.setZ(i, -0.25 * (yy * yy) / lockLen); } lg.computeVertexNormals(); }
   const count = Math.round((o.female ? 220 : o.balding ? 60 : 140) * Math.min(1, Math.max(0.45, DETAIL.v)));
+  const grayAmt = o.gray ?? (o.balding ? 0.75 : (o.age ?? 0) >= 3 ? 0.5 : 0);
+  const hairCol = new THREE.Color(o.hair || '#2b1d14').lerp(new THREE.Color('#ffffff'), 0.12), grayCol = new THREE.Color('#bdbab4'), lockCol = new THREE.Color();
+  if (grayAmt > 0) lockM.color.set('#ffffff');
   const locks = new THREE.InstancedMesh(lg, lockM, count);
   const rr = TX.rng(((o.hair || '').length * 31) + (o.female ? 7 : 3));
   const m4 = new THREE.Matrix4(), n = new THREE.Vector3(), flow = new THREE.Vector3(), side = new THREE.Vector3(), p0 = new THREE.Vector3();
@@ -734,6 +737,17 @@ function makeHair(o) {
     side.crossVectors(flow, n).normalize();
     m4.makeBasis(side, flow.clone().negate(), n); m4.setPosition(p0);
     const sc = 0.8 + rr() * 0.5; m4.scale(new THREE.Vector3(sc, sc * (o.female && n.y < 0.3 ? 1.4 : 1), 1));
+    // graying: older people's locks go silver, most at the temples and over the ears
+    if (grayAmt > 0) { const tmpl = Math.max(0, Math.abs(n.x) - 0.3) * 1.4 + Math.max(0, 0.4 - n.y); lockCol.copy(hairCol).lerp(grayCol, Math.min(1, grayAmt * (0.35 + tmpl) + (rr() < grayAmt * 0.4 ? 0.5 : 0))); locks.setColorAt(k, lockCol); }
+    locks.setMatrixAt(k++, m4);
+  }
+  // a few loose flyaway strands lifting off the crown, so the outline never looks moulded
+  if (!o.balding) for (let f = 0; f < 6 && k < count; f++) {
+    n.set(rr() - 0.5, 0.75 + rr() * 0.25, rr() * 0.6 - 0.5).normalize();
+    p0.set(n.x * 0.104 * 0.92, n.y * 0.104 * 1.1, n.z * 0.104).applyQuaternion(capQ).add(new THREE.Vector3(0, 0.018, -0.006));
+    flow.set(rr() - 0.5, 0.35, -1).normalize(); side.crossVectors(flow, n).normalize();
+    m4.makeBasis(side, flow.clone().negate(), n.clone().lerp(flow, 0.3).normalize()); m4.setPosition(p0); m4.scale(new THREE.Vector3(0.35, 1.3, 1));
+    if (grayAmt > 0) locks.setColorAt(k, hairCol);
     locks.setMatrixAt(k++, m4);
   }
   locks.count = k; locks.castShadow = true; g.add(locks); g.userData.locks = locks;

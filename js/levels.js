@@ -506,7 +506,7 @@ const L4 = {
     supply.castShadow = true; W.root.add(supply);
     const car = MD.makeCar('#2d4a6a'); W.add(car, 6, 0, -3.3, 0); W.solid(car, 0.05);
     G.car = car;
-    const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', helmet: '#f2f2f0' }, -8.5, 5.2, -1.2, 'point');
+    const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', gray: 0.45, helmet: '#f2f2f0' }, -8.5, 5.2, -1.2, 'point');
     G.label(capt, 'Captain Hale');
     const n1 = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#7a2a24', pants: '#2b2f3a' }, 14, 7.2, -2.6, 'stand');
     const n2 = G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#a87a3a', shirt: '#3b6a4a', pants: '#3a3a3a', female: true, height: 1.66 }, 15.2, 7.5, -2.8, 'arms_folded');
@@ -700,7 +700,7 @@ const L5 = {
     // rollover sheet on the living room ceiling
     const roll = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 4.6), G.flameSheet()); roll.rotation.x = Math.PI / 2; roll.position.set(-3.5, H - 0.12, 2.5); roll.visible = false; W.root.add(roll);
 
-    const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', helmet: '#f2f2f0' }, -6.2, 11.8, 0.6, 'point');
+    const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', gray: 0.45, helmet: '#f2f2f0' }, -6.2, 11.8, 0.6, 'point');
     G.label(capt, 'Captain Hale');
     const mom = G.npc({ name: 'Mother', outfit: 'pajamas', skin: '#c58c66', hair: '#3a2416', shirt: '#9a7aa8', pants: '#5a4a6a', female: true, height: 1.65, robe: '#d8c8b8' }, -9, 9.0, -0.4, 'frantic');
     G.label(mom, 'Mother');
@@ -857,7 +857,7 @@ const L5 = {
 // Captain, medic with stretcher, ambulance and engine parked out front. Returns the stretcher spot.
 function sceneCrew(G, o) {
   const W = G.W;
-  const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', helmet: '#f2f2f0' }, o.capt[0], o.capt[1], o.capt[2], 'point');
+  const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', gray: 0.45, helmet: '#f2f2f0' }, o.capt[0], o.capt[1], o.capt[2], 'point');
   G.label(capt, 'Captain Hale');
   if (o.medic) {
     const medic = G.npc({ name: 'Medic', outfit: 'instructor', skin: '#8d5a3b', hair: '#111', height: 1.76, female: true, vest: true }, o.medic[0], o.medic[1], o.medic[2], 'stand');
