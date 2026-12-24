@@ -618,8 +618,15 @@ export function makeHead(o, skin) {
     }
     const bhm = new THREE.Mesh(mergeGeometries(parts), bh); g.add(bhm); brows.push(bhm);
     // ears
-    const ear = mesh(new THREE.TorusGeometry(0.014, 0.005, 6, 14, Math.PI * 1.5), skinM); ear.position.set(sx * 0.087, 0.0, -0.005); ear.rotation.set(0, sx * Math.PI / 2, -Math.PI * 0.75); ear.scale.set(1, 1.35, 1); g.add(ear);
-    const lobe = sphere(0.009, skinM, 10, 8); lobe.position.set(sx * 0.088, -0.006, -0.004); lobe.scale.set(0.5, 1.4, 1); g.add(lobe);
+    // ear: a flat outline (wide at the top, narrowing to a soft lobe) with a rolled rim, a hollow bowl and the tragus flap
+    const earM = skinM.clone(); earM.side = THREE.DoubleSide;
+    const es = new THREE.Shape(); es.moveTo(0, -0.022); es.bezierCurveTo(0.01, -0.024, 0.013, -0.012, 0.012, -0.002); es.bezierCurveTo(0.016, 0.012, 0.012, 0.026, 0.0, 0.027); es.bezierCurveTo(-0.01, 0.027, -0.012, 0.014, -0.008, 0.006); es.bezierCurveTo(-0.006, -0.004, -0.008, -0.016, 0, -0.022);
+    const earG = new THREE.ExtrudeGeometry(es, { depth: 0.004, bevelEnabled: true, bevelSize: 0.0025, bevelThickness: 0.0025, bevelSegments: 3, curveSegments: 16 });
+    { const ep = earG.attributes.position; for (let k = 0; k < ep.count; k++) { const ex = ep.getX(k), ey = ep.getY(k); ep.setZ(k, ep.getZ(k) + (ex * ex + ey * ey) * 9); } earG.computeVertexNormals(); }
+    const ear = mesh(earG, earM); ear.position.set(sx * 0.084, 0.004, -0.008); ear.rotation.set(0, sx * (Math.PI / 2 - 0.35), 0); ear.scale.x = sx; g.add(ear);
+    const bowl = sphere(0.0062, mat(new THREE.Color(o.skin || '#c58c66').multiplyScalar(0.62).getStyle(), 0.7), 10, 8); bowl.scale.set(0.45, 1.25, 1); bowl.position.set(sx * 0.0875, 0.0, -0.004); g.add(bowl);
+    const tragus = sphere(0.0035, skinM, 8, 6); tragus.position.set(sx * 0.087, -0.001, 0.003); g.add(tragus);
+
   }
   g.userData.lids = lids; g.userData.globes = globes; g.userData.brows = brows; g.userData.mouth = { up, lo, upY: up.position.y, loY: lo.position.y };
   brows.forEach(b => { b.userData.y0 = b.position.y; });
