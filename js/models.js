@@ -450,6 +450,14 @@ export function makePerson(opts = {}) {
     // wrist bone bump on the outer edge
     if (handM === skin) { const ub = sphere(0.01, skin, 8, 6); ub.position.set(-side * 0.026, 0.004, -0.008); wr.add(ub); }
     wr.userData.fingers = fingers; wr.userData.thumb = thumbG; wr.userData.side = side;
+    // grown-ups' bare hands show a few soft veins and tendons across the back, more raised on older hands
+    if (handM === skin && o.height >= 1.4) {
+      const vr = (o.balding || (o.age ?? 1) >= 2 || (o.gray ?? 0) > 0.3) ? 0.0016 : 0.0011, veinM = mat(new THREE.Color(o.skin).lerp(new THREE.Color('#7a8aa8'), 0.18).getStyle(), 0.55, 0, { physical: true, sheen: 0.3 });
+      for (const [x0, x1, bend] of [[-0.012, -0.018, 0.004], [0.002, 0.004, -0.003], [0.014, 0.02, 0.003]]) {
+        const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x0 * side * 0.5, -0.006, -0.0142), new THREE.Vector3((x0 + x1) * 0.5 * side + bend, -0.035, -0.0172), new THREE.Vector3(x1 * side, -0.066, -0.0158));
+        wr.add(mesh(new THREE.TubeGeometry(c, 8, vr, 4), veinM, false));
+      }
+    }
     // a wristwatch on the left wrist of adults with bare wrists, and a wedding ring on some left hands
     if (handM === skin && side === -1 && o.height >= 1.4) {
       const strapM = mat(hsh > 0.5 ? '#2a1e16' : '#b8bcc2', hsh > 0.5 ? 0.7 : 0.25, hsh > 0.5 ? 0 : 0.9);
