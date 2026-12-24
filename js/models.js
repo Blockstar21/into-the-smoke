@@ -441,11 +441,13 @@ export function makePerson(opts = {}) {
     }
     // on a cold night some people pulled on a knit beanie (ribbed cuff, sometimes a pom-pom) or wrapped a scarf
     const wool = ['#7a1e22', '#2a3a5a', '#4a4a46', '#b8a888', '#2e4a34'][Math.floor(hsh * 71) % 5];
-    if (!o.day && !capParts && ((hsh > 0.15 && hsh < 0.35) || o.beanie)) {
+    if (!o.day && !capParts && !o.earmuffs && ((hsh > 0.15 && hsh < 0.35) || o.beanie)) {
       const wm = mat(wool, 0.95, 0, { physical: true, sheen: 0.6, sheenColor: new THREE.Color(wool).lerp(new THREE.Color('#ffffff'), 0.5) });
       const dome = mesh(clothFolds(new THREE.SphereGeometry(0.11, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), [[0.04, 0.02, 3]], 0.003), wm); dome.position.set(0, 0.045, -0.006); dome.scale.set(0.97, 1.08, 1.04);
       const cuffB = mesh(new THREE.CylinderGeometry(0.113, 0.11, 0.035, 24, 1, true), wm); cuffB.position.set(0, 0.05, -0.006); cuffB.scale.z = 1.04; cuffB.rotation.x = -0.12;
       capParts = [dome, cuffB];
+      // a small stitched leather patch on the front of the folded cuff
+      { const lp = mesh(new THREE.CylinderGeometry(0.1145, 0.1115, 0.016, 8, 1, true, -0.16, 0.32), mat('#8a6a48', 0.7)); lp.position.set(0, 0.05, -0.006); lp.scale.z = 1.05; lp.rotation.x = -0.12; capParts.push(lp); }
       if (DETAIL.v >= 1) for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, rib = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.034, 3), wm); rib.position.set(Math.sin(a) * 0.1135, 0.05, Math.cos(a) * 0.1175 - 0.006); capParts.push(rib); }
       if (hsh > 0.25) { const pom = sphere(0.026, wm, 10, 8); pom.position.set(0, 0.17, -0.01); capParts.push(pom); }
     }
