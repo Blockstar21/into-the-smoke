@@ -3252,6 +3252,14 @@ export function makeDog(coat = '#7a5230', opt = {}) {
   const tail = new THREE.Group(); tail.position.set(0, 0.5, -0.29); g.add(tail);
   const tseg = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.06, -0.08), new THREE.Vector3(0, 0.16, -0.12), new THREE.Vector3(0, 0.22, -0.08)]), 12, 0.018, 6), fur); tail.add(tseg);
   const collarPt = new THREE.Object3D(); collarPt.position.set(0, -0.05, 0.06); neck.add(collarPt);
+  // a dog walked on a harness instead of just the collar: a padded band round the chest behind the front legs, a strap over the back and a metal D-ring on top
+  if (opt && opt.harness) {
+    const hm2 = mat(typeof opt.harness === 'string' ? opt.harness : '#2a6a3a', 0.7, 0, { physical: true, sheen: 0.3 });
+    const girth = mesh(new THREE.TorusGeometry(0.15, 0.016, 6, 24), hm2); girth.scale.set(0.85, 1.05, 1); girth.position.set(0, 0.46, 0.16); g.add(girth);
+    const yoke = mesh(new THREE.TorusGeometry(0.14, 0.013, 6, 22, Math.PI), hm2); yoke.rotation.x = -0.9; yoke.scale.set(0.85, 1, 1); yoke.position.set(0, 0.5, 0.25); g.add(yoke);
+    const back = mesh(new THREE.CapsuleGeometry(0.018, 0.08, 3, 8), hm2); back.rotation.x = Math.PI / 2; back.scale.x = 1.8; back.scale.y = 0.4; back.position.set(0, 0.613, 0.2); g.add(back);
+    const dr = mesh(new THREE.TorusGeometry(0.014, 0.003, 5, 12, Math.PI * 1.3), mat('#c8c8c8', 0.3, 0.9)); dr.position.set(0, 0.633, 0.18); g.add(dr);
+  }
   // a dog in a neckerchief: a soft triangle of patterned cotton tied under the collar, point hanging down the chest, with the knot at the back of the neck
   if (opt && opt.bandana) {
     const bc = typeof opt.bandana === 'string' ? opt.bandana : '#b0281e';
