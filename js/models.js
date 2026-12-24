@@ -431,6 +431,13 @@ export function makePerson(opts = {}) {
   }
   if (o.vest) {
     // stethoscope draped round the neck, a radio clipped at the shoulder, and a trauma shears pocket
+    // pens and a penlight clipped in a chest pocket on the right: black, blue and a slim silver penlight, each showing its pocket clip
+    { const pk = new THREE.Group(); pk.position.set(0.075 * bulk, 0.33, 0.128 * bulk + 0.012); pk.rotation.y = 0.3; spine.add(pk);
+      for (const [px, col, len, met] of [[-0.016, '#1a1a1a', 0.05, false], [-0.004, '#2a4aa8', 0.045, false], [0.01, '#c8ccd0', 0.055, true]]) {
+        const pen = mesh(new THREE.CylinderGeometry(0.0042, 0.0042, len, 8), met ? M.chrome : mat(col, 0.35)); pen.position.set(px, 0.015, -0.002); pk.add(pen);
+        const capP = mesh(new THREE.SphereGeometry(0.0043, 8, 6), met ? M.chrome : mat(col, 0.35)); capP.position.set(px, 0.015 + len / 2, -0.002); pk.add(capP);
+        const clipP = mesh(new THREE.CapsuleGeometry(0.0012, 0.022, 2, 4), M.chrome); clipP.position.set(px, 0.022, 0.003); pk.add(clipP);
+      } }
     const steth = mat('#1a1a1a', 0.4, 0.1), chromeS = M.chrome;
     const tube = mesh(new THREE.TorusGeometry(0.1, 0.0045, 6, 28, Math.PI * 1.15), steth); tube.position.set(0, 0.46, 0.03); tube.rotation.set(-1.25, 0, Math.PI * 0.92); tube.scale.set(1, 1.3, 1); spine.add(tube);
     for (const sx of [-1, 1]) { const hang = mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.2, 6), steth); hang.position.set(sx * 0.07, 0.33, 0.115 * bulk); hang.rotation.z = sx * 0.12; spine.add(hang); }
