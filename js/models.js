@@ -467,6 +467,13 @@ export function makePerson(opts = {}) {
     const peak = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.005, 20, 1, false, -Math.PI / 2, Math.PI), mat('#050505', 0.15, 0, { physical: true, clearcoat: 1 })); peak.scale.set(1, 1, 0.9); peak.position.set(0, 0.002, 0.075); peak.rotation.x = 0.25; cap.add(peak);
     const badgeC = mesh(new THREE.CircleGeometry(0.013, 6), mat('#d8c060', 0.3, 1), false); badgeC.position.set(0, 0.045, 0.118); badgeC.rotation.x = -0.2; cap.add(badgeC);
     cap.position.set(0, 0.06 + 0.06, -0.005); head.add(cap);
+    // a long black flashlight hangs head-down in a ring holder on the left side of the duty belt
+    { const fl = new THREE.Group(); fl.position.set(-0.165 * bulk, -0.06, 0.03); hips.add(fl);
+      const ring = mesh(new THREE.TorusGeometry(0.022, 0.005, 5, 14), mat('#101010', 0.4)); ring.rotation.x = Math.PI / 2; fl.add(ring);
+      const tube = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 12), mat('#141414', 0.35, 0.5)); tube.position.y = -0.08; fl.add(tube);
+      const headF = mesh(new THREE.CylinderGeometry(0.019, 0.016, 0.05, 14), mat('#1a1a1a', 0.3, 0.6)); headF.position.y = -0.215; fl.add(headF);
+      const lensF = mesh(new THREE.CircleGeometry(0.016, 14), new THREE.MeshPhysicalMaterial({ color: '#d8e0e8', roughness: 0.05, clearcoat: 1 }), false); lensF.rotation.x = Math.PI / 2; lensF.position.y = -0.241; fl.add(lensF);
+      const grip = mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.08, 12), mat('#2a2a2a', 0.9)); grip.position.y = -0.02; fl.add(grip); }
     // a body-worn camera clipped to the centre of the chest, lens forward and a small red recording light, plus a shoulder mic on a coiled cord
     const camG = new THREE.Group(); camG.position.set(0, 0.36, 0.13 * bulk + 0.012); spine.add(camG);
     const camB = mesh(new THREE.CapsuleGeometry(0.018, 0.035, 4, 10), mat('#141414', 0.45)); camB.scale.z = 0.55; camG.add(camB);
