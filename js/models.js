@@ -3201,6 +3201,13 @@ export function makeDog(coat = '#7a5230', opt = {}) {
     // a cat: smaller and lighter, short muzzle, no collar tag jingling, and the tail held up in a curve
     g.scale.setScalar(0.48); snout.scale.set(0.9, 0.9, 0.45); nose.position.z = 0.1; jaw.visible = false; collar.visible = false; tag.visible = false;
     body.scale.set(0.7, 1, 0.9); tail.scale.set(0.7, 2.0, 0.7); tail.rotation.x = 0.3;
+    // a cat's face: a small pink nose, fine white whiskers fanning from the muzzle, and darker tabby stripes over the head and along the back
+    nose.material = mat('#d88a94', 0.4); nose.scale.set(0.8, 0.6, 0.7);
+    const whM = new THREE.MeshBasicMaterial({ color: '#f4f0e8', transparent: true, opacity: 0.8 });
+    for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const w = mesh(new THREE.CylinderGeometry(0.0012, 0.0006, 0.13, 3), whM, false); w.rotation.set(0, 0, sx * (Math.PI / 2 - 0.12 + k * 0.14)); w.position.set(sx * 0.07, -0.02 - k * 0.008, 0.13); head.add(w); }
+    const stripeM = mat(new THREE.Color(coat).multiplyScalar(0.55).getStyle(), 0.9);
+    for (let k = 0; k < 3; k++) { const st = mesh(new THREE.TorusGeometry(0.074, 0.006, 4, 12, Math.PI * 0.7), stripeM); st.rotation.set(-0.3 + k * 0.35, 0, Math.PI * 0.15); st.position.set(0, 0.02, -0.01 + k * 0.01); head.add(st); }
+    for (let k = 0; k < 5; k++) { const st = mesh(new THREE.TorusGeometry(0.12, 0.012, 4, 14, Math.PI * 0.8), stripeM); st.rotation.set(0, 0, Math.PI * 0.1); st.scale.set(0.76, 0.95, 1); st.position.set(0, 0.46, -0.2 + k * 0.09); g.add(st); }
   }
   return { group: g, update, collarPt };
 }
