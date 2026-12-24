@@ -390,6 +390,12 @@ export function makePerson(opts = {}) {
     robe.scale.set(bulk * 1.03, 1, 0.66 * bulk); robe.material.side = THREE.DoubleSide; spine.add(robe);
     const belt = mesh(new THREE.TorusGeometry(0.152 * bulk, 0.012, 6, 28), rm); belt.rotation.x = Math.PI / 2; belt.scale.set(1.03, 0.66, 1); belt.position.y = 0.06; spine.add(belt);
     const knot = sphere(0.022, rm, 8, 6); at(knot, 0.03, 0.05, 0.105 * bulk); spine.add(knot);
+    // the belt's two loose ends hanging from the knot, and patch pockets on the front with a turned edge
+    for (const [dx, len, rz] of [[0.022, 0.2, 0.12], [0.04, 0.16, -0.08]]) { const tail = capsule(0.011, len, rm, 6); tail.scale.set(1.3, 1, 0.45); tail.position.set(dx, 0.05 - len / 2 - 0.02, 0.11 * bulk); tail.rotation.z = rz; spine.add(tail); }
+    for (const sx of [-1, 1]) {
+      const pk = mesh(new THREE.CylinderGeometry(0.195 * bulk, 0.2 * bulk, 0.11, 8, 1, true, sx * 0.55 - 0.28, 0.56), rm); pk.material = rm; pk.scale.z = 0.67; pk.position.y = -0.17; spine.add(pk);
+      const pe = mesh(new THREE.CylinderGeometry(0.1965 * bulk, 0.1965 * bulk, 0.012, 8, 1, true, sx * 0.55 - 0.29, 0.58), rm); pe.scale.z = 0.675; pe.position.y = -0.115; spine.add(pe);
+    }
     for (const sx of [-1, 1]) { const lap = mesh(new THREE.TorusGeometry(0.11, 0.018, 6, 16, Math.PI * 0.55), rm); at(lap, sx * 0.02, 0.4, 0.06); lap.rotation.set(0.3, 0, sx > 0 ? -1.2 : 1.2 + Math.PI * 0.45); spine.add(lap); }
   }
   const neck = new THREE.Group(); neck.position.y = 0.53; spine.add(neck);
