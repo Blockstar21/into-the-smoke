@@ -786,6 +786,22 @@ export function denim(color = '#2f4a6e') {
     return { map: toTex(c, [3, 3]), normalMap: toTex(heightToNormal(hc, 1.2), [3, 3], false) };
   });
 }
+// Flannel plaid for grown-ups' pyjama trousers: crossing bands of the base colour, a darker shade and a thin light stripe, with a soft brushed weave.
+export function flannelPlaid(color = '#4a5a7a') {
+  return make('plaid' + color, () => {
+    const S = 128, r = rng(171), c = canvas(S, S), x = c.getContext('2d');
+    const base = new THREE.Color(color), dark = base.clone().multiplyScalar(0.55), light = base.clone().lerp(new THREE.Color('#f0e8d8'), 0.6);
+    x.fillStyle = base.getStyle(); x.fillRect(0, 0, S, S);
+    x.globalAlpha = 0.55; x.fillStyle = dark.getStyle(); x.fillRect(0, 40, S, 36); x.fillRect(40, 0, 36, S);
+    x.globalAlpha = 0.7; x.fillStyle = light.getStyle(); x.fillRect(0, 100, S, 4); x.fillRect(100, 0, 4, S);
+    x.globalAlpha = 0.35; x.fillStyle = '#a82a2a'; x.fillRect(0, 18, S, 3); x.fillRect(18, 0, 3, S); x.globalAlpha = 1;
+    noiseFill(x, S, S, r, 128, 60, 0.08, 1);
+    const hc = canvas(S, S), hx = hc.getContext('2d'); hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S);
+    for (let yy = 0; yy < S; yy += 2) for (let xx = (yy / 2) % 2; xx < S; xx += 2) { hx.fillStyle = '#909090'; hx.fillRect(xx, yy, 1, 1); }
+    return { map: toTex(c, [2.5, 2.5]), normalMap: toTex(heightToNormal(hc, 0.6), [2.5, 2.5], false) };
+  });
+}
+
 // Kid's pajama print: little stars on a soft knit.
 export function pajamaPrint(color = '#4a7ab0') {
   return make('pj' + color, () => {

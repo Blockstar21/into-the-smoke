@@ -102,6 +102,7 @@ export function makePerson(opts = {}) {
   const cloth = (hex, kind, seed = 61) => {
     const c = new THREE.Color(hex), rgb = [c.r * 255 | 0, c.g * 255 | 0, c.b * 255 | 0];
     if (kind === 'denim') { const d = TX.denim(hex); return mat('#ffffff', 0.85, 0, { map: d.map, normalMap: d.normalMap }); }
+    if (kind === 'plaid') { const d = TX.flannelPlaid(hex); return mat('#ffffff', 0.95, 0, { physical: true, map: d.map, normalMap: d.normalMap, sheen: 0.7, sheenColor: new THREE.Color('#ffffff') }); }
     if (kind === 'pj') { const d = TX.pajamaPrint(hex); return mat('#ffffff', 0.92, 0, { physical: true, map: d.map, normalMap: d.normalMap, sheen: 0.5, sheenColor: new THREE.Color('#ffffff') }); }
     const f = TX.fabric(rgb, seed); f.map.repeat.set(4, 4); f.normalMap.repeat.set(4, 4);
     return mat('#ffffff', 0.86, 0, { physical: true, map: f.map, normalMap: f.normalMap, sheen: kind === 'knit' ? 0.5 : 0.2, sheenColor: new THREE.Color('#ffffff') });
@@ -110,7 +111,7 @@ export function makePerson(opts = {}) {
   else if (o.outfit === 'recruit') { shirtM = cloth('#20304a', 'knit', 70); pantsM = M.turnout; shoeM = M.rubber; }
   else if (o.outfit === 'instructor') { shirtM = cloth('#1f2a3c', 'twill', 63); pantsM = cloth('#1c222d', 'twill', 64); shoeM = M.leather; }
   else if (o.outfit === 'pajamas' && o.soot) { shirtM = cloth(o.shirt, 'pj'); pantsM = cloth(o.pants, 'pj'); shirtM.color.set('#8a847e'); pantsM.color.set('#8a847e'); shoeM = skin; }
-  else if (o.outfit === 'pajamas') { shirtM = o.height < 1.4 ? cloth(o.shirt, 'pj') : cloth(o.shirt, 'knit', 65); pantsM = o.height < 1.4 ? cloth(o.pants, 'pj') : cloth(o.pants, 'knit', 66); shoeM = skin; }
+  else if (o.outfit === 'pajamas') { shirtM = o.height < 1.4 ? cloth(o.shirt, 'pj') : cloth(o.shirt, 'knit', 65); pantsM = o.height < 1.4 ? cloth(o.pants, 'pj') : !o.female ? cloth(o.pants, 'plaid') : cloth(o.pants, 'knit', 66); shoeM = skin; }
   else { shirtM = cloth(o.shirt, 'knit', 67); pantsM = /3a|2f|2d|2b/.test(o.pants) ? cloth('#2f4a6e', 'denim') : cloth(o.pants, 'twill', 68); shoeM = mat('#3a2a20', 0.6); }
 
   const s = o.height / 1.78;
