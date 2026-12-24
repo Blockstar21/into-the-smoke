@@ -1305,6 +1305,16 @@ function makeHair(o) {
     const bun = mesh(new THREE.TorusKnotGeometry(0.026, 0.014, 48, 8, 2, 3), hm); bun.scale.set(1, 1, 0.7); bun.position.set(0, -0.005, -0.112); bun.rotation.x = 0.4; g.add(bun);
     const core = sphere(0.03, hm, 12, 10); core.scale.set(1, 0.9, 0.75); core.position.set(0, -0.005, -0.108); g.add(core);
     const tieB = mesh(new THREE.TorusGeometry(0.03, 0.004, 6, 16), mat('#202020', 0.6)); tieB.position.set(0, -0.004, -0.096); tieB.rotation.x = 0.4; g.add(tieB);
+    // off duty, a bun is held with a tortoiseshell claw clip: two curved jaws gripping across the bun, each with a row of teeth
+    if (o.outfit !== 'turnout' && o.outfit !== 'recruit' && o.outfit !== 'instructor' && !o.curlers && o.height >= 1.4) {
+      const shellM = new THREE.MeshPhysicalMaterial({ color: ['#6a3a1a', '#2a1a14', '#c8a070'][((o.skin || '').charCodeAt(3) || 0) % 3], roughness: 0.2, clearcoat: 1, transparent: true, opacity: 0.92 });
+      const cg = new THREE.Group(); cg.position.set(0, -0.004, -0.128); cg.rotation.x = 0.4; g.add(cg);
+      for (const sy of [-1, 1]) {
+        const jaw = mesh(new THREE.TorusGeometry(0.034, 0.006, 6, 18, Math.PI * 0.9), shellM); jaw.scale.set(1, 0.55, 1); jaw.rotation.set(Math.PI / 2, 0, Math.PI * 1.05); jaw.position.y = sy * 0.013; cg.add(jaw);
+        for (let k = 0; k < 5; k++) { const a2 = (k / 4 - 0.5) * 2.2 - Math.PI / 2; const t = capsule(0.0025, 0.012, shellM, 4); t.position.set(Math.cos(a2) * 0.03, sy * 0.006, Math.sin(a2) * 0.017); cg.add(t); }
+      }
+      const spring = mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.03, 8), mat('#a8a8a8', 0.3, 0.9)); spring.rotation.z = Math.PI / 2; spring.position.set(0, 0, -0.012); cg.add(spring);
+    }
   } else if (hstyle === 'loose') {
     // loose hair falling to the shoulders: a soft curtain behind the neck and down both sides
     const fall = mesh(new THREE.SphereGeometry(0.108, 30, 16, Math.PI * 0.88, Math.PI * 1.24, Math.PI * 0.42, Math.PI * 0.42), hm);
