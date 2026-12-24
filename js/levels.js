@@ -1320,7 +1320,7 @@ const L8 = {
     // a tenant who lost everything sitting on the kerb with her face in her hands
     { const sitter = G.npc({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#7a4a2a', shirt: '#6a8a7a', pants: '#3a4a4a', female: true, height: 1.66, shawl: 'foil', hairStyle: 'loose' }, -22.8, 10.8, -1.4, 'sit_curb'); sitter.noTears = true;
       // a neighbour kneeling beside her, a hand reaching to her shoulder
-      G.npc({ outfit: 'casual', skin: '#8d5a3b', hair: '#111', shirt: '#7a6a4a', pants: '#2b2f3a', female: true, height: 1.7, phone: false, cup: false, style: 'jacket', hairStyle: 'bun' }, -22.15, 11.55, -2.5, 'kneel'); }
+      G.npc({ outfit: 'casual', skin: '#8d5a3b', hair: '#111', shirt: '#7a6a4a', pants: '#2b2f3a', female: true, height: 1.7, phone: false, cup: false, style: 'puffer', puffer: '#7a1e2a', hairStyle: 'bun' }, -22.15, 11.55, -2.5, 'kneel'); }
     // a tenant pacing up and down the pavement on a phone call
     { const pacer = G.npc({ outfit: 'casual', skin: '#c58c66', hair: '#2a1a12', shirt: '#4a5a6a', pants: '#2b2f3a', height: 1.8, phone: true, cup: false, style: 'hoodie' }, -17.6, 9.0, 0, 'pace');
       { const c = G.W.colliders[G.W.colliders.length - 1]; if (c && c.tag === 'npc') c.active = false; }

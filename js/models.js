@@ -356,6 +356,15 @@ export function makePerson(opts = {}) {
       hood.scale.set(1.1, 1, 1.1); hood.position.z = -0.035; spine.add(hood);
       const pocket = mesh(new THREE.CylinderGeometry(0.165 * bulk, 0.16 * bulk, 0.13, 16, 1, true, -0.7, 1.4), shirtM); pocket.scale.z = 0.66; pocket.position.y = 0.11; pocket.material = shirtM; spine.add(pocket);
       for (const sx of [-1, 1]) { const dr = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.12, 4), mat('#e8e4dc', 0.7)); dr.position.set(sx * 0.03, 0.43, 0.105 * bulk); spine.add(dr); }
+    } else if (style === 'puffer') {
+      // a quilted down puffer jacket: plump horizontal baffles stacked up the body, a tall zipped collar and a soft satin sheen
+      const pc = o.puffer || ['#1e2a3a', '#7a1e2a', '#2a3a2a', '#c8c0b0'][Math.floor(hsh * 41) % 4];
+      const pm = mat(pc, 0.45, 0, { physical: true, sheen: 0.8, sheenRoughness: 0.4, sheenColor: new THREE.Color(pc).lerp(new THREE.Color('#ffffff'), 0.5), clearcoat: 0.2 });
+      const shell = mesh(lathe([[0.17, 0.02], [0.18, 0.12], [0.188, 0.3], [0.19, 0.42], [0.13, 0.5]], 26), pm); shell.scale.set(bulk, 1, 0.7 * bulk); spine.add(shell);
+      for (let k = 0; k < 7; k++) { const y = 0.05 + k * 0.064, r = (0.176 + Math.sin(Math.min(1, y / 0.42) * Math.PI * 0.5) * 0.012) * bulk; const bf = mesh(new THREE.TorusGeometry(r, 0.026, 8, 30), pm); bf.rotation.x = Math.PI / 2; bf.scale.set(1, 0.7, 0.75); bf.position.y = y; spine.add(bf); }
+      const collarP = mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.08, 22, 1, true), pm); collarP.scale.z = 0.95; collarP.position.y = 0.5; spine.add(collarP);
+      const zipP = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.48, 4), mat('#2a2a2a', 0.4, 0.6)); zipP.position.set(0, 0.28, 0.192 * 0.7 * bulk + 0.012); spine.add(zipP);
+      shirtM = pm;
     } else if (style === 'jacket') {
       const jc = new THREE.Color(['#2a2c30', '#3a4a2a', '#5a3a24', '#1e2a40'][Math.floor(hsh * 53) % 4]);
       const jm = mat(jc.getStyle(), 0.7, 0, { physical: true, sheen: 0.3, sheenColor: new THREE.Color('#ffffff') });
