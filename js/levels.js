@@ -1172,7 +1172,7 @@ const L7 = {
     G.npc({ name: 'Nguyen', outfit: 'turnout', skin: '#d8b090', hair: '#111', helmet: '#151515', female: true }, 6.9, 11.2, -0.6, 'arms_folded');
     const owner = G.npc({ name: 'Owner', outfit: 'pajamas', skin: '#8d5a3b', hair: '#1a1210', shirt: '#4a5a4a', pants: '#3a3a42', height: 1.8, robe: '#5a4a3a' }, -6, 8.2, 0.3, 'arms_folded');
     G.label(owner, 'Homeowner');
-    G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#a87a3a', shirt: '#6a3a5a', pants: '#2f4a6e', female: true, height: 1.64 }, 16, 9.6, -2.4, 'stand');
+    G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#a87a3a', shirt: '#6a3a5a', pants: '#2f4a6e', female: true, height: 1.64, babyCarrier: '#5a6a7a', phone: false, cup: false, bag: false }, 16, 9.6, -2.4, 'stand');
     // more of the street out watching: a man with a coffee and a couple standing close together
     G.npc({ outfit: 'casual', skin: '#8d5a3b', hair: '#111', shirt: '#4a4a3a', pants: '#2b2f3a', height: 1.84, cup: true, phone: false, beard: 'beard' }, 17.3, 10.2, -2.5, 'stand');
     G.npc({ outfit: 'casual', skin: '#e6c4b0', hair: '#d8b060', shirt: '#2a5a7a', pants: '#3a3a4a', female: true, height: 1.68, phone: false, hairStyle: 'loose' }, 15.0, 10.7, -2.3, 'arms_folded');

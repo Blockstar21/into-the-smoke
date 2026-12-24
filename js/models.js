@@ -704,6 +704,21 @@ export function makePerson(opts = {}) {
     const pk = mesh(new THREE.PlaneGeometry(0.16, 0.08), mat(o.apron, 0.92, 0, { physical: true, sheen: 0.6, side: THREE.DoubleSide })); pk.position.set(0, -0.12, 0.172 * bulk); hips.add(pk);
     const stitch = mesh(new THREE.PlaneGeometry(0.162, 0.004), new THREE.MeshBasicMaterial({ color: '#f0e8dc' }), false); stitch.position.set(0, -0.08, 0.1735 * bulk); hips.add(stitch);
   }
+  // a parent with a baby in a front carrier: a padded fabric pouch on the chest, straps over the shoulders, and the baby's head in a knit hat peeking over the top
+  if (o.babyCarrier) {
+    const cm = mat(o.babyCarrier, 0.85, 0, { physical: true, sheen: 0.5 });
+    const pouch = mesh(new THREE.CapsuleGeometry(0.075, 0.08, 6, 14), cm); pouch.scale.set(1, 1, 0.62); pouch.position.set(0, 0.26, 0.122 * bulk + 0.035); spine.add(pouch);
+    const hem = mesh(new THREE.TorusGeometry(0.068, 0.009, 6, 18, Math.PI), cm); hem.position.set(0, 0.33, 0.122 * bulk + 0.04); hem.scale.z = 0.6; spine.add(hem);
+    for (const sx of [-1, 1]) { const st = mesh(new THREE.TorusGeometry(0.14, 0.011, 4, 20, Math.PI * 0.8), cm); st.rotation.set(0, Math.PI / 2, -0.3); st.scale.set(1, 1.05, 0.72); st.position.set(sx * 0.075, 0.33, -0.005); spine.add(st); }
+    const babySkin = mat(o.babySkin || o.skin || '#e0b090', 0.6, 0, { physical: true, sheen: 0.3 });
+    const bh = sphere(0.058, babySkin, 18, 14); bh.position.set(0, 0.395, 0.122 * bulk + 0.05); bh.scale.set(1, 1.02, 0.98); spine.add(bh);
+    const hatC = o.babyHat || '#e8d0a8';
+    const hat = mesh(new THREE.SphereGeometry(0.061, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(hatC, 0.95, 0, { physical: true, sheen: 0.7 })); hat.position.copy(bh.position); hat.position.y += 0.01; hat.rotation.x = 0.35; spine.add(hat);
+    const pom = sphere(0.018, mat(hatC, 0.95), 8, 6); pom.position.set(0, 0.466, 0.122 * bulk + 0.06); spine.add(pom);
+    for (const sx of [-1, 1]) { const hnd = sphere(0.014, babySkin, 8, 6); hnd.position.set(sx * 0.045, 0.335, 0.122 * bulk + 0.082); spine.add(hnd); }
+    const eyesM = mat('#2a1a14', 0.5);
+    for (const sx of [-1, 1]) { const e = mesh(new THREE.TorusGeometry(0.006, 0.0012, 3, 8, Math.PI), eyesM); e.rotation.z = Math.PI; e.position.set(sx * 0.02, 0.398, 0.122 * bulk + 0.105); spine.add(e); }
+  }
   // collar and waistband details
   if (o.outfit !== 'turnout') {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
