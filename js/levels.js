@@ -737,6 +737,8 @@ const L5 = {
     G.label(mom, 'Mother');
     const medic = G.npc({ name: 'Medic', outfit: 'instructor', skin: '#e2b896', hair: '#a87a3a', height: 1.8, vest: true }, 2.6, 10.0, -0.3, 'stand');
     G.label(medic, 'Medic');
+    // a firefighter in rehab by the ambulance: helmet off, hair damp, taking a long drink of water
+    G.npc({ name: 'Ortiz', outfit: 'turnout', skin: '#c08a62', hair: '#1a120c', helmetOff: true, bottle: true, tools: false, sweat: true, hairStyle: 'buzz', beard: 'mustache' }, 7.2, 10.4, -2.0, 'stand');
     // the medic's EMT partner waiting at the back of the ambulance with the patient report board
     G.npc({ name: 'EMT', outfit: 'instructor', skin: '#c58c66', hair: '#5a3a24', height: 1.82, vest: true, board: true, beard: 'mustache' }, 6.3, 11.4, -2.6, 'stand');
     // a police officer holding the neighbours back at the edge of the scene, arms folded
