@@ -206,7 +206,7 @@ export function makePerson(opts = {}) {
       const eb = sphere(0.0065, mat('#ff6a10', 0.45), 8, 6); eb.scale.y = 0.6; eb.position.set(-0.014, 0.068, -0.008); rg.add(eb);
       const lcd = mesh(new THREE.PlaneGeometry(0.036, 0.016), new THREE.MeshStandardMaterial({ color: '#0a1408', emissive: '#7aff9a', emissiveIntensity: 0.55, roughness: 0.2 }), false); lcd.position.set(0, 0.035, 0.0185); rg.add(lcd);
       const grM = mat('#0a0a0a', 0.7);
-      for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 4; gx++) { const d = mesh(new THREE.CircleGeometry(0.0022, 6), grM, false); d.position.set(-0.012 + gx * 0.008, -0.01 - gy * 0.008, 0.0182); rg.add(d); }
+      if (DETAIL.v >= 1) for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 4; gx++) { const d = mesh(new THREE.CircleGeometry(0.0022, 6), grM, false); d.position.set(-0.012 + gx * 0.008, -0.01 - gy * 0.008, 0.0182); rg.add(d); }
     }
     const mic = rbox(0.04, 0.06, 0.025, 0.008, M.black); at(mic, 0.1, 0.43, 0.11, -0.2); spine.add(mic);
     // right-angle flashlight on the left chest
@@ -362,7 +362,7 @@ export function makePerson(opts = {}) {
       const dome = mesh(clothFolds(new THREE.SphereGeometry(0.11, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), [[0.04, 0.02, 3]], 0.003), wm); dome.position.set(0, 0.045, -0.006); dome.scale.set(0.97, 1.08, 1.04);
       const cuffB = mesh(new THREE.CylinderGeometry(0.113, 0.11, 0.035, 24, 1, true), wm); cuffB.position.set(0, 0.05, -0.006); cuffB.scale.z = 1.04; cuffB.rotation.x = -0.12;
       capParts = [dome, cuffB];
-      for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, rib = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.034, 3), wm); rib.position.set(Math.sin(a) * 0.1135, 0.05, Math.cos(a) * 0.1175 - 0.006); capParts.push(rib); }
+      if (DETAIL.v >= 1) for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, rib = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.034, 3), wm); rib.position.set(Math.sin(a) * 0.1135, 0.05, Math.cos(a) * 0.1175 - 0.006); capParts.push(rib); }
       if (hsh > 0.25) { const pom = sphere(0.026, wm, 10, 8); pom.position.set(0, 0.17, -0.01); capParts.push(pom); }
     }
     if (!o.day && ((hsh > 0.5 && hsh < 0.62) || o.scarf)) {
@@ -487,7 +487,7 @@ export function makePerson(opts = {}) {
     if (handM === skin) { const ub = sphere(0.01, skin, 8, 6); ub.position.set(-side * 0.026, 0.004, -0.008); wr.add(ub); }
     wr.userData.fingers = fingers; wr.userData.thumb = thumbG; wr.userData.side = side;
     // grown-ups' bare hands show a few soft veins and tendons across the back, more raised on older hands
-    if (handM === skin && o.height >= 1.4) {
+    if (handM === skin && o.height >= 1.4 && DETAIL.v >= 1) {
       const vr = (o.balding || (o.age ?? 1) >= 2 || (o.gray ?? 0) > 0.3) ? 0.0016 : 0.0011, veinM = mat(new THREE.Color(o.skin).lerp(new THREE.Color('#7a8aa8'), 0.18).getStyle(), 0.55, 0, { physical: true, sheen: 0.3 });
       for (const [x0, x1, bend] of [[-0.012, -0.018, 0.004], [0.002, 0.004, -0.003], [0.014, 0.02, 0.003]]) {
         const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x0 * side * 0.5, -0.006, -0.0142), new THREE.Vector3((x0 + x1) * 0.5 * side + bend, -0.035, -0.0172), new THREE.Vector3(x1 * side, -0.066, -0.0158));
@@ -624,7 +624,7 @@ export function makePerson(opts = {}) {
       const beltM = mat(hsh > 0.5 ? '#3a2416' : '#141414', 0.55, 0, { physical: true, clearcoat: 0.3 });
       const belt = mesh(new THREE.CylinderGeometry(0.1535 * bulk, 0.1535 * bulk, 0.022, 26, 1, true), beltM); belt.position.y = 0.09; belt.scale.z = 0.73; hips.add(belt);
       const bk = mesh(new THREE.TorusGeometry(0.014, 0.0028, 6, 16), mat('#b8b0a0', 0.25, 1)); bk.scale.set(1.25, 1, 1); bk.position.set(0, 0.09, 0.113 * bulk); hips.add(bk);
-      for (const a of [-2.2, -1.1, 1.1, 2.2, Math.PI]) { const lp = mesh(new THREE.CapsuleGeometry(0.0035, 0.02, 2, 4), pantsM); lp.position.set(Math.sin(a) * 0.155 * bulk, 0.09, Math.cos(a) * 0.113 * bulk); hips.add(lp); }
+      if (DETAIL.v >= 1) for (const a of [-2.2, -1.1, 1.1, 2.2, Math.PI]) { const lp = mesh(new THREE.CapsuleGeometry(0.0035, 0.02, 2, 4), pantsM); lp.position.set(Math.sin(a) * 0.155 * bulk, 0.09, Math.cos(a) * 0.113 * bulk); hips.add(lp); }
       const stitch = mat('#c8a040', 0.8);
       for (const sx of [-1, 1]) {
         const fp = mesh(new THREE.TorusGeometry(0.045, 0.0018, 3, 14, Math.PI * 0.5), stitch); fp.position.set(sx * 0.1 * bulk, 0.07, 0.088 * bulk); fp.rotation.set(0, sx * 0.6, sx > 0 ? Math.PI : -Math.PI / 2); hips.add(fp);
@@ -813,13 +813,14 @@ export function makeHead(o, skin) {
         const ok = style === 'mustache' ? must : style === 'goatee' ? (must || chin) : (must || jaw || chin);
         if (ok && !mouth) picks.push([i, must ? 16 : style === 'beard' ? 3 : 4]);
       }
-      const cnt = Math.min(1600, picks.reduce((a, b) => a + b[1], 0));
+      const cnt = Math.min(1600, picks.reduce((a, b) => a + b[1], 0)), dens = Math.min(1, Math.max(0.4, DETAIL.v));
       const bhG = new THREE.CapsuleGeometry(0.0007, style === 'beard' ? 0.007 : 0.005, 2, 3); bhG.translate(0, 0.003, 0);
       const fcol = new THREE.Color(o.hair || '#2b1d14').multiplyScalar(0.85); if ((o.gray ?? (o.balding ? 0.75 : 0)) > 0.3) fcol.lerp(new THREE.Color('#b8b4ac'), 0.55);
       const beardM = new THREE.MeshStandardMaterial({ color: fcol, roughness: 0.85 });
       const im = new THREE.InstancedMesh(bhG, beardM, Math.max(1, cnt)), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), nn = new THREE.Vector3(), pp = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
       const fr = TX.rng(fk * 13 + 5); let k = 0;
       for (const [i, reps] of picks) for (let r = 0; r < reps && k < cnt; r++) {
+        if (dens < 1 && fr() > dens) continue;
         nn.fromBufferAttribute(hn, i); pp.fromBufferAttribute(hp, i).addScaledVector(nn, 0.0004);
         pp.x += (fr() - 0.5) * 0.004; pp.y += (fr() - 0.5) * 0.004;
         const dir = nn.clone().lerp(down, 0.55 + fr() * 0.2).normalize(); dir.x += (fr() - 0.5) * 0.3; dir.normalize();
@@ -890,7 +891,7 @@ export function makeHead(o, skin) {
     const lid = mesh(new THREE.SphereGeometry(0.0145, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), skinM); lid.rotation.x = 0.25; eye.add(lid); lids.push(lid);
     const lower = mesh(new THREE.SphereGeometry(0.0143, 16, 8, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.2), skinM); eye.add(lower);
     // eyelashes: a curled fringe along the edge of the upper lid (moving with every blink) and a sparse lower row
-    {
+    if (DETAIL.v >= 0.75) {
       const lashM = new THREE.MeshStandardMaterial({ color: lipstick ? new THREE.Color('#0c0a0a') : new THREE.Color(o.hair || '#2b1d14').multiplyScalar(0.45), roughness: 0.6 });
       const up = [], lo = [], tmpO = new THREE.Object3D(), lenU = o.female ? 0.0042 : 0.003;
       for (const [arr, theta, rr0, n, len, tilt] of [[up, Math.PI * 0.42, 0.0146, 18, lenU, -0.9], [lo, Math.PI * 0.68, 0.0144, 9, lenU * 0.5, 0.9]]) {
@@ -936,7 +937,7 @@ export function makeHead(o, skin) {
 
   }
   // sweat on working firefighters: small glossy beads across the forehead and down the temples
-  if (o.outfit === 'turnout' || o.sweat) {
+  if ((o.outfit === 'turnout' || o.sweat) && DETAIL.v >= 1) {
     const bead = [], seed0 = (o.skin || '').charCodeAt(1) || 7;
     for (let k = 0; k < 16; k++) {
       const r1 = Math.sin((k + 1) * 12.9898 + seed0) * 43758.5453, r2 = Math.sin((k + 1) * 78.233 + seed0) * 12345.678;
