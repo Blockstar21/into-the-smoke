@@ -1163,6 +1163,9 @@ const L7 = {
     const exposure = G.fx.add({ pos: V(1.15, 1.2, 1.6), radius: 0.55, height: 1.8, intensity: 0, toughness: 1.6, regrow: 0.03, out: true, heat: 0, wallMark: { pos: V(1.11, 1.3, 1.6), ry: Math.PI / 2, w: 1.6, h: 2.2 } });
 
     const hoseAt = sceneCrew(G, { capt: [2.4, 9.4, 0.5], engine: [0, 14.2] });
+    // the rapid intervention team standing by in full gear near the engine, ready to go in if anyone calls a mayday
+    G.npc({ name: 'Brooks', outfit: 'turnout', skin: '#6a442c', hair: '#111', helmet: '#151515', pikePole: true }, 6.0, 11.6, -0.4, 'stand');
+    G.npc({ name: 'Nguyen', outfit: 'turnout', skin: '#d8b090', hair: '#111', helmet: '#151515', female: true }, 6.9, 11.2, -0.6, 'arms_folded');
     const owner = G.npc({ name: 'Owner', outfit: 'pajamas', skin: '#8d5a3b', hair: '#1a1210', shirt: '#4a5a4a', pants: '#3a3a42', height: 1.8, robe: '#5a4a3a' }, -6, 8.2, 0.3, 'arms_folded');
     G.label(owner, 'Homeowner');
     G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#a87a3a', shirt: '#6a3a5a', pants: '#2f4a6e', female: true, height: 1.64 }, 16, 9.6, -2.4, 'stand');
