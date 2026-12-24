@@ -1126,7 +1126,7 @@ export function pose(person, name, t = 0) {
     if (hr.locks) hr.locks.rotation.z = breeze * 0.05;
   }
   // the contact shadow stretches out under someone lying down
-  { const cs = person.group && person.group.userData.contact; if (cs) { const flat = name === 'lie' || name === 'drag'; cs.scale.set(flat ? 0.58 : 0.62, flat ? 1.9 : 0.48, 1); cs.position.z = flat ? 0.1 : 0; } }
+  { const cs = person.group && person.group.userData.contact; if (cs) { const flat = name === 'lie' || name === 'drag' || name === 'pushup'; cs.scale.set(flat ? 0.58 : 0.62, flat ? 1.9 : 0.48, 1); cs.position.z = flat ? 0.1 : 0; } }
   // the PASS alarm's green lights blink every couple of seconds while the firefighter is moving about
   if (p.spine.userData.passLed) p.spine.userData.passLed.emissiveIntensity = ((tt * 0.55) % 1) < 0.08 ? 2.6 : 0.15;
   // the air mask hanging at a firefighter's chest swings a little as they breathe and move
@@ -1314,6 +1314,14 @@ export function pose(person, name, t = 0) {
       p.spine.rotation.x += 0.12; p.neck.rotation.x = (p.neck.rotation.x || 0) + 0.1; p.head.rotation.x -= 0.12;
       p.LL.kn.rotation.x += 0.08; p.RL.kn.rotation.x += 0.08; p.hips.position.y -= 0.012;
     }
+  } else if (name === 'pushup') {
+    // a recruit doing push-ups at the academy: straight plank, arms pressing up and lowering in a steady rhythm
+    const u = 0.5 + 0.5 * Math.sin(tt * 2.6), tilt = 0.12 + 0.2 * u;
+    p.hips.position.y = 0.2 + 0.17 * u; p.hips.rotation.x = Math.PI / 2 - tilt;
+    p.spine.rotation.x = 0; p.head.rotation.x = -0.35; p.neck.rotation.y = 0;
+    for (const S of [p.L, p.R]) { S.sh.rotation.set(-Math.PI / 2 + tilt - 0.35 + u * 0.35, 0, 0); S.el.rotation.set(-1.25 * (1 - u), 0, 0); S.wr.rotation.set(1.2 - u * 0.3, 0, 0); }
+    p.L.sh.rotation.z = 0.45; p.R.sh.rotation.z = -0.45;
+    p.LL.hp.rotation.set(-0.02, 0, 0.05); p.RL.hp.rotation.set(-0.02, 0, -0.05); p.LL.an.rotation.x = 1.3; p.RL.an.rotation.x = 1.3;
   } else if (name === 'kneel') {
     p.hips.position.y = 0.5; p.spine.rotation.x = 0.35 + br * 0.02;
     p.LL.hp.rotation.x = -1.5; p.LL.kn.rotation.x = 1.5; p.RL.hp.rotation.x = 0.2; p.RL.kn.rotation.x = 1.9; p.RL.an.rotation.x = 0.6;

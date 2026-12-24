@@ -285,6 +285,8 @@ const L1 = {
     const b1 = G.fx.add({ pos: V(8.6, 0.8, 1.2), radius: 0.35, height: 1.1, intensity: 0, out: true, toughness: 0.8, regrow: 0.02, room: bayRoom, noScorch: true });
     const b2 = G.fx.add({ pos: V(8.6, 0.8, 4.2), radius: 0.35, height: 1.1, intensity: 0, out: true, toughness: 0.8, regrow: 0.02, room: bayRoom, noScorch: true });
     const reyes = G.npc({ name: 'Reyes', outfit: 'instructor', skin: '#8d5a3b', hair: '#111', female: true, height: 1.7 }, 9.5, 7.2, -Math.PI / 2 - 0.4, 'arms_folded');
+    // one recruit knocking out push-ups by the bay door
+    G.npc({ outfit: 'recruit', skin: '#b07a58', hair: '#1a120c', height: 1.78 }, 4.6, 5.4, -2.4, 'pushup');
     for (const [x, z, ry, sk, hr, f, ps] of [[6.2, 6.4, -2.4, '#c58c66', '#2a1a12', false, 'arms_folded'], [7.2, 6.0, -2.7, '#8d5a3b', '#111', true, 'stand'], [5.4, 7.2, -2.0, '#e2b896', '#a87a3a', false, 'stand']]) G.npc({ outfit: 'recruit', skin: sk, hair: hr, female: f, height: f ? 1.68 : 1.8 }, x, z, ry, ps);
     G.label(reyes, 'Instructor Reyes');
     G.lamp([V(-6, 5.8, 0), V(4, 5.8, 3)], '#fff4e0', 18);
