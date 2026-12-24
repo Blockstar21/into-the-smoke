@@ -367,7 +367,15 @@ export function makePerson(opts = {}) {
       const col = mesh(lathe([[0.075, 0.47], [0.085, 0.5], [0.083, 0.54]], 20), jm); col.scale.z = 0.9; spine.add(col);
       shirtM = jm;
     }
-    if (!o.female && o.cap !== false && (o.cap || hsh > 0.62)) {
+    if (o.flatCap) {
+      // an older man's tweed flat cap: a soft rounded crown pulled forward over a short stiff brim, with a covered button on top
+      const tw = mat(typeof o.flatCap === 'string' ? o.flatCap : '#6a5a44', 0.95, 0, { physical: true, sheen: 0.8, sheenRoughness: 0.9, sheenColor: new THREE.Color('#c8b898') });
+      const crownF = mesh(new THREE.SphereGeometry(0.112, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), tw); crownF.scale.set(1, 0.42, 1.12); crownF.position.set(0, 0.075, 0.004); crownF.rotation.x = 0.12;
+      const brimF = mesh(new THREE.CylinderGeometry(0.07, 0.072, 0.008, 18, 1, false, -Math.PI / 2, Math.PI), tw); brimF.scale.set(1, 1, 0.75); brimF.position.set(0, 0.062, 0.095); brimF.rotation.x = 0.28;
+      const btnF = sphere(0.009, tw, 6, 4); btnF.position.set(0, 0.123, 0.012);
+      capParts = [crownF, brimF, btnF];
+    }
+    if (!capParts && !o.female && o.cap !== false && (o.cap || hsh > 0.62)) {
       // ball cap with a curved brim
       const capM = mat(['#1a2a4a', '#6a1a1a', '#2a2a2a'][Math.floor(hsh * 31) % 3], 0.75);
       const crown = mesh(new THREE.SphereGeometry(0.106, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), capM); crown.position.set(0, 0.07, -0.004); crown.scale.set(0.95, 0.9, 1.05);
