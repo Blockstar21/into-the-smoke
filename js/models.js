@@ -988,7 +988,17 @@ export function makePerson(opts = {}) {
   }
   // a neighbour who came out holding a takeaway coffee: paper cup with a ribbed sleeve and a domed lid
   let cup = null;
-  if ((o.cup ?? (o.outfit === 'casual' && !wantsPhone && hsh > 0.12 && hsh < 0.3)) && o.height >= 1.4) {
+  if (o.mug && o.height >= 1.4) {
+    // a neighbour brought out mugs of tea: a glazed ceramic mug with a handle, the drink inside and a wisp of steam rising
+    cup = new THREE.Group();
+    const glaze = new THREE.MeshPhysicalMaterial({ color: typeof o.mug === 'string' ? o.mug : '#d8e0e8', roughness: 0.25, clearcoat: 0.9 });
+    const body = mesh(lathe([[0, 0], [0.036, 0], [0.038, 0.004], [0.038, 0.088], [0.036, 0.09], [0.033, 0.088], [0.033, 0.008], [0, 0.008]], 22), glaze); cup.add(body);
+    const tea = mesh(new THREE.CircleGeometry(0.033, 18), mat('#7a4a1e', 0.15), false); tea.rotation.x = -Math.PI / 2; tea.position.y = 0.075; cup.add(tea);
+    const hdl = mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 14, Math.PI * 1.2), glaze); hdl.rotation.z = -Math.PI * 0.6; hdl.position.set(0.04, 0.045, 0); cup.add(hdl);
+    const stM = new THREE.MeshBasicMaterial({ map: TX.glow(), color: '#ffffff', transparent: true, opacity: 0.18, depthWrite: false });
+    for (let k = 0; k < 3; k++) { const st = mesh(new THREE.PlaneGeometry(0.05 + k * 0.02, 0.07 + k * 0.025), stM, false); st.position.set((k - 1) * 0.008, 0.12 + k * 0.045, 0); cup.add(st); }
+    cup.position.set(0.0, -0.1, 0.035); cup.visible = false; parts.L.wr.add(cup);
+  } else if ((o.cup ?? (o.outfit === 'casual' && !wantsPhone && hsh > 0.12 && hsh < 0.3)) && o.height >= 1.4) {
     cup = new THREE.Group();
     const paper = mesh(lathe([[0, 0], [0.026, 0], [0.027, 0.004], [0.033, 0.1], [0.034, 0.104], [0, 0.104]], 20), mat(hsh > 0.2 ? '#f4f1ea' : '#e0d2b8', 0.75)); cup.add(paper);
     const sleeve = mesh(new THREE.CylinderGeometry(0.0322, 0.0292, 0.045, 20, 1, true), mat('#9a7448', 0.95, 0, { side: THREE.DoubleSide })); sleeve.position.y = 0.045; cup.add(sleeve);
@@ -1495,7 +1505,7 @@ export function pose(person, name, t = 0) {
       p.R.sh.rotation.set(-0.95 + drift * 0.3, 0, -0.18); p.R.el.rotation.set(-1.25, 0, 0); p.R.wr.rotation.set(0.15, 0, 0);
       p.L.sh.rotation.set(-0.85, 0, 0.32); p.L.el.rotation.set(-1.35, 0, 0); p.L.wr.rotation.set(0.1, 0, 0.3);
       p.head.rotation.x = 0.18; p.neck.rotation.y *= 0.3; p.head.rotation.y *= 0.3; p.spine.rotation.y = drift;
-    } else if (person.cold && name === 'stand' && talk < 0.3) {
+    } else if (person.cold && name === 'stand' && talk < 0.3 && !person.cup) {
       // out in the night in pyjamas: arms wrapped round themselves, shoulders up, a fine shiver
       const shv = Math.sin(tt * 31) * 0.012 + Math.sin(tt * 23) * 0.008;
       p.L.sh.rotation.set(-0.55, 0.25, -0.45); p.L.el.rotation.set(-1.95, 0, 0); p.L.wr.rotation.set(0, 0, -0.3);
