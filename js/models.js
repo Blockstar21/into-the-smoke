@@ -554,6 +554,13 @@ export function makePerson(opts = {}) {
     const clamp = rbox(0.09, 0.025, 0.014, 0.005, M.chrome); clamp.position.set(0, 0.145, 0.014); board.add(clamp);
     board.position.set(0.0, -0.11, 0.05); board.rotation.set(-1.2, 0, 0.2); parts.L.wr.add(board);
   }
+  // a crossbody bag on some casual adults: strap slung from the left shoulder to the right hip and a soft pouch with a zip
+  if (o.outfit === 'casual' && o.height >= 1.4 && (o.bag ?? (hsh >= 0.3 && hsh <= 0.45))) {
+    const bagM = mat(hsh > 0.37 ? '#3a2a1e' : '#2a2e34', 0.8, 0, { physical: true, sheen: 0.3 });
+    const sg = new THREE.TorusGeometry(1, 0.0065, 4, 40); sg.scale(0.24, 0.135, 1); sg.rotateX(Math.PI / 2); const strapB = mesh(sg, bagM); strapB.rotation.z = 0.72; strapB.position.set(0, 0.25, 0.004); parts.spine.add(strapB);
+    const pouch = sphere(0.075, bagM, 18, 12); pouch.scale.set(1.0, 0.8, 0.38); pouch.position.set(-0.165, 0.06, 0.07); pouch.rotation.y = -0.6; parts.spine.add(pouch);
+    const zip = mesh(new THREE.TorusGeometry(0.07, 0.0016, 3, 20, Math.PI * 0.8), mat('#b8b8b0', 0.3, 0.9)); zip.rotation.set(0, -0.6, Math.PI * 0.1); zip.position.set(-0.165, 0.065, 0.074); zip.scale.set(1, 0.55, 1); parts.spine.add(zip);
+  }
   // a neighbour who came out holding a takeaway coffee: paper cup with a ribbed sleeve and a domed lid
   let cup = null;
   if ((o.cup ?? (o.outfit === 'casual' && !wantsPhone && hsh > 0.12 && hsh < 0.3)) && o.height >= 1.4) {
