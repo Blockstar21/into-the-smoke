@@ -719,6 +719,17 @@ export function makePerson(opts = {}) {
     const eyesM = mat('#2a1a14', 0.5);
     for (const sx of [-1, 1]) { const e = mesh(new THREE.TorusGeometry(0.006, 0.0012, 3, 8, Math.PI), eyesM); e.rotation.z = Math.PI; e.position.set(sx * 0.02, 0.398, 0.122 * bulk + 0.105); spine.add(e); }
   }
+  // sunglasses hooked into the shirt collar by one arm, hanging at the chest: two dark tinted lenses, a thin bridge and the folded arm tucked behind the placket
+  if (o.shadesOnShirt) {
+    const sg = new THREE.Group(); sg.position.set(0.0, 0.42, 0.128 * bulk + 0.006); sg.rotation.set(-0.15, 0, 0.06); spine.add(sg);
+    const frame = mat('#1a1a1a', 0.35, 0.2), lensM = new THREE.MeshPhysicalMaterial({ color: '#1e2a2a', roughness: 0.05, metalness: 0.2, clearcoat: 1, transparent: true, opacity: 0.88 });
+    for (const sx of [-1, 1]) {
+      const ln = mesh(new THREE.CircleGeometry(0.019, 18), lensM, false); ln.scale.set(1.2, 0.85, 1); ln.position.set(sx * 0.026, 0, 0); sg.add(ln);
+      const rm = mesh(new THREE.TorusGeometry(0.019, 0.0018, 4, 20), frame); rm.scale.set(1.2, 0.85, 1); rm.position.set(sx * 0.026, 0, 0); sg.add(rm);
+    }
+    const br = mesh(new THREE.TorusGeometry(0.007, 0.0016, 4, 10, Math.PI), frame); br.position.set(0, 0.008, 0); sg.add(br);
+    const arm = capsule(0.0015, 0.05, frame, 4); arm.position.set(-0.012, 0.03, -0.004); arm.rotation.z = 0.2; sg.add(arm);
+  }
   // collar and waistband details
   if (o.outfit !== 'turnout') {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
