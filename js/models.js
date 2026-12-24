@@ -987,6 +987,14 @@ export function makeHead(o, skin) {
   };
   const up = mesh(lipGeo(true), lips); up.position.set(0, -0.046, 0.0975); g.add(up);
   const lo = mesh(lipGeo(false), lips); lo.position.set(0, -0.0515, 0.0965); g.add(lo);
+  // a toddler with a dummy in: a soft oval shield over the lips, a little button in the middle and a ring handle that hangs and swings
+  if (o.pacifier) {
+    const pc = typeof o.pacifier === 'string' ? o.pacifier : '#7ac0e0';
+    const pg = new THREE.Group(); pg.position.set(0, -0.049, 0.103); g.add(pg);
+    const shield = mesh(new THREE.SphereGeometry(0.02, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(pc, 0.3, 0, { physical: true, clearcoat: 0.8, transparent: true, opacity: 0.92 })); shield.rotation.x = Math.PI / 2; shield.scale.set(1.3, 1, 0.3); pg.add(shield);
+    const btn = mesh(new THREE.CylinderGeometry(0.006, 0.007, 0.006, 12), mat('#f4f4f4', 0.35)); btn.rotation.x = Math.PI / 2; btn.position.z = 0.007; pg.add(btn);
+    const ring = mesh(new THREE.TorusGeometry(0.011, 0.0022, 6, 18), mat(pc, 0.3, 0, { physical: true, clearcoat: 0.8 })); ring.position.set(0, -0.01, 0.011); pg.add(ring);
+  }
   const lids = [], globes = [], brows = [];
   for (const sx of [-1, 1]) {
     const eye = new THREE.Group(); eye.position.set(sx * 0.031, 0.017, 0.072); g.add(eye);

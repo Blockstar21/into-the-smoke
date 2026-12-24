@@ -537,7 +537,7 @@ const L4 = {
     addDog(G, n1, 0.55, 0.55, '#6e4a2a');
     // a father carrying his toddler on his hip to see the fire engine
     { const dad = G.npc({ outfit: 'casual', skin: '#8d5a3b', hair: '#111', shirt: '#5a4a3a', pants: '#2b2f3a', height: 1.83, phone: false, cup: false, bag: false, style: 'jacket' }, 15.8, 6.6, -2.4, 'hip_carry');
-      const tot = MD.makePerson({ outfit: 'casual', skin: '#8d5a3b', hair: '#111', shirt: '#d8a840', pants: '#4a6a9a', height: 0.9, phone: false, day: !G.night });
+      const tot = MD.makePerson({ outfit: 'casual', skin: '#8d5a3b', hair: '#111', shirt: '#d8a840', pants: '#4a6a9a', height: 0.9, phone: false, day: !G.night, pacifier: '#e8a0b8' });
       MD.pose(tot, 'held', 0); tot.poseName = 'held'; tot.talk = 0;
       const k = 1 / dad.group.scale.x; tot.group.scale.multiplyScalar(k); tot.group.position.set(0.2, -0.02, 0.1); tot.group.rotation.y = 0.5; dad.parts.spine.add(tot.group);
       if (tot.group.userData.contact) tot.group.userData.contact.visible = false;
