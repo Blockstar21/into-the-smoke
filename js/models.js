@@ -598,6 +598,13 @@ export function makePerson(opts = {}) {
   };
   const sh_noop = () => {};
   const LL = leg(-1), RL = leg(1);
+  // button-up pyjama tops on grown-ups: a placket down the front with pearly buttons and a piped notch collar
+  if (o.outfit === 'pajamas' && o.height >= 1.4 && !o.robe) {
+    const btnM = mat('#ece6da', 0.25, 0, { physical: true, clearcoat: 0.8 }), pipe = mat(new THREE.Color(o.shirt || '#8a9aa8').multiplyScalar(0.6).getStyle(), 0.8);
+    const plk = mesh(new THREE.CylinderGeometry(0.164 * bulk, 0.16 * bulk, 0.46, 4, 1, true, -0.07, 0.14), pipe); plk.scale.z = 0.665; plk.position.y = 0.26; spine.add(plk);
+    for (let k = 0; k < 5; k++) { const b = mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.003, 12), btnM); b.rotation.x = Math.PI / 2; b.position.set(0, 0.44 - k * 0.09, 0.111 * bulk + 0.002); spine.add(b); }
+    for (const sx of [-1, 1]) { const cl = mesh(new THREE.TorusGeometry(0.06, 0.006, 4, 12, Math.PI * 0.4), pipe); cl.position.set(sx * 0.03, 0.47, 0.075); cl.rotation.set(0.5, 0, sx > 0 ? -1.4 : 1.4 + Math.PI * 0.6); spine.add(cl); }
+  }
   // collar and waistband details
   if (o.outfit !== 'turnout') {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
