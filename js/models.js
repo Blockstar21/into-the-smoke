@@ -458,6 +458,10 @@ export function makePerson(opts = {}) {
   }
   if (o.vest) {
     // stethoscope draped round the neck, a radio clipped at the shoulder, and a trauma shears pocket
+    // a spare pair of blue nitrile gloves stuffed into the vest's side pocket, fingers flopping out
+    { const nm = mat('#4a7ad0', 0.45, 0, { physical: true, sheen: 0.4 }), gg = new THREE.Group(); gg.position.set(-0.17 * bulk, 0.08, 0.06); gg.rotation.set(0.2, -0.7, 0.3); spine.add(gg);
+      const wad = mesh(new THREE.SphereGeometry(0.025, 10, 8), nm); wad.scale.set(1.2, 0.8, 0.6); gg.add(wad);
+      for (let k = 0; k < 4; k++) { const f = capsule(0.006, 0.03 + (k % 2) * 0.008, nm, 5); f.position.set(-0.015 + k * 0.01, 0.03, 0.006 * (k % 2)); f.rotation.z = -0.4 + k * 0.25; f.rotation.x = 0.4; gg.add(f); } }
     // pens and a penlight clipped in a chest pocket on the right: black, blue and a slim silver penlight, each showing its pocket clip
     { const pk = new THREE.Group(); pk.position.set(0.075 * bulk, 0.33, 0.128 * bulk + 0.012); pk.rotation.y = 0.3; spine.add(pk);
       for (const [px, col, len, met] of [[-0.016, '#1a1a1a', 0.05, false], [-0.004, '#2a4aa8', 0.045, false], [0.01, '#c8ccd0', 0.055, true]]) {
@@ -1458,9 +1462,9 @@ export function makeHead(o, skin) {
     const beadM = mat('#8ab0c8', 0.2, 0, { physical: true, clearcoat: 1 });
     for (let k = 1; k < 16; k++) { const bd = sphere(0.0024, k % 3 ? chainM : beadM, 6, 4); bd.position.copy(cc.getPoint(k / 16)); g.add(bd); }
   }
-  // whoever carries the clipboard keeps a yellow pencil tucked behind the right ear: painted body, metal ferrule, pink eraser, sharpened point
+  // whoever carries the clipboard keeps a yellow pencil tucked behind the left ear: painted body, metal ferrule, pink eraser, sharpened point
   if (o.board && !o.police && o.outfit !== 'turnout') {
-    const pc = new THREE.Group(); pc.position.set(0.092, 0.03, -0.012); pc.rotation.set(0.25, 0.15, Math.PI / 2 - 0.35); g.add(pc);
+    const pc = new THREE.Group(); pc.position.set(-0.092, 0.03, -0.012); pc.rotation.set(0.25, -0.15, -(Math.PI / 2 - 0.35)); g.add(pc);
     const body = mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.12, 6), mat('#e8b820', 0.5)); pc.add(body);
     const fer = mesh(new THREE.CylinderGeometry(0.0037, 0.0037, 0.008, 8), mat('#c8c8b8', 0.3, 0.9)); fer.position.y = 0.064; pc.add(fer);
     const er = mesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.008, 8), mat('#e89090', 0.8)); er.position.y = 0.072; pc.add(er);
