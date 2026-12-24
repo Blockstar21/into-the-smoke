@@ -587,8 +587,17 @@ export function makeHead(o, skin) {
   const faceM = new THREE.MeshPhysicalMaterial({ map: ft.map, normalMap: ft.normalMap, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#ffb8a0'), clearcoat: 0.08, clearcoatRoughness: 0.6, emissive: new THREE.Color(o.skin || '#c58c66').multiplyScalar(0.05), color: new THREE.Color('#ffffff').lerp(new THREE.Color(o.skin || '#c58c66'), 0.1) });
   g.add(mesh(headGeometry(o.female), faceM));
   const lips = mat(new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#a0403a'), 0.3).getStyle(), 0.35, 0, { physical: true, clearcoat: 0.4, clearcoatRoughness: 0.3 });
-  const up = capsule(0.006, 0.026, lips, 8); up.rotation.z = Math.PI / 2; up.position.set(0, -0.0455, 0.0985); up.scale.set(1, 1, 0.6); g.add(up);
-  const lo = capsule(0.007, 0.022, lips, 8); lo.rotation.z = Math.PI / 2; lo.position.set(0, -0.054, 0.096); lo.scale.set(1, 1, 0.6); g.add(lo);
+  // lips: an upper lip with a cupid's bow and a fuller lower lip, each wrapped round the curve of the face
+  const lipGeo = (upper) => {
+    const sh = new THREE.Shape(), w = upper ? 0.021 : 0.018;
+    if (upper) { sh.moveTo(-w, 0); sh.bezierCurveTo(-w * 0.6, 0.004, -w * 0.3, 0.0065, -w * 0.12, 0.0062); sh.quadraticCurveTo(0, 0.0045, w * 0.12, 0.0062); sh.bezierCurveTo(w * 0.3, 0.0065, w * 0.6, 0.004, w, 0); sh.quadraticCurveTo(0, -0.0015, -w, 0); }
+    else { sh.moveTo(-w, 0.0005); sh.quadraticCurveTo(0, 0.0012, w, 0.0005); sh.bezierCurveTo(w * 0.7, -0.006, -w * 0.7, -0.006, -w, 0.0005); }
+    const gg = new THREE.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: true, bevelSize: 0.0022, bevelThickness: 0.0028, bevelSegments: 3, curveSegments: 14 });
+    const pp = gg.attributes.position; for (let k = 0; k < pp.count; k++) { const xx = pp.getX(k); pp.setZ(k, pp.getZ(k) - xx * xx * 18); } gg.computeVertexNormals();
+    return gg;
+  };
+  const up = mesh(lipGeo(true), lips); up.position.set(0, -0.046, 0.0975); g.add(up);
+  const lo = mesh(lipGeo(false), lips); lo.position.set(0, -0.0515, 0.0965); g.add(lo);
   const lids = [], globes = [], brows = [];
   for (const sx of [-1, 1]) {
     const eye = new THREE.Group(); eye.position.set(sx * 0.031, 0.017, 0.072); g.add(eye);
