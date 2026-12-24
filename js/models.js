@@ -398,6 +398,14 @@ export function makePerson(opts = {}) {
     // wrist bone bump on the outer edge
     if (handM === skin) { const ub = sphere(0.01, skin, 8, 6); ub.position.set(-side * 0.026, 0.004, -0.008); wr.add(ub); }
     wr.userData.fingers = fingers; wr.userData.thumb = thumbG; wr.userData.side = side;
+    // a wristwatch on the left wrist of adults with bare wrists, and a wedding ring on some left hands
+    if (handM === skin && side === -1 && o.height >= 1.4) {
+      const strapM = mat(hsh > 0.5 ? '#2a1e16' : '#b8bcc2', hsh > 0.5 ? 0.7 : 0.25, hsh > 0.5 ? 0 : 0.9);
+      const band2 = mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 18), strapM); band2.rotation.x = Math.PI / 2; band2.scale.set(1, 0.62, 1); band2.position.y = 0.012; wr.add(band2);
+      const face2 = mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.006, 16), mat('#c8ccd0', 0.2, 1)); face2.rotation.x = Math.PI / 2; face2.position.set(0, 0.012, -0.02); wr.add(face2);
+      const dial = mesh(new THREE.CircleGeometry(0.0085, 14), mat('#101418', 0.15, 0.2, { physical: true, clearcoat: 1 }), false); dial.position.set(0, 0.012, -0.0232); dial.rotation.y = Math.PI; wr.add(dial);
+      if (hsh > 0.3) { const ring = mesh(new THREE.TorusGeometry(0.0085, 0.0018, 5, 14), mat('#d8b450', 0.2, 1)); ring.rotation.x = Math.PI / 2; ring.position.y = -0.012; fingers[2].base.add(ring); }
+    }
     if (o.outfit === 'turnout') { const g2 = mesh(lathe([[0.03, 0], [0.042, 0.04], [0.044, 0.06]], 14), M.leather); g2.position.y = 0.02; wr.add(g2); }
     return { sh, el, wr };
   };
@@ -617,6 +625,11 @@ export function makeHead(o, skin) {
   brows.forEach(b => { b.userData.y0 = b.position.y; });
   if (o.outfit !== 'turnout') { const hr = makeHair(o); g.add(hr); g.userData.hair = hr; }
   // reading glasses: thin wire frames, two lenses, a bridge and arms back to the ears
+  // small gold or silver stud earrings on some women
+  if (o.female && o.outfit !== 'turnout' && (o.earrings ?? ((o.hair || '').length + (o.skin || '').charCodeAt(2)) % 3 !== 0)) {
+    const em = mat(((o.skin || '').charCodeAt(3) % 2) ? '#e0c060' : '#d8dce0', 0.15, 1);
+    for (const sx of [-1, 1]) { const st = sphere(0.0032, em, 8, 6); st.position.set(sx * 0.0905, -0.012, -0.002); g.add(st); }
+  }
   if (o.glasses) {
     const wire = mat(o.glasses === true ? '#8a7a5a' : o.glasses, 0.3, 0.8), lensM = new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0.02, clearcoat: 1 });
     for (const sx of [-1, 1]) {
