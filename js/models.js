@@ -637,7 +637,12 @@ export function makeHead(o, skin) {
     const tragus = sphere(0.0035, skinM, 8, 6); tragus.position.set(sx * 0.087, -0.001, 0.003); g.add(tragus);
 
   }
-  g.userData.lids = lids; g.userData.globes = globes; g.userData.brows = brows; g.userData.mouth = { up, lo, upY: up.position.y, loY: lo.position.y };
+  // the mouth opening: a dark inside that shows between the lips when they part, with the upper front teeth under the top lip
+  const bendZ = (gg, k) => { const pp = gg.attributes.position; for (let q = 0; q < pp.count; q++) { const xx = pp.getX(q); pp.setZ(q, pp.getZ(q) - xx * xx * k); } gg.computeVertexNormals(); return gg; };
+  const gapG = bendZ(new THREE.CircleGeometry(1, 24).scale(0.0165, 1, 1), 18);
+  const gap = mesh(gapG, mat('#2a0e0e', 0.9), false); gap.position.set(0, -0.049, 0.0962); gap.scale.y = 0.0005; g.add(gap);
+  const teeth = mesh(bendZ(new THREE.PlaneGeometry(0.022, 0.0024, 12, 1), 18), mat('#ece6d6', 0.35, 0, { physical: true, clearcoat: 0.6 }), false); teeth.position.set(0, -0.0035, -0.0004); up.add(teeth);
+  g.userData.lids = lids; g.userData.globes = globes; g.userData.brows = brows; g.userData.mouth = { up, lo, gap, upY: up.position.y, loY: lo.position.y };
   brows.forEach(b => { b.userData.y0 = b.position.y; });
   if (o.outfit !== 'turnout') { const hr = makeHair(o); g.add(hr); g.userData.hair = hr; }
   // reading glasses: thin wire frames, two lenses, a bridge and arms back to the ears
@@ -747,6 +752,7 @@ export function pose(person, name, t = 0) {
     const gasp = name === 'frantic' ? 0.5 + Math.sin(tt * 2.6) * 0.3 : name === 'lie' ? 0.25 : 0;
     const m = Math.max(open, gasp);
     fd.mouth.lo.position.y = fd.mouth.loY - m * 0.008; fd.mouth.up.position.y = fd.mouth.upY + m * 0.0015;
+    if (fd.mouth.gap) { fd.mouth.gap.scale.y = 0.0005 + m * 0.0042; fd.mouth.gap.position.y = (fd.mouth.upY + fd.mouth.loY) / 2 - m * 0.0033; }
     const sacc = Math.floor(tt * 0.7), jx = Math.sin(sacc * 12.9898) * 0.25, jy = Math.sin(sacc * 78.233) * 0.12;
     const lk = person.look ?? null;
     const gx = lk !== null ? Math.max(-0.5, Math.min(0.5, lk * 0.5)) : jx, gy = lk !== null ? 0.03 : jy;
