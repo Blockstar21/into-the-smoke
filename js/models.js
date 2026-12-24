@@ -766,7 +766,11 @@ export function makeHead(o, skin) {
       const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.0011, 4); const tr = mesh(tg, tearM, false); tr.visible = false; g.add(tr); tears.push(tr);
     }
   }
-  const lips = mat(new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#a0403a'), 0.3).getStyle(), 0.35, 0, { physical: true, clearcoat: 0.4, clearcoatRoughness: 0.3 });
+  // some women wear a little make-up: a rose, berry or red lip with more shine
+  const lipK = ((o.hair || '').charCodeAt(1) + (o.skin || '').charCodeAt(3) + (o.height * 100 | 0)) % 5;
+  const lipstick = o.lipstick ?? (o.female && o.height >= 1.4 && o.outfit !== 'turnout' && o.outfit !== 'recruit' && !o.soot && lipK < 3 ? ['#b04a5a', '#8a2a3e', '#a8302c'][lipK] : null);
+  const lips = lipstick ? mat(new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color(lipstick), 0.7).getStyle(), 0.25, 0, { physical: true, clearcoat: 0.8, clearcoatRoughness: 0.15 })
+    : mat(new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#a0403a'), 0.3).getStyle(), 0.35, 0, { physical: true, clearcoat: 0.4, clearcoatRoughness: 0.3 });
   // lips: an upper lip with a cupid's bow and a fuller lower lip, each wrapped round the curve of the face
   const lipGeo = (upper) => {
     const sh = new THREE.Shape(), w = upper ? 0.021 : 0.018;
@@ -795,7 +799,7 @@ export function makeHead(o, skin) {
     const lower = mesh(new THREE.SphereGeometry(0.0143, 16, 8, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.2), skinM); eye.add(lower);
     // eyelashes: a curled fringe along the edge of the upper lid (moving with every blink) and a sparse lower row
     {
-      const lashM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.hair || '#2b1d14').multiplyScalar(0.45), roughness: 0.6 });
+      const lashM = new THREE.MeshStandardMaterial({ color: lipstick ? new THREE.Color('#0c0a0a') : new THREE.Color(o.hair || '#2b1d14').multiplyScalar(0.45), roughness: 0.6 });
       const up = [], lo = [], tmpO = new THREE.Object3D(), lenU = o.female ? 0.0042 : 0.003;
       for (const [arr, theta, rr0, n, len, tilt] of [[up, Math.PI * 0.42, 0.0146, 18, lenU, -0.9], [lo, Math.PI * 0.68, 0.0144, 9, lenU * 0.5, 0.9]]) {
         for (let k = 0; k < n; k++) {
