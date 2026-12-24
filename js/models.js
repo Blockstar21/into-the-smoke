@@ -922,6 +922,13 @@ export function makePerson(opts = {}) {
     const bot = mesh(lathe([[0, 0], [0.022, 0], [0.022, 0.07], [0.015, 0.085], [0.008, 0.1], [0, 0.105]], 12), new THREE.MeshPhysicalMaterial({ color: '#f4f4f8', roughness: 0.2, transparent: true, opacity: 0.85 })); bot.position.set(0.12, 0.0, 0.0); bagG.add(bot);
     const teat = mesh(new THREE.SphereGeometry(0.009, 8, 6), mat('#e0c090', 0.4)); teat.position.set(0.12, 0.108, 0); bagG.add(teat);
   }
+  // your own coat (seen when you look down): a hook-and-loop accountability tag on the left chest with your riding position, E3-01, and a short carabiner beside it
+  if (o.worn && o.outfit === 'turnout') {
+    const tagG = new THREE.Group(); tagG.position.set(-0.075 * bulk, 0.31, 0.128 * bulk + 0.012); tagG.rotation.y = -0.25; spine.add(tagG);
+    const pad = mesh(new THREE.CapsuleGeometry(0.018, 0.035, 4, 10), mat('#1a1a1a', 0.95)); pad.rotation.z = Math.PI / 2; pad.scale.z = 0.25; tagG.add(pad);
+    const lt = TX.label(['E3-01'], { w: 128, h: 48, fg: '#1a1a1a', bg: '#f0e8c8', weight: 900 });
+    const face = mesh(new THREE.PlaneGeometry(0.06, 0.024), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.5 }), false); face.position.z = 0.0052; tagG.add(face);
+  }
   // a firefighter in rehab with a squeeze bottle of water, helmet off, catching their breath
   let bottle = null;
   // a firefighter on a rest break carries the helmet in the other hand, hanging by the brim, eye shields up and the chin strap dangling
