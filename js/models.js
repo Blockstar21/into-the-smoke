@@ -197,6 +197,17 @@ export function makePerson(opts = {}) {
     { const sb = mesh(new THREE.TorusGeometry(0.014, 0.003, 4, 4), mat('#c4a050', 0.3, 1)); sb.rotation.set(0, 0, Math.PI / 4); at(sb, 0.12, 0.38, 0.1); spine.add(sb); }
     const radio = rbox(0.06, 0.13, 0.035, 0.01, mat('#1b1c1e', 0.45, 0.2)); at(radio, -0.17, 0.02, 0.07, 0, 0.4); spine.add(radio);
     const ant = cyl(0.006, 0.004, 0.09, M.black); at(ant, -0.185, 0.13, 0.065); spine.add(ant);
+    // radio details: channel and volume knobs on top, an orange emergency button, a glowing channel display and speaker grille
+    {
+      const rg = new THREE.Group(); at(rg, -0.17, 0.02, 0.07, 0, 0.4); spine.add(rg);
+      const kM = mat('#2a2a2c', 0.5, 0.2);
+      const k1 = mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.014, 12), kM); k1.position.set(0.012, 0.072, 0); rg.add(k1);
+      const k2 = mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.01, 10), kM); k2.position.set(-0.012, 0.07, 0.004); rg.add(k2);
+      const eb = sphere(0.0065, mat('#ff6a10', 0.45), 8, 6); eb.scale.y = 0.6; eb.position.set(-0.014, 0.068, -0.008); rg.add(eb);
+      const lcd = mesh(new THREE.PlaneGeometry(0.036, 0.016), new THREE.MeshStandardMaterial({ color: '#0a1408', emissive: '#7aff9a', emissiveIntensity: 0.55, roughness: 0.2 }), false); lcd.position.set(0, 0.035, 0.0185); rg.add(lcd);
+      const grM = mat('#0a0a0a', 0.7);
+      for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 4; gx++) { const d = mesh(new THREE.CircleGeometry(0.0022, 6), grM, false); d.position.set(-0.012 + gx * 0.008, -0.01 - gy * 0.008, 0.0182); rg.add(d); }
+    }
     const mic = rbox(0.04, 0.06, 0.025, 0.008, M.black); at(mic, 0.1, 0.43, 0.11, -0.2); spine.add(mic);
     // right-angle flashlight on the left chest
     const light = rbox(0.045, 0.1, 0.04, 0.01, mat('#e0a51a', 0.4, 0.1)); at(light, -0.09, 0.34, 0.12); spine.add(light);
