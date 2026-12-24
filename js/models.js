@@ -1838,6 +1838,11 @@ export function pose(person, name, t = 0) {
       p.L.sh.rotation.set(-0.35, 0, 0.25); p.L.el.rotation.set(-1.7, 0, 0); p.L.wr.rotation.set(0, 0, -0.3);
       p.R.sh.rotation.set(-0.9, 0, -0.55); p.R.el.rotation.set(-1.6, 0, 0); p.R.wr.rotation.set(0, 0, 0.5);
       p.head.rotation.y = 0.35 + Math.sin(tt * 0.4) * 0.1; p.head.rotation.x = 0.06; p.neck.rotation.y = 0.1;
+      // soothing the child: a slow side-to-side sway with a little bounce in the knees, the hand on its back patting in time, and now and then the cheek lowers to the child's head
+      const sw = Math.sin(tt * 1.6), bo = Math.abs(Math.sin(tt * 1.6)) * 0.015;
+      p.hips.rotation.y = sw * 0.08; p.spine.rotation.y = -sw * 0.04; p.hips.position.y -= bo; p.LL.kn.rotation.x += bo * 6; p.RL.kn.rotation.x += bo * 6;
+      p.R.wr.rotation.x = Math.max(0, Math.sin(tt * 3.2)) * 0.35; p.R.el.rotation.x -= Math.max(0, Math.sin(tt * 3.2)) * 0.08;
+      { const c = (tt + seed * 4) % 11; if (c < 2.5) { const e = Math.sin(c / 2.5 * Math.PI); p.head.rotation.y = 0.55 * e + p.head.rotation.y * (1 - e); p.head.rotation.x += 0.22 * e; p.head.rotation.z = 0.15 * e; } }
     }
     if (name === 'pace') {
       // pacing up and down on a phone call: a steady walking stride, free arm swinging, phone held to the ear
