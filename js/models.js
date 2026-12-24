@@ -456,7 +456,7 @@ export function makePerson(opts = {}) {
   const face = makeHead(o, skin);
   face.position.y = 0.06; head.add(face);
   if (o.outfit === 'turnout' && !o.helmetOff) {
-    const helmet = makeHelmet(o.helmet, o.shield || (o.helmet === '#f2f2f0' ? 'CAPT' : '3'), o.helmetLight !== false); helmet.position.y = 0.11; head.add(helmet);
+    const helmet = makeHelmet(o.helmet, o.shield || (o.helmet === '#f2f2f0' ? 'CAPT' : '3'), o.helmetLight !== false, o.name); helmet.position.y = 0.11; head.add(helmet);
   }
   head.userData.lids = face.userData.lids; head.userData.face = face;
   // a police officer keeping the street clear: peaked cap with a badge, and a duty belt with radio and pouches (no weapon shown)
@@ -903,7 +903,7 @@ export function makePerson(opts = {}) {
         const th = capsule(0.009, 0.035, M.leather, 6); th.position.set(0.034, -0.1, 0.004); th.rotation.z = 0.5; gl.add(th);
       }
     }
-    const hh = makeHelmet(o.helmet, o.shield || '3', false); hh.scale.setScalar(0.96);
+    const hh = makeHelmet(o.helmet, o.shield || '3', false, o.name); hh.scale.setScalar(0.96);
     hh.rotation.set(Math.PI * 0.5, 0, Math.PI * 0.08); hh.position.set(0.01, -0.13, -0.02); parts.L.wr.add(hh);
   }
   if (o.bottle) {
@@ -1797,7 +1797,7 @@ export function pose(person, name, t = 0) {
   }
 }
 
-export function makeHelmet(color = '#151515', num = '01', light = false) {
+export function makeHelmet(color = '#151515', num = '01', light = false, name = null) {
   const g = new THREE.Group();
   const hw = TX.helmetWear(color);
   const shell = mat('#ffffff', 0.3, 0.05, { physical: true, map: hw.map, roughnessMap: hw.roughnessMap, clearcoat: 0.8, clearcoatRoughness: 0.25 });
@@ -1834,6 +1834,12 @@ export function makeHelmet(color = '#151515', num = '01', light = false) {
   const chockGeo = new THREE.ExtrudeGeometry(chockShape, { depth: 0.032, bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 1, curveSegments: 6 }); chockGeo.translate(0, 0, -0.016);
   const woodM = mat('#b08a5a', 0.75, 0, { physical: true, sheen: 0.2 });
   for (const [zz, ry, rz] of [[0.035, 0.12, 0.42], [-0.02, -0.05, 0.36]]) { const ch = mesh(chockGeo, woodM); ch.position.set(0.131, -0.012, zz * 1.12); ch.rotation.set(0, ry, rz); g.add(ch); }
+  // the crew member's surname in reflective letters on a curved strip across the back of the dome
+  if (name && !/^(Engineer|Captain|Officer|EMT)$/.test(name)) {
+    const nt = TX.label([String(name).toUpperCase().slice(0, 9)], { w: 256, h: 56, fg: '#f2ead0', bg: 'rgba(0,0,0,0)', weight: 800 });
+    const nm = mesh(new THREE.CylinderGeometry(0.1168, 0.1262, 0.03, 20, 1, true, Math.PI - 0.6, 1.2), new THREE.MeshStandardMaterial({ map: nt, transparent: true, roughness: 0.4, emissive: '#2a2a22', emissiveMap: nt, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), false);
+    nm.scale.z = 1.12; nm.position.y = 0.062; g.add(nm);
+  }
   // flip-up eye shields: two curved amber lenses folded up against the front of the dome, each on a small black hinge
   const lensM = mat('#d89a30', 0.08, 0, { physical: true, clearcoat: 1, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
   const edgeM = mat('#141414', 0.5);
