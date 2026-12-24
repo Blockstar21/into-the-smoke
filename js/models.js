@@ -613,7 +613,7 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
-  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot };
+  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4 };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -1082,6 +1082,16 @@ export function pose(person, name, t = 0) {
       p.R.sh.rotation.set(-0.75, 0.2, 0.62); p.R.el.rotation.set(-2.15, 0, 0); p.R.wr.rotation.set(0.2, 0, 0.4);
       handPose(p.R.wr, [0.55, 0.7, 0.8, 0.85], 0.15);
       p.head.rotation.y = 0.32; p.head.rotation.x = 0.2; p.neck.rotation.y = 0.1;
+    }
+    // neighbours watching now and then point at the fire for a moment, as if saying "look, up there"
+    if (person.casual && name === 'stand' && talk < 0.3 && !(person.phone && person.phone.visible) && !person.cup) {
+      const pc = ((tt + seed * 3) % 16) / 16, pt = pc > 0.88 ? Math.sin((pc - 0.88) / 0.12 * Math.PI) : 0;
+      if (pt > 0) {
+        p.R.sh.rotation.set(-1.45 * pt + p.R.sh.rotation.x * (1 - pt), 0, -0.12 * pt + p.R.sh.rotation.z * (1 - pt));
+        p.R.el.rotation.set(-0.15 * pt + p.R.el.rotation.x * (1 - pt), 0, 0); p.R.wr.rotation.set(0, 0, 0);
+        handPose(p.R.wr, [0.0, 0.85, 0.9, 0.9], 0.6);
+        p.head.rotation.x = -0.18 * pt; p.head.rotation.y *= 1 - pt;
+      }
     }
   } else if (name === 'kneel') {
     p.hips.position.y = 0.5; p.spine.rotation.x = 0.35 + br * 0.02;
