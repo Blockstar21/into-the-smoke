@@ -1971,6 +1971,9 @@ export function pose(person, name, t = 0) {
     p.L.sh.rotation.set(-1.05, 0, -0.12); p.L.el.rotation.set(-2.05, 0, 0); p.L.wr.rotation.set(0.3, 0, 0.2);
     p.R.sh.rotation.set(-1.05, 0, 0.12); p.R.el.rotation.set(-2.05, 0, 0); p.R.wr.rotation.set(0.3, 0, -0.2);
     p.head.rotation.x = 0.55 + Math.sin(tt * 0.6) * 0.04; p.head.rotation.y = 0;
+    // a slow, self-soothing rock forward and back, and now and then the face lifts out of the hands to look at the building before sinking again
+    const rock = Math.sin(tt * 0.95) * 0.05; p.spine.rotation.x += rock; p.hips.rotation.x = rock * 0.4;
+    { const c = (tt + seed * 5) % 16; if (c < 3) { const e = Math.sin(c / 3 * Math.PI); p.head.rotation.x -= 0.75 * e; p.spine.rotation.x -= 0.25 * e; p.L.sh.rotation.x += 0.35 * e; p.R.sh.rotation.x += 0.35 * e; p.L.el.rotation.x += 0.5 * e; p.R.el.rotation.x += 0.5 * e; } }
   } else if (name === 'held') {
     // a toddler carried on a parent's hip: legs straddling, one arm round the parent's neck, head turned to watch
     p.hips.position.y = 0.0; p.hips.rotation.y = -0.4;
