@@ -572,6 +572,13 @@ export function makePerson(opts = {}) {
     const sip = mesh(new THREE.CapsuleGeometry(0.002, 0.008, 2, 6), mat('#101010', 0.4)); sip.rotation.z = Math.PI / 2; sip.position.set(0, 0.1125, 0.022); cup.add(sip);
     cup.position.set(0.0, -0.1, 0.035); cup.visible = false; parts.L.wr.add(cup);
   }
+  // children are not shrunken adults: a bigger head for their size sitting lower on a shorter neck, and slighter shoulders
+  if (o.height < 1.4) {
+    const kidHead = 1.3 - Math.max(0, o.height - 1.0) * 0.35;
+    parts.head.scale.setScalar(kidHead); parts.head.position.y = 0.11 - (kidHead - 1) * 0.06;
+    parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
+    parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
+  }
   return { group: root, parts, kid: o.height < 1.4, phone, board, cup };
 }
 
