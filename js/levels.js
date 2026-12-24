@@ -1286,6 +1286,12 @@ const L8 = {
 
     const hoseAt = sceneCrew(G, { capt: [-17.4, 7.6, 0.6], medic: [-8, 7.4, -0.3], stretcher: [-9.4, 7.6], amb: [-2, 13.2, Math.PI], engine: [-14, 14.2] });
     for (const [x, z, sh, f] of [[-20, 8.6, '#7a3a2a', false], [-21, 7.6, '#3a5a7a', true], [-19.2, 9.4, '#4a4a4a', false]]) G.npc({ outfit: 'casual', skin: f ? '#e2b896' : '#8d5a3b', hair: f ? '#a87a3a' : '#111', shirt: sh, pants: '#2b2f3a', female: f, height: f ? 1.62 : 1.8 }, x, z, 0.6, 'stand');
+    // a tenant pacing up and down the pavement on a phone call
+    { const pacer = G.npc({ outfit: 'casual', skin: '#c58c66', hair: '#2a1a12', shirt: '#4a5a6a', pants: '#2b2f3a', height: 1.8, phone: true, cup: false, style: 'hoodie' }, -17.6, 9.0, 0, 'pace');
+      { const c = G.W.colliders[G.W.colliders.length - 1]; if (c && c.tag === 'npc') c.active = false; }
+      pacer.talkT = 0; let dir = 1, pz = 9.0;
+      pacer.group.userData.dynamic = true;
+      G.W.on(dt => { pz += dir * dt * 0.85; if (pz > 12.2) { pz = 12.2; dir = -1; } if (pz < 8.6) { pz = 8.6; dir = 1; } pacer.group.position.z = pz; const want = dir > 0 ? 0 : Math.PI; pacer.group.rotation.y += (want - pacer.group.rotation.y) * Math.min(1, dt * 5); pacer.walkPh = (pacer.walkPh || 0) + dt * 5.2; pacer.talk = 0.4 + Math.sin((G.time || 0) * 0.7) * 0.2; }); }
     // tenants who got out of the building in their nightclothes, blankets round their shoulders
     G.npc({ outfit: 'pajamas', skin: '#c58c66', hair: '#2a1a12', shirt: '#5a6a8a', pants: '#3a4a6a', height: 1.78, shawl: '#6a6a72' }, -21.6, 9.6, -2.0, 'stand');
     G.npc({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', gray: 0.9, age: 3, shirt: '#b89aa8', pants: '#7a6a7a', female: true, height: 1.6, robe: '#9aa8b8', slippers: '#d8c8d0', hairStyle: 'bun' }, -20.6, 10.3, -2.2, 'stand');

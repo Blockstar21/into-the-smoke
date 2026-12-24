@@ -1150,7 +1150,7 @@ export function pose(person, name, t = 0) {
   if (p.spine.userData.passLed) p.spine.userData.passLed.emissiveIntensity = ((tt * 0.55) % 1) < 0.08 ? 2.6 : 0.15;
   // the air mask hanging at a firefighter's chest swings a little as they breathe and move
   if (p.spine.userData.mask) { const mk = p.spine.userData.mask; mk.rotation.z = 0.12 + Math.sin(tt * 1.1) * 0.05 + (p.spine.rotation.z || 0) * -1.2; mk.rotation.x = -0.25 + Math.sin(tt * 1.6) * 0.03; }
-  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump' || name === 'comfort' || name === 'tend' || name === 'distress';
+  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump' || name === 'comfort' || name === 'tend' || name === 'distress' || name === 'pace';
   if (upright) {
     // weight on one leg: hips slide and tilt, the other knee softens
     p.hips.position.x = sway * 0.025; p.hips.rotation.z = -sway * 0.035;
@@ -1173,7 +1173,7 @@ export function pose(person, name, t = 0) {
     p.L.el.rotation.x = -0.22; p.R.el.rotation.x = -0.22;
     p.L.wr.rotation.x = -0.1; p.R.wr.rotation.x = -0.1;
     // a bystander filming: phone raised in both hands at chest height, screen toward the face, small drift as they track the fire
-    if (person.phone) person.phone.visible = name === 'stand' && talk < 0.3;
+    if (person.phone) person.phone.visible = (name === 'stand' && talk < 0.3) || name === 'pace';
     if (person.cup) person.cup.visible = name === 'stand';
     if (person.phone && person.phone.visible) {
       const drift = Math.sin(tt * 0.5) * 0.06;
@@ -1239,6 +1239,17 @@ export function pose(person, name, t = 0) {
       p.L.sh.rotation.set(-1.1, 0, 0.45); p.L.el.rotation.x = -2.1; p.L.wr.rotation.x = 0.2;
       p.head.rotation.x = 0.35 + sob * 0.05; p.head.rotation.y = 0; p.neck.rotation.y = 0;
       p.LL.kn.rotation.x += 0.12; p.RL.kn.rotation.x += 0.12; p.hips.position.y -= 0.03;
+    }
+    if (name === 'pace') {
+      // pacing up and down on a phone call: a steady walking stride, free arm swinging, phone held to the ear
+      const ph = (person.walkPh ?? tt * 5.2), sw = Math.sin(ph);
+      p.LL.hp.rotation.x = -sw * 0.42; p.RL.hp.rotation.x = sw * 0.42;
+      p.LL.kn.rotation.x = Math.max(0, sw) * 0.7 + 0.05; p.RL.kn.rotation.x = Math.max(0, -sw) * 0.7 + 0.05;
+      p.LL.an.rotation.x = -Math.max(0, -sw) * 0.25; p.RL.an.rotation.x = -Math.max(0, sw) * 0.25;
+      p.hips.position.y = 0.95 - Math.abs(Math.cos(ph)) * 0.02; p.hips.rotation.y = sw * 0.06; p.spine.rotation.y = -sw * 0.08;
+      p.L.sh.rotation.set(sw * 0.35, 0, 0.1); p.L.el.rotation.set(-0.3, 0, 0);
+      p.R.sh.rotation.set(-0.35, 0, -0.95); p.R.el.rotation.set(-2.35, 0, 0); p.R.wr.rotation.set(0, 0, 0.9);
+      p.head.rotation.z = 0.12; p.head.rotation.x = 0.1;
     }
     if (name === 'distress') {
       // the owner watching their car burn: both hands clasped on top of the head, slow disbelieving head shakes
