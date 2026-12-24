@@ -398,6 +398,19 @@ export function phoneScreen(day = false) {
   });
 }
 
+// A phone screen in the middle of an emergency call: dark background, the number, a call timer and the red end-call button.
+export function phoneCallScreen() {
+  return make('phoneCall', () => {
+    const w = 96, h = 192, c = canvas(w, h), x = c.getContext('2d');
+    const bg = x.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1a2a3a'); bg.addColorStop(1, '#0a0e14'); x.fillStyle = bg; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#f0f0f0'; x.font = 'bold 26px sans-serif'; x.textAlign = 'center'; x.fillText('911', w / 2, 58);
+    x.font = '11px sans-serif'; x.fillStyle = '#a8c0d0'; x.fillText('00:57', w / 2, 76);
+    for (let k = 0; k < 6; k++) { x.fillStyle = 'rgba(200,215,230,0.35)'; x.beginPath(); x.arc(22 + (k % 3) * 26, 104 + Math.floor(k / 3) * 26, 9, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = '#e02a2a'; x.beginPath(); x.arc(w / 2, h - 28, 13, 0, Math.PI * 2); x.fill();
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
+
 // Tire tread.
 export function tread() {
   return make('tread', () => {

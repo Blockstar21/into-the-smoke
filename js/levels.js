@@ -737,7 +737,7 @@ const L5 = {
 
     const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', gray: 0.45, helmet: '#f2f2f0' }, -6.2, 11.8, 0.6, 'point');
     G.label(capt, 'Captain Hale');
-    const mom = G.npc({ name: 'Mother', outfit: 'pajamas', skin: '#c58c66', hair: '#3a2416', shirt: '#9a7aa8', pants: '#5a4a6a', female: true, height: 1.65, robe: '#d8c8b8' }, -9, 9.0, -0.4, 'frantic');
+    const mom = G.npc({ name: 'Mother', outfit: 'pajamas', skin: '#c58c66', hair: '#3a2416', shirt: '#9a7aa8', pants: '#5a4a6a', female: true, height: 1.65, robe: '#d8c8b8', phone: true, onCall: true }, -9, 9.0, -0.4, 'frantic');
     G.label(mom, 'Mother');
     const medic = G.npc({ name: 'Medic', outfit: 'instructor', skin: '#e2b896', hair: '#a87a3a', height: 1.8, vest: true }, 2.6, 10.0, -0.3, 'stand');
     G.label(medic, 'Medic');
