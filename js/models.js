@@ -2323,6 +2323,26 @@ export function makeTraumaBag() {
   return g;
 }
 
+// A wool blanket tucked over a patient lying on the stretcher: draped over chest and legs, rising over the feet,
+// hanging down at the sides in soft folds, with a stitched border.
+export function addBlanket(person, color = '#9a2e2a') {
+  const W = 0.62, Lb = 1.34, g = new THREE.PlaneGeometry(W, Lb, 24, 40); g.translate(0, -0.33, 0);
+  const pp = g.attributes.position;
+  for (let i = 0; i < pp.count; i++) {
+    const x = pp.getX(i), y = pp.getY(i);
+    const top = y > 0.02 ? 0.155 : y > -0.12 ? 0.13 : 0.1 + Math.max(0, -0.85 - y) * 0.8 * (y < -0.95 ? 0.4 : 1) + (y < -0.82 && y > -0.98 ? 0.03 : 0);
+    const side = Math.max(0, Math.abs(x) - 0.13);
+    const z = top - side * side * 9 - side * 0.4 + Math.sin(y * 23 + x * 4) * 0.004 * (1 + side * 6);
+    pp.setXYZ(i, x * (1 - side * 0.25), y, z);
+  }
+  g.computeVertexNormals();
+  const bm = mat(color, 0.97, 0, { physical: true, sheen: 0.6, sheenColor: new THREE.Color('#ffd0c0'), side: THREE.DoubleSide });
+  const bl = mesh(g, bm); person.parts.hips.add(bl);
+  const edge = mesh(new THREE.TorusGeometry(0.15, 0.004, 4, 24, Math.PI), mat(new THREE.Color(color).multiplyScalar(0.6).getStyle(), 0.9));
+  edge.rotation.set(0, 0, 0); edge.scale.set(1.2, 0.12, 1); edge.position.set(0, 0.335, 0.14); person.parts.hips.add(edge);
+  person.blanket = bl; return bl;
+}
+
 // Oxygen for a rescued patient: a clear non-rebreather mask over nose and mouth, an elastic strap,
 // the reservoir bag under the chin, green tubing to a small cylinder set beside them.
 export function addOxygen(person, bottleParent, bottlePos) {
