@@ -366,7 +366,7 @@ export function makePerson(opts = {}) {
       capParts = [hoodUp, rim2];
     }
     // plain tees and sweatshirts sometimes carry a faded print on the chest
-    if (style === 'plain' && hsh % 0.1 < 0.07) {
+    if (style === 'plain' && hsh % 0.1 < 0.07 && !o.dummy) {
       const words = [['CITY RUN', '5K'], ['LAKE', 'CAMP'], ['VARSITY', 'TRACK'], ['RIVER', 'VALLEY'], ['FAMILY', 'REUNION']][Math.floor(hsh * 113) % 5];
       const pt2 = TX.label(words, { w: 256, h: 160, fg: new THREE.Color(o.shirt || '#555').getHSL({}).l > 0.5 ? '#2a2a2a' : '#e8e2d4', bg: 'rgba(0,0,0,0)', weight: 800 });
       const pr2 = mesh(new THREE.CylinderGeometry(0.166 * bulk, 0.166 * bulk, 0.1, 10, 1, true, -0.42, 0.84), new THREE.MeshStandardMaterial({ map: pt2, transparent: true, roughness: 0.9, opacity: 0.85 }), false);
@@ -474,7 +474,7 @@ export function makePerson(opts = {}) {
     const elbow = sphere(0.04 * bulk, shirtM, 12, 10); el.add(elbow);
     const sleeveEnd = o.outfit === 'casual' || o.outfit === 'instructor' || o.outfit === 'turnout' || o.outfit === 'pajamas';
     // on a mild day some people have pushed their sleeves up past the elbow, the cloth bunched in a thick roll
-    const rolled = o.outfit === 'casual' && o.day && o.height >= 1.4 && (o.rolled ?? (hsh > 0.66 && hsh < 0.86));
+    const rolled = o.outfit === 'casual' && !o.dummy && o.day && o.height >= 1.4 && (o.rolled ?? (hsh > 0.66 && hsh < 0.86));
     el.add(limb(0.25, [0.041 * bulk, 0.043 * bulk, 0.038 * bulk, 0.032 * bulk, 0.028 * bulk], sleeveEnd && !rolled ? shirtM : skin));
     if (rolled) { const roll = mesh(new THREE.TorusGeometry(0.044 * bulk, 0.012, 8, 18), shirtM); roll.rotation.x = Math.PI / 2; roll.position.y = -0.03; roll.scale.set(1, 1, 1); el.add(roll); const roll2 = mesh(new THREE.TorusGeometry(0.043 * bulk, 0.009, 6, 18), shirtM); roll2.rotation.x = Math.PI / 2; roll2.position.y = -0.052; el.add(roll2); }
     if (o.outfit !== 'turnout' && !rolled) { const cuff = mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 16), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.245; el.add(cuff); }
@@ -499,7 +499,7 @@ export function makePerson(opts = {}) {
       // fingertip joint, slightly bent, tapering to a rounded pad
       const tip = new THREE.Group(); tip.position.y = -L * 0.34; tip.rotation.x = 0.18; mid.add(tip);
       const p3 = capsule(0.0072, L * 0.2, handM, 6); p3.position.y = -L * 0.11; p3.scale.set(1, 1, 0.92); tip.add(p3);
-      if (handM === skin) {
+      if (handM === skin && !o.dummy) {
         // fingernail on the back of the tip, and a knuckle bump at the base
         const nail = sphere(0.0062, nailM, 8, 6); nail.scale.set(0.9, 1.3, 0.35); nail.position.set(0, -L * 0.15, -0.0062); tip.add(nail);
         if (DETAIL.v >= 1) { const kn = sphere(0.0094, skin, 8, 6); kn.scale.set(1, 0.85, 0.8); kn.position.set(0, 0.002, -0.002); base.add(kn); }
@@ -515,7 +515,7 @@ export function makePerson(opts = {}) {
     if (handM === skin) { const ub = sphere(0.01, skin, 8, 6); ub.position.set(-side * 0.026, 0.004, -0.008); wr.add(ub); }
     wr.userData.fingers = fingers; wr.userData.thumb = thumbG; wr.userData.side = side;
     // grown-ups' bare hands show a few soft veins and tendons across the back, more raised on older hands
-    if (handM === skin && o.height >= 1.4 && DETAIL.v >= 1) {
+    if (handM === skin && o.height >= 1.4 && DETAIL.v >= 1 && !o.dummy) {
       const vr = (o.balding || (o.age ?? 1) >= 2 || (o.gray ?? 0) > 0.3) ? 0.0016 : 0.0011, veinM = mat(new THREE.Color(o.skin).lerp(new THREE.Color('#7a8aa8'), 0.18).getStyle(), 0.55, 0, { physical: true, sheen: 0.3 });
       for (const [x0, x1, bend] of [[-0.012, -0.018, 0.004], [0.002, 0.004, -0.003], [0.014, 0.02, 0.003]]) {
         const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x0 * side * 0.5, -0.006, -0.0142), new THREE.Vector3((x0 + x1) * 0.5 * side + bend, -0.035, -0.0172), new THREE.Vector3(x1 * side, -0.066, -0.0158));
@@ -530,7 +530,7 @@ export function makePerson(opts = {}) {
       for (const [w, h] of [[0.009, 0.003], [0.003, 0.009]]) { const cr = mesh(new THREE.PlaneGeometry(w, h), crossM, false); cr.position.set(0, 0.01, -0.0237); cr.rotation.y = Math.PI; wr.add(cr); }
     }
     // a wristwatch on the left wrist of adults with bare wrists, and a wedding ring on some left hands
-    if (handM === skin && side === -1 && o.height >= 1.4) {
+    if (handM === skin && side === -1 && o.height >= 1.4 && !o.dummy) {
       const strapM = mat(hsh > 0.5 ? '#2a1e16' : '#b8bcc2', hsh > 0.5 ? 0.7 : 0.25, hsh > 0.5 ? 0 : 0.9);
       const band2 = mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 18), strapM); band2.rotation.x = Math.PI / 2; band2.scale.set(1, 0.62, 1); band2.position.y = 0.012; wr.add(band2);
       const face2 = mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.006, 16), mat('#c8ccd0', 0.2, 1)); face2.rotation.x = Math.PI / 2; face2.position.set(0, 0.012, -0.02); wr.add(face2);
@@ -1047,7 +1047,7 @@ export function makeHead(o, skin) {
   if ((o.outfit !== 'turnout' || o.helmetOff) && !o.dummy) { const hr = makeHair(o); g.add(hr); g.userData.hair = hr; }
   // reading glasses: thin wire frames, two lenses, a bridge and arms back to the ears
   // small gold or silver stud earrings on some women
-  if (o.female && o.outfit !== 'turnout' && (o.earrings ?? ((o.hair || '').length + (o.skin || '').charCodeAt(2)) % 3 !== 0)) {
+  if (o.female && !o.dummy && o.outfit !== 'turnout' && (o.earrings ?? ((o.hair || '').length + (o.skin || '').charCodeAt(2)) % 3 !== 0)) {
     const em = mat(((o.skin || '').charCodeAt(3) % 2) ? '#e0c060' : '#d8dce0', 0.15, 1);
     for (const sx of [-1, 1]) { const st = sphere(0.0032, em, 8, 6); st.position.set(sx * 0.0905, -0.012, -0.002); g.add(st); }
   }
