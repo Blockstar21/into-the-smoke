@@ -1825,6 +1825,10 @@ export function pose(person, name, t = 0) {
       p.L.sh.rotation.set(-1.25 - push, 0, 0.25); p.L.el.rotation.set(-0.35, 0, 0); p.L.wr.rotation.set(-1.2, 0, 0);
       p.R.sh.rotation.set(-1.25 - push, 0, -0.25); p.R.el.rotation.set(-0.35, 0, 0); p.R.wr.rotation.set(-1.2, 0, 0);
       p.head.rotation.y = Math.sin(tt * 0.5) * 0.35; p.spine.rotation.x = 0.03 + push * 0.2;
+      // now and then one arm sweeps out to the side to send people across the street, head turning to follow it, then comes back to the line
+      { const c = (tt + seed * 6) % 9; if (c < 2.2) { const e = Math.sin(c / 2.2 * Math.PI), k = Math.min(1, e * 1.4);
+        p.R.sh.rotation.set(-1.25 * (1 - k) - 1.35 * k, 0, -0.25 * (1 - k) - 0.9 * k); p.R.el.rotation.set(-0.35 * (1 - k) - 0.05 * k, 0, 0); p.R.wr.rotation.set(-1.2 * (1 - k), 0, 0);
+        p.head.rotation.y = p.head.rotation.y * (1 - k) - 0.7 * k; p.spine.rotation.y = -0.2 * k; } }
     }
     if (name === 'hip_carry') {
       // a parent with a toddler on the hip: hip pushed out under the child, one arm hooked under its seat, the other across its back
