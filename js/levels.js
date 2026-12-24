@@ -13,6 +13,11 @@ function addDog(G, owner, dx, dz, coat, opt) {
   W.collider(o.x + dx - 0.3, o.x + dx + 0.3, o.z + dz - 0.3, o.z + dz + 0.3, 'npc');
   const N = 14, lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
   const leash = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: '#1a2a5a' })); leash.frustumCulled = false; leash.userData.dynamic = true; W.root.add(leash);
+  // the owner holds the leash by its handle: a padded loop of webbing round the hand with a stitched join where the lead runs off
+  { const lm = MD.mat('#1a2a5a', 0.7), hl = new THREE.Group(); hl.position.set(0, -0.06, 0.01); owner.parts.L.wr.add(hl);
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 6, 18), lm); loop.scale.set(0.8, 1.2, 1); loop.position.y = 0.02; hl.add(loop);
+    const join = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.02, 3, 6), MD.mat('#2a3a6a', 0.6)); join.position.y = -0.035; hl.add(join);
+    const clasp = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.0025, 5, 10), MD.mat('#c8c8c8', 0.3, 0.9)); clasp.position.y = -0.055; hl.add(clasp); }
   const a = new THREE.Vector3(), b = new THREE.Vector3();
   W.on(() => {
     d.update(G.time || 0);

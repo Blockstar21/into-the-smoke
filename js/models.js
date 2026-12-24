@@ -1011,7 +1011,7 @@ export function makePerson(opts = {}) {
   }
   // a neighbour who tried to put the fire out before you came: a small used extinguisher hanging from one hand, a dusting of powder on the trousers
   if (o.extinguisher) {
-    const ex = makeExtinguisher(); ex.scale.setScalar(0.62); ex.position.set(0, -0.4, 0.0); parts.L.wr.add(ex);
+    const ex = makeExtinguisher(); ex.scale.setScalar(0.62); ex.position.set(0, -0.4, 0.0); parts.R.wr.add(ex);
     const dust = mat('#f2efe6', 0.95, 0, { transparent: true, opacity: 0.55, depthWrite: false });
     for (let k = 0; k < 8; k++) { const lg = k % 2 ? LL : RL, yy = -0.1 - (k % 4) * 0.07; const d = mesh(new THREE.CircleGeometry(0.01 + (k % 3) * 0.005, 8), dust, false); d.position.set(((k * 37) % 5 - 2) * 0.008, yy, (0.071 - (-yy) * 0.04) * bulk + 0.003); lg.hp.add(d); }
   }
