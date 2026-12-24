@@ -510,7 +510,7 @@ export function makePerson(opts = {}) {
     const wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
     // a few neighbours out on a cold night are wearing knit gloves
     const knitGloves = o.outfit === 'casual' && !o.day && o.height >= 1.4 && (o.gloves ?? (hsh > 0.05 && hsh < 0.13));
-    const handM = o.outfit === 'turnout' ? M.leather : o.vest ? mat('#4a7ad0', 0.45, 0, { physical: true, sheen: 0.4, sheenColor: new THREE.Color('#a8c8ff') })
+    const handM = o.outfit === 'turnout' && !o.helmetOff ? M.leather : o.vest ? mat('#4a7ad0', 0.45, 0, { physical: true, sheen: 0.4, sheenColor: new THREE.Color('#a8c8ff') })
       : knitGloves ? mat(['#3a3a3e', '#5a2a24', '#2a3a2e'][Math.floor(hsh * 97) % 3], 0.98, 0, { physical: true, sheen: 0.8, sheenColor: new THREE.Color('#c8c8c8') }) : skin;
     // women who wear lipstick often have matching painted nails
     const lipK2 = ((o.hair || '').charCodeAt(1) + (o.skin || '').charCodeAt(3) + (o.height * 100 | 0)) % 5;
@@ -566,7 +566,7 @@ export function makePerson(opts = {}) {
       const dial = mesh(new THREE.CircleGeometry(0.0085, 14), mat('#101418', 0.15, 0.2, { physical: true, clearcoat: 1 }), false); dial.position.set(0, 0.012, -0.0232); dial.rotation.y = Math.PI; wr.add(dial);
       if (hsh > 0.3) { const ring = mesh(new THREE.TorusGeometry(0.0085, 0.0018, 5, 14), mat('#d8b450', 0.2, 1)); ring.rotation.x = Math.PI / 2; ring.position.y = -0.012; fingers[2].base.add(ring); }
     }
-    if (o.outfit === 'turnout') {
+    if (o.outfit === 'turnout' && !o.helmetOff) {
       // structural glove gauntlet: a flared leather cuff pulled over the coat sleeve, reflective band, pull tab,
       // a knit wristlet peeking out, and a padded knuckle guard across the back of the hand
       const gM = M.leather.clone(); gM.side = THREE.DoubleSide;
@@ -862,6 +862,19 @@ export function makePerson(opts = {}) {
   let bottle = null;
   // a firefighter on a rest break carries the helmet in the other hand, hanging by the brim, eye shields up and the chin strap dangling
   if (o.outfit === 'turnout' && o.helmetOff) {
+    // gloves off too: the pair hangs from a glove strap clipped to the coat front, fingers down, leather palms and reflective gauntlet cuffs
+    { const gs = new THREE.Group(); gs.position.set(-0.11 * bulk, 0.14, 0.13 * bulk + 0.01); spine.add(gs);
+      const clip = mesh(new THREE.TorusGeometry(0.012, 0.003, 5, 12), mat('#9a9a9a', 0.3, 0.9)); gs.add(clip);
+      const strapG = capsule(0.005, 0.04, mat('#1a1a1a', 0.8), 6); strapG.scale.z = 0.4; strapG.position.y = -0.032; gs.add(strapG);
+      for (const [dx, rz] of [[-0.016, 0.12], [0.02, -0.1]]) {
+        const gl = new THREE.Group(); gl.position.set(dx, -0.065, 0.004 + (dx > 0 ? 0.012 : 0)); gl.rotation.z = rz; gs.add(gl);
+        const cuff = mesh(new THREE.CylinderGeometry(0.038, 0.034, 0.07, 14, 1, true), M.leather); cuff.scale.z = 0.5; cuff.position.y = -0.02; gl.add(cuff);
+        const tape = mesh(new THREE.CylinderGeometry(0.0385, 0.0385, 0.012, 14, 1, true), M.reflect); tape.scale.z = 0.5; tape.position.y = -0.03; gl.add(tape);
+        const palm = mesh(new THREE.CapsuleGeometry(0.032, 0.05, 4, 10), M.leather); palm.scale.z = 0.45; palm.position.y = -0.09; gl.add(palm);
+        for (let f = 0; f < 4; f++) { const fg = capsule(0.0085, 0.055 - Math.abs(f - 1.5) * 0.008, M.leather, 6); fg.position.set(-0.021 + f * 0.014, -0.155 + Math.abs(f - 1.5) * 0.004, 0); gl.add(fg); }
+        const th = capsule(0.009, 0.035, M.leather, 6); th.position.set(0.034, -0.1, 0.004); th.rotation.z = 0.5; gl.add(th);
+      }
+    }
     const hh = makeHelmet(o.helmet, o.shield || '3', false); hh.scale.setScalar(0.96);
     hh.rotation.set(Math.PI * 0.5, 0, Math.PI * 0.08); hh.position.set(0.01, -0.13, -0.02); parts.L.wr.add(hh);
   }
