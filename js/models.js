@@ -542,6 +542,19 @@ export function makePerson(opts = {}) {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
     const band = mesh(new THREE.CylinderGeometry(0.152 * bulk, 0.152 * bulk, 0.03, 22, 1, true), o.outfit === 'instructor' ? mat('#1a1a1a', 0.5) : pantsM); band.position.y = 0.09; band.scale.z = 0.72; hips.add(band);
     if (o.outfit === 'instructor') { const buckle = rbox(0.04, 0.03, 0.01, 0.004, mat('#c0c4c8', 0.2, 1)); buckle.position.set(0, 0.09, 0.112); hips.add(buckle); }
+    // jeans and trousers: belt loops, a leather belt with a buckle on grown-ups, front pocket openings and back pockets with stitching
+    if (o.outfit === 'casual' && o.height >= 1.4) {
+      const beltM = mat(hsh > 0.5 ? '#3a2416' : '#141414', 0.55, 0, { physical: true, clearcoat: 0.3 });
+      const belt = mesh(new THREE.CylinderGeometry(0.1535 * bulk, 0.1535 * bulk, 0.022, 26, 1, true), beltM); belt.position.y = 0.09; belt.scale.z = 0.73; hips.add(belt);
+      const bk = mesh(new THREE.TorusGeometry(0.014, 0.0028, 6, 16), mat('#b8b0a0', 0.25, 1)); bk.scale.set(1.25, 1, 1); bk.position.set(0, 0.09, 0.113 * bulk); hips.add(bk);
+      for (const a of [-2.2, -1.1, 1.1, 2.2, Math.PI]) { const lp = mesh(new THREE.CapsuleGeometry(0.0035, 0.02, 2, 4), pantsM); lp.position.set(Math.sin(a) * 0.155 * bulk, 0.09, Math.cos(a) * 0.113 * bulk); hips.add(lp); }
+      const stitch = mat('#c8a040', 0.8);
+      for (const sx of [-1, 1]) {
+        const fp = mesh(new THREE.TorusGeometry(0.045, 0.0018, 3, 14, Math.PI * 0.5), stitch); fp.position.set(sx * 0.1 * bulk, 0.07, 0.088 * bulk); fp.rotation.set(0, sx * 0.6, sx > 0 ? Math.PI : -Math.PI / 2); hips.add(fp);
+        const bpG = new THREE.CylinderGeometry(0.152 * bulk, 0.15 * bulk, 0.09, 6, 1, true, Math.PI + sx * 0.32 - 0.24, 0.48); const bp = mesh(bpG, pantsM); bp.position.y = 0.025; bp.scale.set(1.012, 1, 0.74); hips.add(bp);
+        const top = mesh(new THREE.CylinderGeometry(0.1532 * bulk, 0.1532 * bulk, 0.003, 8, 1, true, Math.PI + sx * 0.32 - 0.24, 0.48), stitch); top.position.y = 0.07; top.scale.set(1.012, 1, 0.742); hips.add(top);
+      }
+    }
   }
 
   root.scale.setScalar(s);
