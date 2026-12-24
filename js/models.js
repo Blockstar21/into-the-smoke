@@ -1206,6 +1206,13 @@ export function pose(person, name, t = 0) {
         p.head.rotation.x = -0.18 * pt; p.head.rotation.y *= 1 - pt;
       }
     }
+    // firefighters standing by now and then glance down at the air gauge on their shoulder strap, or reach up to settle the helmet
+    if (p.spine.userData.mask && name === 'stand' && talk < 0.1) {
+      const gc = ((tt + seed * 5) % 21) / 21, gt = gc > 0.9 ? Math.sin((gc - 0.9) / 0.1 * Math.PI) : 0;
+      const hc = ((tt + seed * 2) % 27) / 27, ht = hc > 0.93 ? Math.sin((hc - 0.93) / 0.07 * Math.PI) : 0;
+      if (gt > 0) { p.L.sh.rotation.set(-0.7 * gt, 0, 0.15 - 0.5 * gt); p.L.el.rotation.set(-2.0 * gt, 0, 0); p.L.wr.rotation.set(0.3 * gt, 0, 0); p.head.rotation.x = 0.45 * gt; p.head.rotation.y = 0.35 * gt; p.neck.rotation.y = 0; }
+      else if (ht > 0) { p.R.sh.rotation.set(-2.4 * ht, 0, -0.35 * ht); p.R.el.rotation.set(-1.6 * ht, 0, 0); p.R.wr.rotation.set(0.4 * ht, 0, 0); p.head.rotation.x = -0.08 * ht; }
+    }
     // older people stand with a gentle stoop: upper back rounded, head carried forward, knees a little soft
     if (person.elder && (name === 'stand' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'comfort')) {
       p.spine.rotation.x += 0.12; p.neck.rotation.x = (p.neck.rotation.x || 0) + 0.1; p.head.rotation.x -= 0.12;
