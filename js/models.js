@@ -638,6 +638,38 @@ export function makeHead(o, skin) {
   const ft = TX.face(o.skin || '#c58c66', { male: !o.female, stubble: o.stubble ?? (!o.female && o.height > 1.5), age: o.age ?? (o.outfit === 'turnout' || o.outfit === 'instructor' ? 2 : 1), hair: o.hair, soot: o.soot ?? (o.outfit === 'turnout' ? 1 : 0), freckles: o.freckles ?? (new THREE.Color(o.skin || '#c58c66').getHSL({}).l > 0.68 && ((o.hair || '').charCodeAt(2) + (o.skin || '').charCodeAt(4)) % 3 === 0) });
   const faceM = new THREE.MeshPhysicalMaterial({ map: ft.map, normalMap: ft.normalMap, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#ffb8a0'), clearcoat: 0.08, clearcoatRoughness: 0.6, emissive: new THREE.Color(o.skin || '#c58c66').multiplyScalar(0.05), color: new THREE.Color('#ffffff').lerp(new THREE.Color(o.skin || '#c58c66'), 0.1) });
   const headG = headGeometry(o.female); g.add(mesh(headG, faceM));
+  // facial hair on some grown men: a moustache, a short full beard or a goatee, as short strands set on the face.
+  // Firefighters keep to a moustache at most, since a beard breaks the seal of an air mask.
+  {
+    const fk = ((o.hair || '').charCodeAt(1) + (o.skin || '').charCodeAt(5) + (o.height * 100 | 0)) % 5;
+    let style = o.beard ?? (o.female || o.height < 1.5 ? null : fk === 0 ? 'mustache' : fk === 1 ? 'beard' : fk === 2 ? 'goatee' : null);
+    if ((o.outfit === 'turnout' || o.outfit === 'recruit') && style && style !== 'mustache') style = 'mustache';
+    if (style) {
+      const hp = headG.attributes.position, hn = headG.attributes.normal, picks = [];
+      for (let i = 0; i < hp.count; i++) {
+        const x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i); if (z < 0.02) continue;
+        const ax = Math.abs(x), mouth = ax < 0.024 && y < -0.041 && y > -0.058;
+        const must = y > -0.046 && y < -0.034 && ax < 0.03 && z > 0.07;
+        const chin = y < -0.06 && y > -0.11 && ax < 0.03 && z > 0.05;
+        const jaw = y < -0.03 && y > -0.11 && z > 0.02 && ax < 0.085 && !(y > -0.06 && ax < 0.03 && !must);
+        const ok = style === 'mustache' ? must : style === 'goatee' ? (must || chin) : (must || jaw || chin);
+        if (ok && !mouth) picks.push([i, must ? 16 : style === 'beard' ? 3 : 4]);
+      }
+      const cnt = Math.min(1600, picks.reduce((a, b) => a + b[1], 0));
+      const bhG = new THREE.CapsuleGeometry(0.0007, style === 'beard' ? 0.007 : 0.005, 2, 3); bhG.translate(0, 0.003, 0);
+      const fcol = new THREE.Color(o.hair || '#2b1d14').multiplyScalar(0.85); if ((o.gray ?? (o.balding ? 0.75 : 0)) > 0.3) fcol.lerp(new THREE.Color('#b8b4ac'), 0.55);
+      const beardM = new THREE.MeshStandardMaterial({ color: fcol, roughness: 0.85 });
+      const im = new THREE.InstancedMesh(bhG, beardM, Math.max(1, cnt)), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), nn = new THREE.Vector3(), pp = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+      const fr = TX.rng(fk * 13 + 5); let k = 0;
+      for (const [i, reps] of picks) for (let r = 0; r < reps && k < cnt; r++) {
+        nn.fromBufferAttribute(hn, i); pp.fromBufferAttribute(hp, i).addScaledVector(nn, 0.0004);
+        pp.x += (fr() - 0.5) * 0.004; pp.y += (fr() - 0.5) * 0.004;
+        const dir = nn.clone().lerp(down, 0.55 + fr() * 0.2).normalize(); dir.x += (fr() - 0.5) * 0.3; dir.normalize();
+        q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); m4.compose(pp, q, new THREE.Vector3(1, 0.7 + fr() * 0.6, 1)); im.setMatrixAt(k++, m4);
+      }
+      im.count = k; g.add(im);
+    }
+  }
   // tear tracks: thin wet streaks from the lower lids down the cheeks, laid on the face surface;
   // hidden until someone is crying (pose() shows them for frightened victims and family at the stretcher)
   const tears = [];
