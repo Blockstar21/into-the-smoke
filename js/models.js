@@ -520,6 +520,14 @@ export function makePerson(opts = {}) {
         const tn = sphere(tr * 0.7, nailF, 6, 4); tn.scale.set(1, 0.3, 1); tn.position.set(tx * -side, -0.034, tz + tr * 0.4); shoe.add(tn);
       });
       for (const sx of [-1, 1]) { const ab = sphere(0.012, skin, 8, 6); ab.position.set(sx * 0.028, 0.0, -0.01); shoe.add(ab); }
+      // a parent who grabbed a robe on the way out has slipped on soft fleece slippers too
+      if ((o.robe || o.slippers) && !o.soot && o.height >= 1.4) {
+        const fleece = mat(o.slippers || '#cfc4b8', 0.98, 0, { physical: true, sheen: 1, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: 0.8 });
+        const up = mesh(lathe([[0, 0], [0.034, 0.012], [0.044, 0.06], [0.041, 0.13], [0.036, 0.165], [0, 0.18]], 18), fleece);
+        up.rotation.x = Math.PI / 2; up.position.set(0, -0.026, -0.045); up.scale.set(1, 1, 0.66); shoe.add(up);
+        const cuffS = mesh(new THREE.TorusGeometry(0.036, 0.009, 6, 18), fleece); cuffS.rotation.x = Math.PI / 2; cuffS.position.set(0, -0.012, -0.02); cuffS.scale.set(1, 1.2, 1); shoe.add(cuffS);
+        const soleS = soleMesh(0.2, 0.085, -0.055, 0.012, mat('#5a4e44', 0.9), 0.004); soleS.position.y = -0.052; shoe.add(soleS);
+      }
       shoe.position.set(0, -0.0, 0);
     } else {
       shoe = new THREE.Group();
