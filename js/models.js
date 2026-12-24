@@ -1810,7 +1810,9 @@ export function pose(person, name, t = 0) {
       // at the stretcher: leaning in, one hand resting on their loved one, the other at the mouth, breathing shakily
       const sob = Math.max(0, Math.sin(tt * 5.5)) * (((tt * 0.25) % 1) < 0.35 ? 1 : 0);
       p.spine.rotation.x = 0.32 + sob * 0.04; p.hips.rotation.x = 0.05;
-      p.R.sh.rotation.set(-0.95, 0, -0.1); p.R.el.rotation.x = -0.35; p.R.wr.rotation.x = 0.25 + Math.sin(tt * 0.7) * 0.08;
+      // the resting hand gently strokes their arm or hair, a slow back-and-forth, with a pause every so often
+      const strk = ((tt * 0.18) % 1) < 0.7 ? Math.sin(tt * 1.7) : 0;
+      p.R.sh.rotation.set(-0.95 + strk * 0.07, strk * 0.06, -0.1); p.R.el.rotation.x = -0.35 - strk * 0.1; p.R.wr.rotation.x = 0.25 + Math.sin(tt * 0.7) * 0.08 + strk * 0.06;
       p.L.sh.rotation.set(-1.1, 0, 0.45); p.L.el.rotation.x = -2.1; p.L.wr.rotation.x = 0.2;
       p.head.rotation.x = 0.35 + sob * 0.05; p.head.rotation.y = 0; p.neck.rotation.y = 0;
       p.LL.kn.rotation.x += 0.12; p.RL.kn.rotation.x += 0.12; p.hips.position.y -= 0.03;
