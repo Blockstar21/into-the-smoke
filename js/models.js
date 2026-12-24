@@ -2038,6 +2038,9 @@ export function pose(person, name, t = 0) {
     p.head.rotation.y = 0.5; p.head.rotation.x = -c * 0.2;
     p.L.sh.rotation.set(-0.3, 0, 0.6); p.R.sh.rotation.set(0.2, 0, -0.9); p.R.el.rotation.x = -0.8;
     p.R.wr.rotation.x = c * 0.3; p.L.el.rotation.x = -0.2 - c * 0.15;
+    // a dazed patient isn't still: now and then a hand drifts weakly up to the chest and slides back down, and the head rolls a little toward whoever is talking
+    if (!person.still) { const k = (tt + seed * 5) % 12; if (k > 2 && k < 5.5) { const e = Math.sin((k - 2) / 3.5 * Math.PI); p.L.sh.rotation.set(-0.3 - 0.7 * e, 0, 0.6 - 0.75 * e); p.L.el.rotation.x = -0.2 - 1.5 * e; p.L.wr.rotation.set(0.3 * e, 0, -0.4 * e); }
+      p.head.rotation.y = 0.5 - Math.max(0, Math.sin(tt * 0.23 + seed)) * 0.4; }
     p.LL.hp.rotation.x = -0.1; p.LL.kn.rotation.x = 0.35; p.RL.hp.rotation.set(0.05, 0, -0.08);
     p.LL.an.rotation.x = 0.5; p.RL.an.rotation.x = 0.6;
     // a child lying with a teddy keeps it hugged to the chest, both arms wrapped round it
