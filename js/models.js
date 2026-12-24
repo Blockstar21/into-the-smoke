@@ -674,6 +674,10 @@ export function makePerson(opts = {}) {
       const boot = mesh(lathe([[0, -0.34], [0.06, -0.33], [0.058, -0.2], [0.05, 0]], 18), M.rubber); boot.position.y = -0.1; kn.add(boot);
       // padded knee reinforcement in the darker shell material, and boot pull-loops
       const kp = mesh(new THREE.SphereGeometry(0.062 * bulk, 14, 10, -Math.PI * 0.45, Math.PI * 0.9, Math.PI * 0.2, Math.PI * 0.6), M.turnoutDark); kp.position.set(0, -0.02, 0.006); kp.scale.set(1, 1.5, 1.05); kn.add(kp);
+      // ground-in grime over the knee pads and down the shins from crawling through a fire, smeared and patchy
+      { const gm = new THREE.MeshStandardMaterial({ color: '#1a1410', roughness: 0.95, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+        const g2 = mesh(new THREE.SphereGeometry(0.0635 * bulk, 12, 8, -Math.PI * 0.35, Math.PI * 0.7, Math.PI * 0.3, Math.PI * 0.4), gm, false); g2.position.copy(kp.position); g2.scale.copy(kp.scale); kn.add(g2);
+        const g1 = mesh(new THREE.CylinderGeometry(0.052 * bulk, 0.047 * bulk, 0.1, 12, 1, true, -0.8, 1.6), gm, false); g1.position.y = -0.13; kn.add(g1); }
       for (const sx of [-1, 1]) { const loop = mesh(new THREE.TorusGeometry(0.014, 0.004, 5, 10, Math.PI), M.black); loop.position.set(sx * 0.058, -0.1, 0); loop.rotation.y = Math.PI / 2; kn.add(loop); }
     }
     const an = new THREE.Group(); an.position.y = -0.42; kn.add(an);
