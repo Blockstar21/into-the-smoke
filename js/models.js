@@ -745,6 +745,17 @@ export function makePerson(opts = {}) {
     const capB = mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.03, 12), mat('#c02a2a', 0.5)); capB.position.y = 0.2; bottle.add(capB);
     bottle.position.set(0, -0.1, 0.03); bottle.rotation.x = -Math.PI / 2; parts.R.wr.add(bottle);
   }
+  // a firefighter holding a pike pole upright at their side: a long fibreglass shaft with a steel hook-and-point head
+  if (o.pikePole) {
+    const pole = new THREE.Group();
+    const shaft = mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.9, 10), mat('#d8a020', 0.45, 0, { physical: true, clearcoat: 0.5 })); shaft.position.y = 0.55; pole.add(shaft);
+    const steel = mat('#4a4c50', 0.35, 0.9);
+    const tipP = mesh(new THREE.ConeGeometry(0.016, 0.12, 10), steel); tipP.position.y = 1.56; pole.add(tipP);
+    const hook = mesh(new THREE.TorusGeometry(0.05, 0.009, 6, 12, Math.PI * 0.9), steel); hook.position.set(0.04, 1.47, 0); hook.rotation.z = -0.3; pole.add(hook);
+    const ferrule = mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.08, 10), steel); ferrule.position.y = 1.47; pole.add(ferrule);
+    const butt = mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.04, 10), mat('#1a1a1a', 0.6)); butt.position.y = -0.4; pole.add(butt);
+    pole.position.set(0, -0.085, 0.02); parts.R.wr.add(pole);
+  }
   // academy instructors carry a stopwatch for timing drills: chrome case, crown button and a white dial
   let stopwatch = null;
   if (o.outfit === 'instructor' && !o.vest && o.stopwatch !== false) {
@@ -790,7 +801,7 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
-  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, stopwatch, hugsToy: !!o.toy, bottle, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
+  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, stopwatch, hugsToy: !!o.toy, bottle, pike: !!o.pikePole, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -1400,7 +1411,7 @@ export function pose(person, name, t = 0) {
       const gc = ((tt + seed * 5) % 21) / 21, gt = gc > 0.9 ? Math.sin((gc - 0.9) / 0.1 * Math.PI) : 0;
       const hc = ((tt + seed * 2) % 27) / 27, ht = hc > 0.93 ? Math.sin((hc - 0.93) / 0.07 * Math.PI) : 0;
       if (gt > 0) { p.L.sh.rotation.set(-0.7 * gt, 0, 0.15 - 0.5 * gt); p.L.el.rotation.set(-2.0 * gt, 0, 0); p.L.wr.rotation.set(0.3 * gt, 0, 0); p.head.rotation.x = 0.45 * gt; p.head.rotation.y = 0.35 * gt; p.neck.rotation.y = 0; }
-      else if (ht > 0 && !person.bottle) { p.R.sh.rotation.set(-2.4 * ht, 0, -0.35 * ht); p.R.el.rotation.set(-1.6 * ht, 0, 0); p.R.wr.rotation.set(0.4 * ht, 0, 0); p.head.rotation.x = -0.08 * ht; }
+      else if (ht > 0 && !person.bottle && !person.pike) { p.R.sh.rotation.set(-2.4 * ht, 0, -0.35 * ht); p.R.el.rotation.set(-1.6 * ht, 0, 0); p.R.wr.rotation.set(0.4 * ht, 0, 0); p.head.rotation.x = -0.08 * ht; }
     }
     // a parent and child holding hands: the parent's arm angled down and out, the child's raised to meet it
     if (person.holdHand && (name === 'stand' || name === 'arms_folded')) {

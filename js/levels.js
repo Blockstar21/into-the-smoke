@@ -1033,6 +1033,8 @@ const L6 = {
       const girl = G.npc({ outfit: 'casual', skin: '#e6c4b0', hair: '#8a5a2a', shirt: '#c86a8a', pants: '#4a5a8a', female: true, height: 1.12, hairStyle: 'tail', phone: false }, mx + lx * 0.58, mz + lz * 0.58, ry, 'stand'); girl.holdHand = 'R'; }
     addDog(G, dogOwner, 0.6, 0.5, '#c8a878', { ears: 'up' });
     const hoseAt = sceneCrew(G, { capt: [-4.8, 11.6, 0.4], medic: [3.4, 8.8, -0.4], stretcher: [2.2, 8.8], amb: [10, 13.2, Math.PI], engine: [-3, 14.2] });
+    // a truck firefighter standing by with a pike pole, ready to pull ceiling
+    G.npc({ name: 'Kowalski', outfit: 'turnout', skin: '#e0b898', hair: '#6b4a2a', helmet: '#151515', tools: false, pikePole: true }, -6.4, 12.6, 0.3, 'stand');
 
     const walter = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1, balding: true, glasses: true, hearingAid: true });
     MD.pose(walter, 'lie'); W.add(walter.group, -3.0, 0, -2.6, -0.4);
