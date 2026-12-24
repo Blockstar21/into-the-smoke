@@ -952,6 +952,16 @@ export function makeHelmet(color = '#151515', num = '01', light = false) {
   const rim = mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: false, curveSegments: 16 }), mat('#e8e2d0', 0.5)); rim.scale.set(1.08, 1.08, 1); at(rim, 0, 0.063, 0.141, -0.25); g.add(rim);
   const nt = TX.label([num], { w: 128, h: 96, fg: '#f4ecd0', bg: '#7e1016', size: 60 });
   const np = mesh(new THREE.PlaneGeometry(0.05, 0.036), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.5, transparent: true, opacity: 0.98 }), false); at(np, 0, 0.068, 0.157, -0.25); g.add(np);
+  // flip-up eye shields: two curved amber lenses folded up against the front of the dome, each on a small black hinge
+  const lensM = mat('#d89a30', 0.08, 0, { physical: true, clearcoat: 1, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+  const edgeM = mat('#141414', 0.5);
+  for (const sx of [-1, 1]) {
+    const a0 = Math.PI / 2 + (sx > 0 ? -0.82 : 0.34), al = 0.48;
+    const lensG = new THREE.SphereGeometry(0.1345, 12, 5, a0, al, 1.18, 0.34); const ls = mesh(lensG, lensM, false); ls.scale.z = 1.12; g.add(ls);
+    const edgeG = new THREE.SphereGeometry(0.1342, 12, 1, a0 - 0.02, al + 0.04, 1.17, 0.025); const ed = mesh(edgeG, edgeM, false); ed.scale.z = 1.12; g.add(ed);
+    const ha = sx > 0 ? a0 : a0 + al, hinge = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.006, 10), mat('#2a2a2a', 0.4, 0.6));
+    hinge.position.set(-Math.cos(ha) * 0.137, 0.03, Math.sin(ha) * 0.137 * 1.12); hinge.lookAt(hinge.position.clone().multiplyScalar(2)); hinge.rotateX(Math.PI / 2); g.add(hinge);
+  }
   // chin strap hanging under the brim, with a buckle
   const strapM = mat('#1a1a1a', 0.7);
   const strap = mesh(new THREE.TorusGeometry(0.1, 0.006, 4, 20, Math.PI), strapM); strap.rotation.set(0, Math.PI / 2, Math.PI); strap.scale.set(1, 1.25, 1); strap.position.set(0, -0.01, 0.01); g.add(strap);
