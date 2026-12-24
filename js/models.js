@@ -175,9 +175,16 @@ export function makePerson(opts = {}) {
     const skirt = mesh(lathe([[0.2, -0.3], [0.196, -0.2], [0.186, -0.08], [0.172, 0.02]], 26), M.turnout); skirt.scale.set(bulk * 0.98, 1, 0.66 * bulk); spine.add(skirt);
     skirt.material = skirt.material.clone(); skirt.material.side = THREE.DoubleSide;
     for (const [y, m] of [[-0.25, M.reflect], [-0.265, M.silverTape], [-0.28, M.reflect]]) { const b = mesh(new THREE.CylinderGeometry(0.197 * bulk, 0.199 * bulk, 0.014, 26, 1, true), m); b.position.y = y; b.scale.z = 0.66; spine.add(b); }
-    // storm flap down the front, with hook-and-dee clasps
-    const flap = rbox(0.07, 0.62, 0.02, 0.008, M.turnout); at(flap, 0.012, 0.17, 0.11 * bulk); flap.rotation.x = -0.03; spine.add(flap);
-    for (let i = 0; i < 4; i++) { const clasp = rbox(0.03, 0.012, 0.012, 0.004, M.chrome); at(clasp, 0.03, 0.42 - i * 0.14, 0.124 * bulk); spine.add(clasp); }
+    // storm flap down the front, following the curve of the coat, with chrome hook-and-dee clasps
+    const fpts = torsoPts.slice(1, 6).map(([r, y]) => new THREE.Vector2(r + 0.012, y)); fpts.unshift(new THREE.Vector2(torsoPts[1][0] + 0.012, -0.13));
+    const rAtF = y => { for (let k = 0; k < fpts.length - 1; k++) { const a0 = fpts[k], a1 = fpts[k + 1]; if (y >= a0.y && y <= a1.y) return a0.x + (a1.x - a0.x) * (y - a0.y) / (a1.y - a0.y); } return fpts[fpts.length - 1].x; };
+    const flap = mesh(new THREE.LatheGeometry(fpts, 8, -0.05, 0.38), M.turnout); flap.scale.set(bulk, 1, 0.62 * bulk); spine.add(flap);
+    for (let i = 0; i < 4; i++) {
+      // each closure is a chrome D-ring on one side and a sprung hook on the other, clipped through it
+      const cy = 0.42 - i * 0.14, r = rAtF(cy) + 0.004, cx = Math.sin(0.33) * r * bulk, cz = Math.cos(0.33) * r * 0.62 * bulk;
+      const dee = mesh(new THREE.TorusGeometry(0.011, 0.0025, 5, 14, Math.PI), M.chrome); dee.position.set(cx, cy, cz); dee.rotation.set(0, 0.5, -Math.PI / 2); spine.add(dee);
+      const hook = mesh(new THREE.CapsuleGeometry(0.0035, 0.022, 3, 6), M.chrome); hook.position.set(cx - 0.012, cy, cz + 0.002); hook.rotation.set(0, 0.5, Math.PI / 2); spine.add(hook);
+    }
     // bellows pockets with flaps
     for (const sx of [-1, 1]) {
       const pk = rbox(0.11, 0.13, 0.035, 0.012, M.turnout); at(pk, sx * 0.12, -0.12, 0.112 * bulk, 0, -sx * 0.35); spine.add(pk);
