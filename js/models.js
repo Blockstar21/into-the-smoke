@@ -187,8 +187,10 @@ export function makePerson(opts = {}) {
     }
     // bellows pockets with flaps
     for (const sx of [-1, 1]) {
-      const pk = rbox(0.11, 0.13, 0.035, 0.012, M.turnout); at(pk, sx * 0.12, -0.12, 0.112 * bulk, 0, -sx * 0.35); spine.add(pk);
-      const pf = rbox(0.12, 0.035, 0.04, 0.01, M.turnout); at(pf, sx * 0.12, -0.05, 0.116 * bulk, 0.12, -sx * 0.35); spine.add(pf);
+      // soft padded bellows pocket with a domed flap and a reflective strip across it, instead of a hard block
+      const pk = mesh(new THREE.CapsuleGeometry(0.05, 0.035, 6, 14), M.turnout); pk.scale.set(1.1, 1, 0.34); at(pk, sx * 0.12, -0.12, 0.112 * bulk, 0, -sx * 0.35); spine.add(pk);
+      const pf = mesh(new THREE.CapsuleGeometry(0.02, 0.085, 4, 12), M.turnout); pf.rotation.set(0.12, -sx * 0.35, Math.PI / 2); pf.scale.set(1, 1, 0.55); pf.position.set(sx * 0.12, -0.055, 0.118 * bulk); spine.add(pf);
+      const ps = mesh(new THREE.CapsuleGeometry(0.004, 0.085, 2, 6), M.reflect); ps.rotation.set(0.12, -sx * 0.35, Math.PI / 2); ps.position.set(sx * 0.12, -0.06, 0.118 * bulk + 0.011); spine.add(ps);
     }
     // the officer also carries the thermal imaging camera, hanging on a strap at the chest: a rugged yellow body with rubber bumpers, a lens facing out and a glowing screen on top
     if (o.helmet === '#f2f2f0' && !o.worn) {
