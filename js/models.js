@@ -290,7 +290,7 @@ export function makePerson(opts = {}) {
     const star = mesh(new THREE.CircleGeometry(0.008, 5), mat('#b8952a', 0.3, 1)); at(star, -0.08, 0.38, 0.1095); spine.add(star);
     for (const sx of [-1, 1]) { const pk = mesh(new THREE.CylinderGeometry(0.166 * bulk, 0.166 * bulk, 0.07, 8, 1, true, sx > 0 ? 0.25 : -0.85, 0.6), shirtM); pk.scale.z = 0.62; pk.position.y = 0.3; spine.add(pk); }
     if (!o.vest) {
-      const nt = TX.label([String(o.name || 'INSTRUCTOR').toUpperCase().slice(0, 10)], { w: 256, h: 48, fg: '#e8e2d0', bg: '#141a24', weight: 700 });
+      const nt = TX.label([String(o.name || (o.police ? 'OFFICER' : 'INSTRUCTOR')).toUpperCase().slice(0, 10)], { w: 256, h: 48, fg: '#e8e2d0', bg: '#141a24', weight: 700 });
       const tape = mesh(new THREE.PlaneGeometry(0.1, 0.02), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.8 }), false); at(tape, 0.085, 0.385, 0.106); spine.add(tape);
       const cord = mesh(new THREE.TorusGeometry(0.1, 0.0025, 4, 24), mat('#c8202a', 0.7)); cord.rotation.x = -1.15; cord.scale.set(0.75, 1.3, 1); cord.position.set(0, 0.42, 0.05); spine.add(cord);
       const wh = capsule(0.008, 0.026, mat('#c0c4c8', 0.2, 1), 8); wh.rotation.z = Math.PI / 2; at(wh, 0.0, 0.29, 0.112 * bulk); spine.add(wh);
@@ -425,6 +425,17 @@ export function makePerson(opts = {}) {
     const helmet = makeHelmet(o.helmet, o.shield || (o.helmet === '#f2f2f0' ? 'CAPT' : '3'), o.helmetLight !== false); helmet.position.y = 0.11; head.add(helmet);
   }
   head.userData.lids = face.userData.lids; head.userData.face = face;
+  // a police officer keeping the street clear: peaked cap with a badge, and a duty belt with radio and pouches (no weapon shown)
+  if (o.police) {
+    const pm = mat('#141a2a', 0.6), cap = new THREE.Group();
+    const crownP = mesh(lathe([[0.1, 0], [0.108, 0.03], [0.125, 0.065], [0.11, 0.075], [0, 0.078]], 24), pm); crownP.scale.z = 1.08; cap.add(crownP);
+    const band = mesh(new THREE.CylinderGeometry(0.103, 0.101, 0.03, 24, 1, true), mat('#0a0a0a', 0.4)); band.position.y = 0.015; band.scale.z = 1.08; cap.add(band);
+    const peak = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.005, 20, 1, false, -Math.PI / 2, Math.PI), mat('#050505', 0.15, 0, { physical: true, clearcoat: 1 })); peak.scale.set(1, 1, 0.9); peak.position.set(0, 0.002, 0.075); peak.rotation.x = 0.25; cap.add(peak);
+    const badgeC = mesh(new THREE.CircleGeometry(0.013, 6), mat('#d8c060', 0.3, 1), false); badgeC.position.set(0, 0.045, 0.118); badgeC.rotation.x = -0.2; cap.add(badgeC);
+    cap.position.set(0, 0.06 + 0.06, -0.005); head.add(cap);
+    const dbelt = mesh(new THREE.CylinderGeometry(0.162 * bulk, 0.162 * bulk, 0.05, 26, 1, true), mat('#0c0c0c', 0.35, 0, { physical: true, clearcoat: 0.6 })); dbelt.position.y = 0.09; dbelt.scale.z = 0.74; hips.add(dbelt);
+    for (const a2 of [-1.0, -0.4, 0.5, 1.3, 2.4]) { const pouch = rbox(0.04, 0.05, 0.03, 0.008, mat('#101010', 0.4)); pouch.position.set(Math.sin(a2) * 0.168 * bulk, 0.085, Math.cos(a2) * 0.124 * bulk); pouch.rotation.y = a2; hips.add(pouch); }
+  }
   if (capParts) { const cg = new THREE.Group(); capParts.forEach(c2 => cg.add(c2)); cg.position.y = face.position.y; head.add(cg); }
 
   // arms: tapered, muscled limbs that hang from each shoulder
@@ -445,7 +456,7 @@ export function makePerson(opts = {}) {
       for (const [y, m] of [[-0.19, M.reflect], [-0.205, M.silverTape], [-0.22, M.reflect]]) { const bnd = mesh(new THREE.CylinderGeometry(0.062, 0.061, 0.014, 18, 1, true), m); bnd.position.y = y; bnd.scale.z = 0.86; sh.add(bnd); }
     }
     if (o.outfit === 'instructor' || o.outfit === 'recruit') {
-      const pt = TX.label([o.vest ? 'EMS' : 'FIRE', o.vest ? 'MEDIC' : 'ACADEMY'], { w: 128, h: 128, fg: '#e8c84a', bg: o.vest ? '#1a3a6a' : '#7a1a1a', weight: 800 });
+      const pt = TX.label(o.police ? ['CITY', 'POLICE'] : [o.vest ? 'EMS' : 'FIRE', o.vest ? 'MEDIC' : 'ACADEMY'], { w: 128, h: 128, fg: '#e8c84a', bg: o.police ? '#14203a' : o.vest ? '#1a3a6a' : '#7a1a1a', weight: 800 });
       const patch = mesh(new THREE.CircleGeometry(0.03, 20), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.8 }), false); patch.position.set(side * 0.053 * bulk, -0.08, 0); patch.rotation.y = side * Math.PI / 2; sh.add(patch);
       const rim = mesh(new THREE.TorusGeometry(0.03, 0.0025, 4, 20), mat('#e8c84a', 0.6)); rim.position.copy(patch.position); rim.rotation.y = side * Math.PI / 2; sh.add(rim);
     }

@@ -739,6 +739,8 @@ const L5 = {
     G.label(medic, 'Medic');
     // the medic's EMT partner waiting at the back of the ambulance with the patient report board
     G.npc({ name: 'EMT', outfit: 'instructor', skin: '#c58c66', hair: '#5a3a24', height: 1.82, vest: true, board: true, beard: 'mustache' }, 6.3, 11.4, -2.6, 'stand');
+    // a police officer holding the neighbours back at the edge of the scene, arms folded
+    G.npc({ name: 'Officer', outfit: 'instructor', police: true, skin: '#a87050', hair: '#1a120c', height: 1.84, stopwatch: false, glasses: false }, 11.0, 9.6, -2.3, 'arms_folded');
     // neighbours woken by the sirens, watching from the far edge of the lawn
     G.npc({ outfit: 'casual', skin: '#d8b8a0', hair: '#b8b4ac', gray: 0.8, age: 3, shirt: '#3a3a40', pants: '#3a3a3a', height: 1.74, style: 'jacket', phone: false, cup: false }, 12.0, 10.6, -2.3, 'arms_folded');
     G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#5a2a3a', pants: '#2b2f3a', female: true, height: 1.64, style: 'hoodie', hoodUp: true, phone: false }, 13.1, 11.0, -2.5, 'stand');
