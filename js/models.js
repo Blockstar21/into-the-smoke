@@ -1864,11 +1864,15 @@ export function pose(person, name, t = 0) {
     }
     if (name === 'tend') {
       // a medic at the stretcher: bent over the patient, two fingers on the pulse, glancing at the watch now and then
-      const look = ((tt * 0.18) % 1) < 0.3;
+      const lph = (tt * 0.18) % 1, lk = lph < 0.3 ? Math.min(1, Math.sin(lph / 0.3 * Math.PI) * 2.2) : 0, look = lk > 0.5;
       p.spine.rotation.x = 0.42; p.hips.rotation.x = 0.08; p.hips.position.y -= 0.04; p.LL.kn.rotation.x += 0.16; p.RL.kn.rotation.x += 0.16;
       p.R.sh.rotation.set(-0.9, 0, -0.05); p.R.el.rotation.x = -0.5; p.R.wr.rotation.set(0.3, 0, 0);
       p.L.sh.rotation.set(look ? -1.0 : -0.75, 0, look ? 0.35 : 0.15); p.L.el.rotation.x = look ? -1.9 : -0.7; p.L.wr.rotation.set(look ? 0.6 : 0.2, 0, 0);
-      p.head.rotation.x = look ? 0.45 : 0.3; p.head.rotation.y = look ? 0.35 : Math.sin(tt * 0.3) * 0.1; p.neck.rotation.y = 0;
+      // the watch glance now eases up and down instead of snapping
+      p.L.sh.rotation.set(-0.75 - 0.25 * lk, 0, 0.15 + 0.2 * lk); p.L.el.rotation.x = -0.7 - 1.2 * lk; p.L.wr.rotation.set(0.2 + 0.4 * lk, 0, 0);
+      p.head.rotation.x = 0.3 + 0.15 * lk; p.head.rotation.y = 0.35 * lk + Math.sin(tt * 0.3) * 0.1 * (1 - lk); p.neck.rotation.y = 0;
+      // between checks the medic leans closer to the patient's face to talk them through it, with small reassuring nods
+      if (lph > 0.5 && lph < 0.8) { const e = Math.sin((lph - 0.5) / 0.3 * Math.PI); p.spine.rotation.x += 0.12 * e; p.head.rotation.x += 0.1 * e + Math.sin(tt * 4.2) * 0.04 * e; p.head.rotation.y -= 0.25 * e; }
     }
     if (name === 'wave') {
       // waving someone over: big arm sweeps
