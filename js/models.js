@@ -916,6 +916,21 @@ export function makePerson(opts = {}) {
     const bt = mesh(new THREE.SphereGeometry(0.07, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#e8c020', 0.35, 0.3, { physical: true, clearcoat: 0.6 })); bt.rotation.x = Math.PI / 2; bt.position.z = 0.24; rg.add(bt);
     const valve = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.04, 10), M.chrome); valve.rotation.x = Math.PI / 2; valve.position.z = 0.32; rg.add(valve);
   }
+  // a small child carrying a soft toy bunny by one ear, dangling from the free hand: plush body, round head, long floppy ears, a stitched nose and a cotton tail
+  if (o.plush) {
+    const pc = typeof o.plush === 'string' ? o.plush : '#e8dcd0';
+    const fur = mat(pc, 0.98, 0, { physical: true, sheen: 1, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff') });
+    const bg = new THREE.Group(); bg.position.set(0, -0.03, 0.01); parts.R.wr.add(bg);
+    const earA = capsule(0.012, 0.06, fur, 8); earA.scale.z = 0.45; earA.position.y = -0.03; bg.add(earA);
+    const earB = capsule(0.012, 0.055, fur, 8); earB.scale.z = 0.45; earB.position.set(0.022, -0.05, 0.004); earB.rotation.z = 0.5; bg.add(earB);
+    const inner = mat('#e8b0b8', 0.95); const ein = capsule(0.006, 0.045, inner, 6); ein.scale.z = 0.3; ein.position.set(0, -0.03, 0.005); bg.add(ein);
+    const hd = sphere(0.032, fur, 14, 10); hd.position.y = -0.09; bg.add(hd);
+    const nose = sphere(0.005, mat('#c87a8a', 0.6), 6, 4); nose.position.set(0, -0.1, 0.031); bg.add(nose);
+    for (const sx of [-1, 1]) { const ey = sphere(0.0045, mat('#1a1010', 0.3), 6, 4); ey.position.set(sx * 0.012, -0.085, 0.028); bg.add(ey); }
+    const bd = sphere(0.042, fur, 14, 10); bd.scale.set(0.9, 1.15, 0.85); bd.position.y = -0.16; bg.add(bd);
+    for (const sx of [-1, 1]) { const lg = capsule(0.013, 0.04, fur, 6); lg.position.set(sx * 0.022, -0.215, 0.005); lg.rotation.z = sx * 0.15; bg.add(lg); const arm = capsule(0.01, 0.035, fur, 6); arm.position.set(sx * 0.038, -0.14, 0.008); arm.rotation.z = sx * 0.35; bg.add(arm); }
+    const tail = sphere(0.013, mat('#f6f2ec', 1), 8, 6); tail.position.set(0, -0.18, -0.036); bg.add(tail);
+  }
   // academy instructors carry a stopwatch for timing drills: chrome case, crown button and a white dial
   let stopwatch = null;
   if (o.outfit === 'instructor' && !o.vest && o.stopwatch !== false) {
