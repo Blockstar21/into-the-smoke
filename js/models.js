@@ -969,6 +969,19 @@ export function makePerson(opts = {}) {
     for (const sx of [-1, 1]) { const lg = capsule(0.013, 0.04, fur, 6); lg.position.set(sx * 0.022, -0.215, 0.005); lg.rotation.z = sx * 0.15; bg.add(lg); const arm = capsule(0.01, 0.035, fur, 6); arm.position.set(sx * 0.038, -0.14, 0.008); arm.rotation.z = sx * 0.35; bg.add(arm); }
     const tail = sphere(0.013, mat('#f6f2ec', 1), 8, 6); tail.position.set(0, -0.18, -0.036); bg.add(tail);
   }
+  // a tenant who got the cat out: a plastic pet carrier hanging from one hand, a wire grille door at the front and the cat's eyes catching the light inside
+  if (o.petCarrier) {
+    const pg = new THREE.Group(); pg.position.set(0, -0.2, 0.0); pg.rotation.y = Math.PI / 2; parts.R.wr.add(pg);
+    const shellM = mat(typeof o.petCarrier === 'string' ? o.petCarrier : '#8a9aa8', 0.45, 0, { physical: true, clearcoat: 0.4 });
+    const top = mesh(new THREE.CapsuleGeometry(0.12, 0.2, 6, 16), shellM); top.rotation.z = Math.PI / 2; top.scale.set(0.95, 1, 0.9); top.position.y = -0.1; pg.add(top);
+    const seam = mesh(new THREE.TorusGeometry(0.115, 0.006, 4, 24), mat('#4a5258', 0.5)); seam.scale.set(1.9, 1, 1); seam.rotation.x = Math.PI / 2; seam.position.y = -0.1; pg.add(seam);
+    const hd = mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 14, Math.PI), mat('#3a3a3a', 0.6)); hd.position.y = 0.0; pg.add(hd);
+    const wire = mat('#c8c8c8', 0.3, 0.9), dg = new THREE.Group(); dg.position.set(0.225, -0.1, 0); dg.rotation.y = Math.PI / 2; pg.add(dg);
+    const dark = mesh(new THREE.CircleGeometry(0.095, 20), mat('#0c0c0e', 0.9), false); dark.position.z = -0.004; dg.add(dark);
+    for (let k = -3; k <= 3; k++) { const b = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.18 - Math.abs(k) * 0.012, 5), wire); b.position.x = k * 0.026; dg.add(b); }
+    for (let k = -1; k <= 1; k++) { const b = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.17, 5), wire); b.rotation.z = Math.PI / 2; b.position.y = k * 0.05; dg.add(b); }
+    for (const sx of [-1, 1]) { const ey = mesh(new THREE.CircleGeometry(0.008, 10), new THREE.MeshBasicMaterial({ color: '#c8e080' }), false); ey.scale.y = 0.7; ey.position.set(sx * 0.02, 0.01, -0.002); dg.add(ey); }
+  }
   // academy instructors carry a stopwatch for timing drills: chrome case, crown button and a white dial
   let stopwatch = null;
   if (o.outfit === 'instructor' && !o.vest && o.stopwatch !== false) {

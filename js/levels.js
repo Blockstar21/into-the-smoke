@@ -1307,7 +1307,7 @@ const L8 = {
     f2a.burnT = 30; f2b.burnT = 30;
 
     const hoseAt = sceneCrew(G, { capt: [-17.4, 7.6, 0.6], medic: [-8, 7.4, -0.3], stretcher: [-9.4, 7.6], amb: [-2, 13.2, Math.PI], engine: [-14, 14.2] });
-    for (const [x, z, sh, f] of [[-20, 8.6, '#7a3a2a', false], [-21, 7.6, '#3a5a7a', true], [-19.2, 9.4, '#4a4a4a', false]]) G.npc({ outfit: 'casual', skin: f ? '#e2b896' : '#8d5a3b', hair: f ? '#a87a3a' : '#111', shirt: sh, pants: '#2b2f3a', female: f, height: f ? 1.62 : 1.8, towel: x === -20 ? '#e8e2d6' : undefined }, x, z, 0.6, 'stand');
+    for (const [x, z, sh, f] of [[-20, 8.6, '#7a3a2a', false], [-21, 7.6, '#3a5a7a', true], [-19.2, 9.4, '#4a4a4a', false]]) G.npc({ outfit: 'casual', skin: f ? '#e2b896' : '#8d5a3b', hair: f ? '#a87a3a' : '#111', shirt: sh, pants: '#2b2f3a', female: f, height: f ? 1.62 : 1.8, towel: x === -20 ? '#e8e2d6' : undefined, petCarrier: x === -19.2 ? '#8a9aa8' : undefined }, x, z, 0.6, 'stand');
     // a police officer holding the tenants back from the building, arms out
     G.npc({ name: 'Officer', outfit: 'instructor', police: true, skin: '#e2b896', hair: '#6b4a2a', female: true, height: 1.72, stopwatch: false, glasses: false, hairStyle: 'bun' }, -19.2, 7.4, -1.3, 'hold_back');
     // a tenant who lost everything sitting on the kerb with her face in her hands
