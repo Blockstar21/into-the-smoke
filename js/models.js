@@ -547,7 +547,7 @@ export function makePerson(opts = {}) {
     ps.moveTo(-pw + pr, -ph); ps.lineTo(pw - pr, -ph); ps.quadraticCurveTo(pw, -ph, pw, -ph + pr); ps.lineTo(pw, ph - pr); ps.quadraticCurveTo(pw, ph, pw - pr, ph); ps.lineTo(-pw + pr, ph); ps.quadraticCurveTo(-pw, ph, -pw, ph - pr); ps.lineTo(-pw, -ph + pr); ps.quadraticCurveTo(-pw, -ph, -pw + pr, -ph);
     const body = mesh(new THREE.ExtrudeGeometry(ps, { depth: 0.006, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 8 }), mat(['#1c1d20', '#d8d4cc', '#2a3a4a'][Math.floor(hsh * 30) % 3], 0.3, 0.4, { physical: true, clearcoat: 1 }));
     body.position.z = -0.003; phone.add(body);
-    const scr = mesh(new THREE.PlaneGeometry(pw * 1.8, ph * 1.86), new THREE.MeshStandardMaterial({ color: '#0a0a0a', emissive: '#ffb070', emissiveIntensity: 0.9, roughness: 0.1 })); scr.position.z = 0.0052; phone.add(scr);
+    const scr = mesh(new THREE.PlaneGeometry(pw * 1.8, ph * 1.86), new THREE.MeshStandardMaterial({ color: '#000000', emissive: '#ffffff', emissiveMap: TX.phoneScreen(), emissiveIntensity: 1.1, roughness: 0.1 })); scr.position.z = 0.0052; phone.add(scr);
     const cam = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 12), mat('#111', 0.2, 0.5)); cam.rotation.x = Math.PI / 2; cam.position.set(-pw * 0.5, ph * 0.72, -0.0055); phone.add(cam);
     phone.position.set(0, -0.09, 0.03); phone.rotation.set(-1.5, 0, 0); phone.visible = false; parts.R.wr.add(phone);
   }
