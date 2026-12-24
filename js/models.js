@@ -871,7 +871,7 @@ export function pose(person, name, t = 0) {
   }
   // the air mask hanging at a firefighter's chest swings a little as they breathe and move
   if (p.spine.userData.mask) { const mk = p.spine.userData.mask; mk.rotation.z = 0.12 + Math.sin(tt * 1.1) * 0.05 + (p.spine.rotation.z || 0) * -1.2; mk.rotation.x = -0.25 + Math.sin(tt * 1.6) * 0.03; }
-  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump' || name === 'comfort';
+  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump' || name === 'comfort' || name === 'tend';
   if (upright) {
     // weight on one leg: hips slide and tilt, the other knee softens
     p.hips.position.x = sway * 0.025; p.hips.rotation.z = -sway * 0.035;
@@ -961,6 +961,14 @@ export function pose(person, name, t = 0) {
       p.head.rotation.x = 0.35 + sob * 0.05; p.head.rotation.y = 0; p.neck.rotation.y = 0;
       p.LL.kn.rotation.x += 0.12; p.RL.kn.rotation.x += 0.12; p.hips.position.y -= 0.03;
     }
+    if (name === 'tend') {
+      // a medic at the stretcher: bent over the patient, two fingers on the pulse, glancing at the watch now and then
+      const look = ((tt * 0.18) % 1) < 0.3;
+      p.spine.rotation.x = 0.42; p.hips.rotation.x = 0.08; p.hips.position.y -= 0.04; p.LL.kn.rotation.x += 0.16; p.RL.kn.rotation.x += 0.16;
+      p.R.sh.rotation.set(-0.9, 0, -0.05); p.R.el.rotation.x = -0.5; p.R.wr.rotation.set(0.3, 0, 0);
+      p.L.sh.rotation.set(look ? -1.0 : -0.75, 0, look ? 0.35 : 0.15); p.L.el.rotation.x = look ? -1.9 : -0.7; p.L.wr.rotation.set(look ? 0.6 : 0.2, 0, 0);
+      p.head.rotation.x = look ? 0.45 : 0.3; p.head.rotation.y = look ? 0.35 : Math.sin(tt * 0.3) * 0.1; p.neck.rotation.y = 0;
+    }
     if (name === 'wave') {
       // waving someone over: big arm sweeps
       p.R.sh.rotation.set(-2.6, 0, -0.3 - Math.sin(tt * 5) * 0.4); p.R.el.rotation.x = -0.4 - Math.sin(tt * 5) * 0.3;
@@ -983,6 +991,7 @@ export function pose(person, name, t = 0) {
     if (name === 'frantic') { const o = Math.abs(Math.sin(tt * 3)) * 0.3; handPose(p.L.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); if (((tt * 0.35) % 1) >= 0.45) handPose(p.R.wr, [0, 0.9, 1, 1], 0.8); else handPose(p.R.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); }
     if (name === 'wave') handPose(p.R.wr, [0.05, 0.05, 0.08, 0.1], 0.1);
     if (name === 'pump') handPose(p.R.wr, [0.85, 0.9, 0.9, 0.85], 0.6);
+    if (name === 'tend') handPose(p.R.wr, [0.05, 0.08, 0.7, 0.8], 0.2);
     if (name === 'comfort') { handPose(p.R.wr, [0.15, 0.18, 0.2, 0.25], 0.15); handPose(p.L.wr, [0.55, 0.6, 0.65, 0.7], 0.4); }
     if (talk > 0.1 && name !== 'arms_folded' && name !== 'frantic') { const g = (Math.sin(tt * 3.3) * 0.5 + 0.5) * 0.25; handPose(p.L.wr, [0.1 + g, 0.15 + g, 0.2 + g, 0.25 + g], 0.2); if (name !== 'point') handPose(p.R.wr, [0.12 + g, 0.15 + g, 0.2 + g, 0.25 + g], 0.2); }
   } else if (name === 'kneel') {
