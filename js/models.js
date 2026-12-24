@@ -2047,6 +2047,12 @@ export function pose(person, name, t = 0) {
     p.LL.hp.rotation.set(0.05 + sw * 0.1, 0, 0.06); p.RL.hp.rotation.set(0.05 - sw * 0.1, 0, -0.06);
     p.LL.kn.rotation.x = 0.1 + Math.max(0, sw) * 0.2; p.RL.kn.rotation.x = 0.2 + Math.max(0, -sw) * 0.2;
     p.LL.an.rotation.x = 0.8; p.RL.an.rotation.x = 0.8;
+    // limp feet fall outward and the heels catch and bump along the floor, the limp hands roll loosely at the wrist, and the jaw hangs slack
+    p.LL.an.rotation.z = 0.35 + Math.abs(Math.sin(ph * 1.3)) * 0.1 * m; p.RL.an.rotation.z = -0.4 - Math.abs(Math.sin(ph * 1.1 + 0.7)) * 0.1 * m;
+    p.LL.hp.rotation.y = 0.18; p.RL.hp.rotation.y = -0.2;
+    p.LL.an.rotation.x += Math.max(0, Math.sin(ph * 2)) * 0.12 * m; p.RL.an.rotation.x += Math.max(0, Math.sin(ph * 2 + 1.6)) * 0.12 * m;
+    p.L.wr.rotation.z = 0.3 + sw * 0.2; p.R.wr.rotation.z = -0.3 + sw * 0.2; p.L.el.rotation.x -= Math.abs(sw) * 0.15; p.R.el.rotation.x -= Math.abs(sw) * 0.12;
+    if (p.jaw) p.jaw.rotation.x = 0.12;
   } else if (name === 'sit_slump') {
     p.hips.position.y = 0.2; p.LL.hp.rotation.x = -1.4; p.RL.hp.rotation.x = -1.3; p.spine.rotation.x = 0.4 + br * 0.02; p.head.rotation.x = 0.5;
     p.L.sh.rotation.z = 0.3; p.R.sh.rotation.z = -0.3; p.LL.kn.rotation.x = 1.3; p.RL.kn.rotation.x = 1.2;
