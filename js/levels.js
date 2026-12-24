@@ -1322,7 +1322,7 @@ const L8 = {
       G.W.on(dt => { pz += dir * dt * 0.85; if (pz > 12.2) { pz = 12.2; dir = -1; } if (pz < 8.6) { pz = 8.6; dir = 1; } pacer.group.position.z = pz; const want = dir > 0 ? 0 : Math.PI; pacer.group.rotation.y += (want - pacer.group.rotation.y) * Math.min(1, dt * 5); pacer.walkPh = (pacer.walkPh || 0) + dt * 5.2; pacer.talk = 0.4 + Math.sin((G.time || 0) * 0.7) * 0.2; }); }
     // tenants who got out of the building in their nightclothes, blankets round their shoulders
     G.npc({ outfit: 'pajamas', skin: '#c58c66', hair: '#2a1a12', shirt: '#5a6a8a', pants: '#3a4a6a', height: 1.78, shawl: '#6a6a72' }, -21.6, 9.6, -2.0, 'stand');
-    G.npc({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', gray: 0.9, age: 3, shirt: '#b89aa8', pants: '#7a6a7a', female: true, height: 1.6, robe: '#9aa8b8', slippers: '#d8c8d0', hairStyle: 'bun' }, -20.6, 10.3, -2.2, 'stand');
+    G.npc({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', gray: 0.9, age: 3, shirt: '#b89aa8', pants: '#7a6a7a', female: true, height: 1.6, robe: '#9aa8b8', slippers: '#d8c8d0', hairStyle: 'bun', cane: true }, -20.6, 10.3, -2.2, 'stand');
     G.npc({ outfit: 'pajamas', skin: '#8d5a3b', hair: '#111', shirt: '#7a4a3a', pants: '#3a3a3a', female: true, height: 1.68, shawl: '#9a2e2a', hairStyle: 'loose' }, -22.4, 8.4, -1.8, 'stand');
 
     const pruitt = MD.makePerson({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#d8d4cc', shirt: '#c8a8c8', pants: '#8a7a9a', female: true, height: 1.58, age: 3, soot: 1, robe: '#e8d8e0', glasses: '#6a3a5a', curlers: true, gray: 1, hairStyle: 'loose' });

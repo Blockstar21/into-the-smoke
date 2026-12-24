@@ -796,6 +796,14 @@ export function makePerson(opts = {}) {
     const fob = mesh(new THREE.CapsuleGeometry(0.009, 0.02, 3, 8), mat('#1a1a1c', 0.4)); fob.scale.z = 0.45; fob.position.set(0.01, -0.03, 0.002); fob.rotation.z = 0.4; kg.add(fob);
     kg.position.set(0, -0.11, 0.02); parts.L.wr.add(kg);
   }
+  // an older tenant leans on a walking cane: a curved wooden crook in the hand, a slim shaft to the ground and a rubber tip
+  if (o.cane) {
+    const cg = new THREE.Group(), wood = mat('#5a3a22', 0.45, 0, { physical: true, clearcoat: 0.5 });
+    const shaft = mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.82, 10), wood); shaft.position.y = -0.43; cg.add(shaft);
+    const crook = mesh(new THREE.TorusGeometry(0.04, 0.012, 8, 16, Math.PI), wood); crook.position.set(0.04, -0.02, 0); cg.add(crook);
+    const tip = mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.035, 10), mat('#1a1a1a', 0.9)); tip.position.y = -0.85; cg.add(tip);
+    cg.position.set(0, -0.06, 0.01); parts.R.wr.add(cg); g.userData.cane = cg;
+  }
   // academy instructors carry a stopwatch for timing drills: chrome case, crown button and a white dial
   let stopwatch = null;
   if (o.outfit === 'instructor' && !o.vest && o.stopwatch !== false) {
