@@ -663,6 +663,14 @@ export function makePerson(opts = {}) {
     const shawl = mesh(sg, sm2); shawl.position.y = 0.34; spine.add(shawl);
     const edge = mesh(new THREE.TorusGeometry(0.2 * bulk, 0.012, 6, 24, Math.PI * 1.1), sm2); edge.rotation.set(Math.PI / 2, 0, Math.PI * 0.95); edge.scale.set(1, 0.72, 1); edge.position.y = 0.5; spine.add(edge);
   }
+  // a rescue training dummy: a red webbing drag harness round the chest and over the shoulders, with a grab loop behind the neck
+  if (o.dummy) {
+    const web = mat('#b8261e', 0.7, 0, { physical: true, sheen: 0.3 });
+    const chestB = mesh(new THREE.CylinderGeometry(0.172 * bulk, 0.172 * bulk, 0.04, 26, 1, true), web); chestB.scale.z = 0.7; chestB.position.y = 0.3; spine.add(chestB);
+    for (const sx of [-1, 1]) { const sl = mesh(new THREE.TorusGeometry(0.12, 0.012, 4, 20, Math.PI), web); sl.rotation.set(0, Math.PI / 2, 0); sl.scale.set(1, 1.1, 0.75); sl.position.set(sx * 0.08, 0.36, 0); spine.add(sl); }
+    const grab = mesh(new THREE.TorusGeometry(0.04, 0.01, 5, 14), web); grab.position.set(0, 0.52, -0.1); grab.rotation.x = 0.4; spine.add(grab);
+    const bk = mesh(new THREE.TorusGeometry(0.016, 0.004, 5, 12), mat('#2a2a2a', 0.4, 0.6)); bk.position.set(0, 0.3, 0.124 * bulk); spine.add(bk);
+  }
   // collar and waistband details
   if (o.outfit !== 'turnout') {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
@@ -879,7 +887,7 @@ export function makeHead(o, skin) {
   // Firefighters keep to a moustache at most, since a beard breaks the seal of an air mask.
   {
     const fk = ((o.hair || '').charCodeAt(1) + (o.skin || '').charCodeAt(5) + (o.height * 100 | 0)) % 5;
-    let style = o.beard ?? (o.female || o.height < 1.5 ? null : fk === 0 ? 'mustache' : fk === 1 ? 'beard' : fk === 2 ? 'goatee' : null);
+    let style = o.dummy ? null : o.beard ?? (o.female || o.height < 1.5 ? null : fk === 0 ? 'mustache' : fk === 1 ? 'beard' : fk === 2 ? 'goatee' : null);
     if ((o.outfit === 'turnout' || o.outfit === 'recruit') && style && style !== 'mustache') style = 'mustache';
     if (style) {
       const hp = headG.attributes.position, hn = headG.attributes.normal, picks = [];
@@ -1036,7 +1044,7 @@ export function makeHead(o, skin) {
   const teeth = mesh(bendZ(new THREE.PlaneGeometry(0.022, 0.0024, 12, 1), 18), mat('#ece6d6', 0.35, 0, { physical: true, clearcoat: 0.6 }), false); teeth.position.set(0, -0.0035, -0.0004); up.add(teeth);
   g.userData.lids = lids; g.userData.globes = globes; g.userData.brows = brows; g.userData.mouth = { up, lo, gap, upY: up.position.y, loY: lo.position.y }; g.userData.tears = tears;
   brows.forEach(b => { b.userData.y0 = b.position.y; });
-  if (o.outfit !== 'turnout' || o.helmetOff) { const hr = makeHair(o); g.add(hr); g.userData.hair = hr; }
+  if ((o.outfit !== 'turnout' || o.helmetOff) && !o.dummy) { const hr = makeHair(o); g.add(hr); g.userData.hair = hr; }
   // reading glasses: thin wire frames, two lenses, a bridge and arms back to the ears
   // small gold or silver stud earrings on some women
   if (o.female && o.outfit !== 'turnout' && (o.earrings ?? ((o.hair || '').length + (o.skin || '').charCodeAt(2)) % 3 !== 0)) {
@@ -1046,7 +1054,7 @@ export function makeHead(o, skin) {
   // some adults wear glasses: thin metal or thicker dark frames; on sunny calls a few wear sunglasses instead
   const gh = ((o.hair || '').charCodeAt(4) + (o.skin || '').charCodeAt(6) + (o.shirt || '').charCodeAt(2) + (o.height * 100 | 0)) % 7;
   const casualAdult = (o.outfit === 'casual' || o.outfit === 'instructor') && o.height >= 1.4 && !o.vest;
-  const glassesKind = o.glasses ? 'clear' : (casualAdult && o.glasses !== false) ? (o.day && gh === 1 ? 'sun' : gh === 0 || gh === 4 ? 'clear' : null) : null;
+  const glassesKind = o.dummy ? null : o.glasses ? 'clear' : (casualAdult && o.glasses !== false) ? (o.day && gh === 1 ? 'sun' : gh === 0 || gh === 4 ? 'clear' : null) : null;
   if (glassesKind) {
     const thick = !o.glasses && gh === 4;
     const wire = mat(o.glasses && o.glasses !== true ? o.glasses : glassesKind === 'sun' ? '#141414' : thick ? '#2a1e18' : '#8a7a5a', thick || glassesKind === 'sun' ? 0.45 : 0.3, thick || glassesKind === 'sun' ? 0 : 0.8);
@@ -2935,6 +2943,6 @@ export function addOxygen(person, bottleParent, bottlePos) {
 
 export function makeMannequin() {
   // Rescue dummy: heavy tan canvas body with straps, simplified face.
-  const p = makePerson({ outfit: 'casual', shirt: '#9b7b4e', pants: '#7d633f', skin: '#9b7b4e', hair: '#5d4a30' });
+  const p = makePerson({ outfit: 'casual', shirt: '#9b7b4e', pants: '#7d633f', skin: '#9b7b4e', hair: '#5d4a30', dummy: true, phone: false, cup: false, bag: false, style: 'plain', freckles: false, lipstick: null, beanie: false, scarf: false, gloves: false });
   return p;
 }
