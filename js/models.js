@@ -1877,6 +1877,10 @@ export function pose(person, name, t = 0) {
     if (name === 'wave') {
       // waving someone over: big arm sweeps
       p.R.sh.rotation.set(-2.6, 0, -0.3 - Math.sin(tt * 5) * 0.4); p.R.el.rotation.x = -0.4 - Math.sin(tt * 5) * 0.3;
+      // the wrist flaps with each sweep, the body leans into it and rises onto the toes, and every few seconds the other hand cups the mouth to shout
+      p.R.wr.rotation.set(0, 0, Math.sin(tt * 5 + 0.6) * 0.35); p.spine.rotation.z = -0.06 - Math.sin(tt * 5) * 0.025; p.spine.rotation.x -= 0.04;
+      const toe = Math.max(0, Math.sin(tt * 2.5)) * 0.03; p.hips.position.y += toe; p.LL.an.rotation.x = -toe * 8; p.RL.an.rotation.x = -toe * 8;
+      { const c = (tt + seed * 3) % 5; if (c < 1.6) { const e = Math.sin(c / 1.6 * Math.PI), k = Math.min(1, e * 1.5); p.L.sh.rotation.set(-1.5 * k, 0, 0.1 + 0.35 * k); p.L.el.rotation.set(-2.3 * k, 0, 0); p.L.wr.rotation.set(0, 0, -0.5 * k); p.head.rotation.x -= 0.15 * e; p.spine.rotation.x -= 0.05 * e; } }
     }
     // talking: forearms rise and the hands gesture in time with speech
     if (talk > 0 && name !== 'frantic' && name !== 'wave') {
