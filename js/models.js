@@ -799,6 +799,8 @@ export function makeHead(o, skin) {
     const globe = new THREE.Group(); eye.add(globe); globes.push(globe);
     const ball = sphere(0.0135, mat('#f3efe9', 0.15, 0, { physical: true, clearcoat: 1 }), 16, 12); globe.add(ball);
     const iris = mesh(new THREE.CircleGeometry(0.0068, 24), new THREE.MeshStandardMaterial({ map: TX.iris(o.eyes || '#4a3420'), roughness: 0.3 })); iris.position.z = 0.0132; globe.add(iris);
+    // pupils: wide open in the dark of a night call, smaller in daylight, and narrowed a little when frightened
+    const pupil = mesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: '#050404' }), false); const pr = o.day ? 0.0021 : 0.0031; pupil.scale.set(pr, pr, 1); pupil.position.z = 0.01325; globe.add(pupil); globe.userData.pupil = pupil; pupil.userData.r = pr;
     // clear cornea bulging over the iris catches the light like a real wet eye
     const cornea = mesh(new THREE.SphereGeometry(0.0078, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.4), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0, clearcoat: 1, clearcoatRoughness: 0 }), false);
     cornea.rotation.x = Math.PI / 2; cornea.position.z = 0.0105; globe.add(cornea);
