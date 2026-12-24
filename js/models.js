@@ -692,6 +692,17 @@ export function makePerson(opts = {}) {
     const pouch = sphere(0.075, bagM, 18, 12); pouch.scale.set(1.0, 0.8, 0.38); pouch.position.set(-0.165, 0.06, 0.07); pouch.rotation.y = -0.6; parts.spine.add(pouch);
     const zip = mesh(new THREE.TorusGeometry(0.07, 0.0016, 3, 20, Math.PI * 0.8), mat('#b8b8b0', 0.3, 0.9)); zip.rotation.set(0, -0.6, Math.PI * 0.1); zip.position.set(-0.165, 0.065, 0.074); zip.scale.set(1, 0.55, 1); parts.spine.add(zip);
   }
+  // academy recruits carry a small field notebook and a pen to take notes while the instructor talks
+  let notebook = null;
+  if (o.outfit === 'recruit' && o.notes !== false) {
+    notebook = new THREE.Group();
+    const pad = rbox(0.075, 0.105, 0.01, 0.003, mat('#2e3a28', 0.75)); notebook.add(pad);
+    const pages = rbox(0.07, 0.1, 0.008, 0.002, mat('#efe9d8', 0.9)); pages.position.z = 0.004; notebook.add(pages);
+    const ring = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.07, 6), mat('#9a9a9a', 0.3, 0.9)); ring.rotation.z = Math.PI / 2; ring.position.set(0, 0.052, 0.004); notebook.add(ring);
+    notebook.position.set(0, -0.1, 0.03); notebook.rotation.set(-1.2, 0, 0); parts.L.wr.add(notebook);
+    const pen = mesh(new THREE.CylinderGeometry(0.0035, 0.003, 0.13, 8), mat('#1a2a6a', 0.4)); pen.position.set(0.01, -0.1, 0.03); pen.rotation.set(0.6, 0, 0.3); parts.R.wr.add(pen);
+    notebook.userData.pen = pen; notebook.visible = false; pen.visible = false;
+  }
   // a neighbour who came out holding a takeaway coffee: paper cup with a ribbed sleeve and a domed lid
   let cup = null;
   if ((o.cup ?? (o.outfit === 'casual' && !wantsPhone && hsh > 0.12 && hsh < 0.3)) && o.height >= 1.4) {
@@ -715,7 +726,7 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
-  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
+  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -1246,6 +1257,16 @@ export function pose(person, name, t = 0) {
         p.R.el.rotation.set(-0.15 * pt + p.R.el.rotation.x * (1 - pt), 0, 0); p.R.wr.rotation.set(0, 0, 0);
         handPose(p.R.wr, [0.0, 0.85, 0.9, 0.9], 0.6);
         p.head.rotation.x = -0.18 * pt; p.head.rotation.y *= 1 - pt;
+      }
+    }
+    // recruits standing at the drill take notes: notebook held up in one hand, writing with the other, glancing up between lines
+    if (person.notebook) {
+      const on = name === 'stand' && talk < 0.3; person.notebook.visible = on; person.notebook.userData.pen.visible = on;
+      if (on) {
+        const writing = ((tt + seed) % 9) < 5, scr = writing ? Math.sin(tt * 9) * 0.05 : 0;
+        p.L.sh.rotation.set(-0.7, 0, -0.25); p.L.el.rotation.set(-1.5, 0, 0); p.L.wr.rotation.set(0.2, 0, 0.5);
+        p.R.sh.rotation.set(-0.6, 0, 0.3); p.R.el.rotation.set(-1.7 + scr, 0, 0); p.R.wr.rotation.set(0.3, scr, -0.3);
+        p.head.rotation.x = writing ? 0.45 : 0.05; p.head.rotation.y *= writing ? 0.2 : 1;
       }
     }
     // on cold nights, neighbours now and then rub their hands together and blow into them for warmth
