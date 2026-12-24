@@ -628,6 +628,11 @@ export function makePerson(opts = {}) {
     const sip = mesh(new THREE.CapsuleGeometry(0.002, 0.008, 2, 6), mat('#101010', 0.4)); sip.rotation.z = Math.PI / 2; sip.position.set(0, 0.1125, 0.022); cup.add(sip);
     cup.position.set(0.0, -0.1, 0.035); cup.visible = false; parts.L.wr.add(cup);
   }
+  // a soft contact shadow on the ground under the feet, so people sit on the street instead of floating over it
+  if (!o.worn) {
+    const cs = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#000000', map: TX.glow(), transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    cs.rotation.x = -Math.PI / 2; cs.position.y = 0.012; cs.scale.set(0.62, 0.48, 1); cs.renderOrder = 1; root.add(cs); root.userData.contact = cs;
+  }
   // children are not shrunken adults: a bigger head for their size sitting lower on a shorter neck, and slighter shoulders
   if (o.height < 1.4) {
     const kidHead = 1.3 - Math.max(0, o.height - 1.0) * 0.35;
@@ -972,6 +977,8 @@ export function pose(person, name, t = 0) {
     if (hr.tail) { hr.tail.rotation.z = st.a + breeze; hr.tail.rotation.x = (name === 'frantic' ? Math.sin(tt * 5.2) * 0.15 : 0) + Math.abs(breeze) * 0.5; }
     if (hr.locks) hr.locks.rotation.z = breeze * 0.05;
   }
+  // the contact shadow stretches out under someone lying down
+  { const cs = person.group && person.group.userData.contact; if (cs) { const flat = name === 'lie' || name === 'drag'; cs.scale.set(flat ? 0.58 : 0.62, flat ? 1.9 : 0.48, 1); cs.position.z = flat ? 0.1 : 0; } }
   // the PASS alarm's green lights blink every couple of seconds while the firefighter is moving about
   if (p.spine.userData.passLed) p.spine.userData.passLed.emissiveIntensity = ((tt * 0.55) % 1) < 0.08 ? 2.6 : 0.15;
   // the air mask hanging at a firefighter's chest swings a little as they breathe and move
