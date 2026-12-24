@@ -762,7 +762,7 @@ const L5 = {
     { const op = G.npc({ name: 'Engineer', outfit: 'turnout', skin: '#b07a58', hair: '#2a1a12', helmet: '#151515', tools: false }, -1.8, 12.45, 0, 'pump'); G.label(op, 'Pump operator'); }
     W.collider(-9.2, 1.3, 13.1, 15.7, 'truck');
 
-    const child = MD.makePerson({ outfit: 'pajamas', skin: '#e2b896', hair: '#6b4a2a', shirt: '#4a7ab0', pants: '#2d4f80', height: 1.22, soot: 1, toy: true });
+    const child = MD.makePerson({ outfit: 'pajamas', skin: '#e2b896', hair: '#6b4a2a', shirt: '#4a7ab0', pants: '#2d4f80', height: 1.22, soot: 1, toy: true, footed: true });
     MD.pose(child, 'lie'); W.add(child.group, -3.0, 0, -3.3, Math.PI / 2);
     G.victim(child, { name: 'the boy', pos: V(-3.0, 0, -3.3), weight: 0.85, condition: 100 });
 
@@ -878,7 +878,7 @@ const L5 = {
           delivered = true; G.drop(); G.done('rescue');
           const momN = W.npcs.find(n => n.name === 'Mother'); if (momN) { momN.poseName = 'comfort'; momN.group.position.set(1.75, 0, 9.35); momN.group.rotation.y = 0; }
           G.V.obj.group.visible = false;
-          const c2 = MD.makePerson({ outfit: 'pajamas', skin: '#e2b896', hair: '#6b4a2a', shirt: '#4a7ab0', pants: '#2d4f80', height: 1.22, soot: 1, toy: true });
+          const c2 = MD.makePerson({ outfit: 'pajamas', skin: '#e2b896', hair: '#6b4a2a', shirt: '#4a7ab0', pants: '#2d4f80', height: 1.22, soot: 1, toy: true, footed: true });
           MD.pose(c2, 'lie'); W.add(c2.group, 1.6, 0.8, 10.6, Math.PI / 2); c2.poseName = 'lie'; c2.talk = 0; c2.still = true; W.npcs.push(c2); { const md = W.npcs.find(n => n.name === 'Medic'); if (md) { md.poseName = 'tend'; md.group.position.set(1.9, 0, 11.35); md.group.rotation.y = Math.PI; } } MD.addBlanket(c2, '#2c4a7a'); MD.addOxygen(c2, W.root, V(2.05, 0.92, 9.4));
           G.S.childCondition = Math.round(G.V.condition);
           G.radio('Medic', `I've got him. He's breathing. ${G.V.condition > 50 ? 'He\'s going to make it.' : 'It\'s close, but we\'ve got a pulse.'} Go put that fire out!`);

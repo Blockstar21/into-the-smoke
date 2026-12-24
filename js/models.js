@@ -591,6 +591,13 @@ export function makePerson(opts = {}) {
         const tn = sphere(tr * 0.7, nailF, 6, 4); tn.scale.set(1, 0.3, 1); tn.position.set(tx * -side, -0.034, tz + tr * 0.4); shoe.add(tn);
       });
       for (const sx of [-1, 1]) { const ab = sphere(0.012, skin, 8, 6); ab.position.set(sx * 0.028, 0.0, -0.01); shoe.add(ab); }
+      // small children often sleep in footed pyjamas: the fabric carries on over the foot, with a grippy dotted sole
+      if (o.footed) {
+        const up2 = mesh(lathe([[0, 0], [0.034, 0.012], [0.043, 0.06], [0.04, 0.13], [0.035, 0.165], [0, 0.178]], 18), pantsM);
+        up2.rotation.x = Math.PI / 2; up2.position.set(0, -0.028, -0.045); up2.scale.set(1, 1, 0.62); shoe.add(up2);
+        const dotM = mat('#d8d0c0', 0.8);
+        for (let k = 0; k < 7; k++) { const d = sphere(0.006, dotM, 6, 4); d.scale.y = 0.35; d.position.set(((k % 2) - 0.5) * 0.024, -0.052, -0.02 + k * 0.022); shoe.add(d); }
+      }
       // a parent who grabbed a robe on the way out has slipped on soft fleece slippers too
       if ((o.robe || o.slippers) && !o.soot && o.height >= 1.4) {
         const fleece = mat(o.slippers || '#cfc4b8', 0.98, 0, { physical: true, sheen: 1, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: 0.8 });
