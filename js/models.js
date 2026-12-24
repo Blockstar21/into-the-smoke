@@ -350,6 +350,7 @@ export function makePerson(opts = {}) {
   // bystanders dressed for a night outside: a hoodie, an open jacket, or a ball cap, picked from their look
   if (o.outfit === 'casual' && o.height >= 1.4) {
     const style = o.style ?? ['hoodie', 'jacket', 'plain', 'hoodie', 'jacket'][Math.floor(hsh * 997) % 5];
+    root.userData.style = style;
     if (style === 'hoodie') {
       const hood = mesh(clothFolds(lathe([[0.07, 0.47], [0.11, 0.5], [0.12, 0.54], [0.09, 0.58]], 22), [[0.52, 0.04, 2]], 0.006), shirtM);
       hood.scale.set(1.1, 1, 1.1); hood.position.z = -0.035; spine.add(hood);
@@ -1113,7 +1114,7 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
-  return { group: root, parts, soleGlow, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, stopwatch, hugsToy: !!o.toy, bottle, pike: !!o.pikePole, onCall: !!o.onCall, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
+  return { group: root, parts, soleGlow, hoodie: root.userData.style === 'hoodie', kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, stopwatch, hugsToy: !!o.toy, bottle, pike: !!o.pikePole, onCall: !!o.onCall, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -1645,6 +1646,9 @@ export function pose(person, name, t = 0) {
       } else if (v === 1) { // hands on hips
         for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(0.15, 0, sgn * 0.55); S.el.rotation.set(-1.5, 0, 0); S.wr.rotation.set(-0.3, 0, sgn * 0.3); }
         p.spine.rotation.x -= 0.03;
+      } else if (v === 2 && person.hoodie) { // hands tucked into the hoodie's front pocket, elbows in, shoulders a little hunched
+        for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(-0.28, 0, sgn * 0.12); S.el.rotation.set(-0.95, sgn * 0.55, 0); S.wr.rotation.set(0, 0, sgn * -0.4); }
+        p.spine.rotation.x += 0.04; p.head.rotation.x += 0.03;
       } else if (v === 2) { // hands clasped behind the back
         for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(0.45, 0, sgn * 0.12); S.el.rotation.set(-0.7, sgn * -0.5, 0); }
         p.spine.rotation.x -= 0.04; p.head.rotation.x -= 0.03;
