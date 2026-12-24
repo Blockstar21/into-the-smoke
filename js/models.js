@@ -180,6 +180,15 @@ export function makePerson(opts = {}) {
       const pk = rbox(0.11, 0.13, 0.035, 0.012, M.turnout); at(pk, sx * 0.12, -0.12, 0.112 * bulk, 0, -sx * 0.35); spine.add(pk);
       const pf = rbox(0.12, 0.035, 0.04, 0.01, M.turnout); at(pf, sx * 0.12, -0.05, 0.116 * bulk, 0.12, -sx * 0.35); spine.add(pf);
     }
+    // PASS motion alarm clipped to the right shoulder strap: a small rounded black unit with two green status LEDs that blink
+    if (o.worn !== true) {
+      const pass = new THREE.Group(); pass.position.set(-0.09, 0.3, 0.13 * bulk); pass.rotation.x = -0.15;
+      const pb = mesh(new THREE.CapsuleGeometry(0.018, 0.03, 4, 10), mat('#18181a', 0.5)); pb.scale.set(1, 1, 0.55); pass.add(pb);
+      const bump = sphere(0.009, mat('#d8b020', 0.5), 8, 6); bump.scale.set(1, 1, 0.5); bump.position.set(0, 0.01, 0.008); pass.add(bump);
+      const ledM = new THREE.MeshStandardMaterial({ color: '#103010', emissive: '#30ff60', emissiveIntensity: 0.2 });
+      for (const sx of [-1, 1]) { const led = sphere(0.0032, ledM, 6, 4); led.position.set(sx * 0.008, -0.016, 0.009); pass.add(led); }
+      spine.add(pass); spine.userData.passLed = ledM;
+    }
     // radio strap across the chest, radio holster and lapel mic
     // tooled leather radio strap with a brass buckle and keeper
     const rlt = TX.leather();
@@ -941,6 +950,8 @@ export function pose(person, name, t = 0) {
     if (hr.tail) { hr.tail.rotation.z = st.a + breeze; hr.tail.rotation.x = (name === 'frantic' ? Math.sin(tt * 5.2) * 0.15 : 0) + Math.abs(breeze) * 0.5; }
     if (hr.locks) hr.locks.rotation.z = breeze * 0.05;
   }
+  // the PASS alarm's green lights blink every couple of seconds while the firefighter is moving about
+  if (p.spine.userData.passLed) p.spine.userData.passLed.emissiveIntensity = ((tt * 0.55) % 1) < 0.08 ? 2.6 : 0.15;
   // the air mask hanging at a firefighter's chest swings a little as they breathe and move
   if (p.spine.userData.mask) { const mk = p.spine.userData.mask; mk.rotation.z = 0.12 + Math.sin(tt * 1.1) * 0.05 + (p.spine.rotation.z || 0) * -1.2; mk.rotation.x = -0.25 + Math.sin(tt * 1.6) * 0.03; }
   const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump' || name === 'comfort' || name === 'tend';
