@@ -475,6 +475,14 @@ export function makePerson(opts = {}) {
     const sh = new THREE.Group(); sh.position.set(side * 0.19 * bulk * shoulderW, 0.46, 0); spine.add(sh);
     const delt = sphere(0.058 * bulk, shirtM, 16, 12); delt.scale.set(1, 0.9, 0.9); delt.position.y = -0.01; sh.add(delt);
     sh.add(limb(0.29, [0.05 * bulk, 0.052 * bulk, 0.047 * bulk, 0.042 * bulk, 0.039 * bulk], isSkinArm ? skin : shirtM));
+    // a round embroidered department patch high on the left sleeve of the turnout coat: red twill, a gold stitched rim and lettering
+    if (o.outfit === 'turnout' && side === -1) {
+      const pg = new THREE.Group(); pg.position.set(-0.054 * bulk - 0.004, -0.085, 0.0); pg.rotation.y = -Math.PI / 2; sh.add(pg);
+      const pt = TX.label(['ENGINE', '3'], { w: 128, h: 128, fg: '#f2d470', bg: '#8a1a16', weight: 800 });
+      const disc = mesh(new THREE.CircleGeometry(0.034, 24), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.85 }), false); pg.add(disc);
+      const rim = mesh(new THREE.TorusGeometry(0.034, 0.003, 5, 26), mat('#d8b040', 0.5, 0.3)); rim.position.z = 0.0008; pg.add(rim);
+      const pb = disc.geometry.attributes.position; for (let k = 0; k < pb.count; k++) { const xx = pb.getX(k); pb.setZ(k, -xx * xx * 6); } disc.geometry.computeVertexNormals();
+    }
     if (o.outfit === 'turnout') {
       for (const [y, m] of [[-0.19, M.reflect], [-0.205, M.silverTape], [-0.22, M.reflect]]) { const bnd = mesh(new THREE.CylinderGeometry(0.062, 0.061, 0.014, 18, 1, true), m); bnd.position.y = y; bnd.scale.z = 0.86; sh.add(bnd); }
     }
