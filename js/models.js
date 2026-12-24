@@ -653,6 +653,10 @@ export function makeHead(o, skin) {
     // eyelids: an upper shell that closes over the ball
     const lid = mesh(new THREE.SphereGeometry(0.0145, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), skinM); lid.rotation.x = 0.25; eye.add(lid); lids.push(lid);
     const lower = mesh(new THREE.SphereGeometry(0.0143, 16, 8, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.2), skinM); eye.add(lower);
+    // the fold of skin above the upper lid, and a soft bag under the eye that deepens with age
+    const crease = mesh(new THREE.TorusGeometry(0.0158, 0.0011, 5, 18, Math.PI * 0.78), skinM); crease.rotation.z = Math.PI * 0.11; crease.position.set(0, 0.0012, 0.0075); crease.scale.set(1.05, 0.8, 1); eye.add(crease);
+    const ageN = o.age ?? (o.outfit === 'turnout' || o.outfit === 'instructor' ? 2 : 1);
+    if (ageN >= 1 && o.height >= 1.4) { const bag = mesh(new THREE.TorusGeometry(0.0152, 0.0009 + ageN * 0.0003, 5, 16, Math.PI * 0.62), skinM); bag.rotation.z = Math.PI * 1.19; bag.position.set(0, -0.0012, 0.0082); bag.scale.set(1.05, 0.7, 1); eye.add(bag); }
     // brows
     const browShape = new THREE.Shape(); browShape.moveTo(-0.019, -0.002); browShape.quadraticCurveTo(0, 0.005, 0.019, 0.001); browShape.lineTo(0.017, 0.005); browShape.quadraticCurveTo(0, 0.009, -0.018, 0.003);
     const brow = mesh(new THREE.ExtrudeGeometry(browShape, { depth: 0.0015, bevelEnabled: false }), mat(o.hair || '#2b1d14', 0.9, 0, { transparent: true, opacity: 0.55 }));
