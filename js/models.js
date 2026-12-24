@@ -1374,6 +1374,13 @@ export function pose(person, name, t = 0) {
       if (person.holdHand === 'L') { p.L.sh.rotation.set(0.05, 0, 0.32); p.L.el.rotation.set(-0.25, 0, 0); p.L.wr.rotation.set(0, 0, 0.2); handPose(p.L.wr, [0.5, 0.55, 0.6, 0.6], 0.4); }
       else { p.R.sh.rotation.set(-0.15, 0, -0.75); p.R.el.rotation.set(-0.2, 0, 0); p.R.wr.rotation.set(0, 0, -0.3); handPose(p.R.wr, [0.5, 0.55, 0.6, 0.6], 0.4); p.head.rotation.y = 0.25; }
     }
+    // small children can't stand still: they sway side to side, bob up on their toes and look around quickly
+    if (person.kid && name === 'stand') {
+      const sw2 = Math.sin(tt * 1.4) * 0.06, bob = Math.max(0, Math.sin(tt * 3.1)) * (((tt * 0.3) % 1) < 0.35 ? 1 : 0);
+      p.hips.position.x += sw2 * 0.4; p.hips.rotation.z += sw2 * 0.5; p.spine.rotation.z -= sw2 * 0.6; p.hips.position.y += bob * 0.025;
+      p.LL.an.rotation.x -= bob * 0.35; p.RL.an.rotation.x -= bob * 0.35;
+      p.head.rotation.y += Math.sin(tt * 0.9) * 0.3; p.head.rotation.x += person.holdHand ? -0.25 : 0;
+    }
     // older people stand with a gentle stoop: upper back rounded, head carried forward, knees a little soft
     if (person.elder && (name === 'stand' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'comfort')) {
       p.spine.rotation.x += 0.12; p.neck.rotation.x = (p.neck.rotation.x || 0) + 0.1; p.head.rotation.x -= 0.12;
