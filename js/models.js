@@ -842,6 +842,13 @@ export function makePerson(opts = {}) {
       const stripe = mesh(new THREE.CylinderGeometry(0.0345, 0.0345, 0.02, 12, 1, true), mat(o.towelStripe || '#3a6a9a', 0.95)); stripe.scale.z = 0.31; stripe.position.set(x - rz * 0.1, 0.49 - len + 0.03, 0.12 * bulk + 0.012); stripe.rotation.z = rz; spine.add(stripe);
     }
   }
+  // some women out in everyday clothes wear a fine gold chain resting on the collarbones with a small pendant at the front
+  if (o.outfit === 'casual' && o.female && o.height >= 1.4 && !o.dummy && (o.necklace ?? ((hsh * 17) % 1 < 0.45))) {
+    const gold = mat('#d8b050', 0.25, 1);
+    const ch = mesh(new THREE.TorusGeometry(0.072, 0.0012, 4, 40), gold); ch.rotation.x = Math.PI / 2 - 0.55; ch.scale.set(1, 1.05, 1); ch.position.set(0, 0.47, 0.05); spine.add(ch);
+    const pend = (hsh * 31) % 1 < 0.5 ? mesh(new THREE.SphereGeometry(0.0055, 10, 8), mat('#e8f0f8', 0.05, 0, { physical: true, clearcoat: 1, transmission: 0 })) : mesh(new THREE.TorusGeometry(0.006, 0.0018, 6, 14), gold);
+    pend.position.set(0, 0.428, 0.118 * bulk + 0.004); spine.add(pend);
+  }
   // collar and waistband details
   if (o.outfit !== 'turnout') {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
