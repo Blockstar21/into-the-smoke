@@ -701,6 +701,17 @@ export function makePerson(opts = {}) {
     const pouch = sphere(0.075, bagM, 18, 12); pouch.scale.set(1.0, 0.8, 0.38); pouch.position.set(-0.165, 0.06, 0.07); pouch.rotation.y = -0.6; parts.spine.add(pouch);
     const zip = mesh(new THREE.TorusGeometry(0.07, 0.0016, 3, 20, Math.PI * 0.8), mat('#b8b8b0', 0.3, 0.9)); zip.rotation.set(0, -0.6, Math.PI * 0.1); zip.position.set(-0.165, 0.065, 0.074); zip.scale.set(1, 0.55, 1); parts.spine.add(zip);
   }
+  // academy instructors carry a stopwatch for timing drills: chrome case, crown button and a white dial
+  let stopwatch = null;
+  if (o.outfit === 'instructor' && !o.vest && o.stopwatch !== false) {
+    stopwatch = new THREE.Group();
+    const cs = mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.012, 24), mat('#c8ccd0', 0.2, 1)); cs.rotation.x = Math.PI / 2; stopwatch.add(cs);
+    const dial = mesh(new THREE.CircleGeometry(0.02, 24), mat('#f4f2ec', 0.4), false); dial.position.z = 0.0062; stopwatch.add(dial);
+    const hand = mesh(new THREE.PlaneGeometry(0.0015, 0.017), mat('#c02020', 0.5), false); hand.position.set(0, 0.006, 0.0065); stopwatch.add(hand); stopwatch.userData.hand = hand;
+    const crown = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.008, 8), mat('#c8ccd0', 0.2, 1)); crown.position.y = 0.028; stopwatch.add(crown);
+    const loop = mesh(new THREE.TorusGeometry(0.006, 0.0015, 4, 10), mat('#c8ccd0', 0.2, 1)); loop.position.y = 0.036; stopwatch.add(loop);
+    stopwatch.position.set(0, -0.085, 0.03); stopwatch.rotation.x = -1.4; parts.R.wr.add(stopwatch);
+  }
   // academy recruits carry a small field notebook and a pen to take notes while the instructor talks
   let notebook = null;
   if (o.outfit === 'recruit' && o.notes !== false) {
@@ -735,7 +746,7 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
-  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
+  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, stopwatch, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -1275,6 +1286,15 @@ export function pose(person, name, t = 0) {
         p.R.el.rotation.set(-0.15 * pt + p.R.el.rotation.x * (1 - pt), 0, 0); p.R.wr.rotation.set(0, 0, 0);
         handPose(p.R.wr, [0.0, 0.85, 0.9, 0.9], 0.6);
         p.head.rotation.x = -0.18 * pt; p.head.rotation.y *= 1 - pt;
+      }
+    }
+    // instructors glance at the stopwatch now and then, the second hand sweeping round
+    if (person.stopwatch) {
+      person.stopwatch.userData.hand.position.set(Math.sin(tt * 1.047) * 0.006, Math.cos(tt * 1.047) * 0.006, 0.0065); person.stopwatch.userData.hand.rotation.z = -tt * 1.047;
+      const sc = ((tt + seed * 4) % 15) / 15, st2 = sc > 0.86 ? Math.sin((sc - 0.86) / 0.14 * Math.PI) : 0;
+      if (st2 > 0 && talk < 0.1 && (name === 'arms_folded' || name === 'stand')) {
+        p.R.sh.rotation.set(-0.85 * st2 + p.R.sh.rotation.x * (1 - st2), 0, -0.1 * st2 + p.R.sh.rotation.z * (1 - st2)); p.R.el.rotation.set(-1.8 * st2 + p.R.el.rotation.x * (1 - st2), 0, 0); p.R.wr.rotation.set(0.5 * st2, 0, 0);
+        p.head.rotation.x = 0.4 * st2; p.head.rotation.y = -0.2 * st2;
       }
     }
     // recruits standing at the drill take notes: notebook held up in one hand, writing with the other, glancing up between lines
