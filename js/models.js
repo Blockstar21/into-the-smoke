@@ -768,8 +768,11 @@ export function makePerson(opts = {}) {
   }
   // a blanket wrapped round the shoulders of someone who got out in their nightclothes
   if (o.shawl) {
-    const sm2 = mat(o.shawl, 0.97, 0, { physical: true, sheen: 0.7, sheenColor: new THREE.Color(o.shawl).lerp(new THREE.Color('#ffffff'), 0.5), side: THREE.DoubleSide });
-    const sg = new THREE.SphereGeometry(0.235 * bulk, 30, 14, Math.PI * 0.5 + 0.5, Math.PI * 2 - 1.0, Math.PI * 0.12, Math.PI * 0.6);
+    // EMS hands out foil emergency blankets: crinkled metallic gold on the outside and silver inside, catching the light in sharp facets
+    const foil = o.shawl === 'foil';
+    const sm2 = foil ? new THREE.MeshPhysicalMaterial({ color: '#d8b050', metalness: 0.95, roughness: 0.22, side: THREE.DoubleSide, flatShading: true }) : mat(o.shawl, 0.97, 0, { physical: true, sheen: 0.7, sheenColor: new THREE.Color(o.shawl).lerp(new THREE.Color('#ffffff'), 0.5), side: THREE.DoubleSide });
+    const sg = new THREE.SphereGeometry(0.235 * bulk, foil ? 40 : 30, foil ? 18 : 14, Math.PI * 0.5 + 0.5, Math.PI * 2 - 1.0, Math.PI * 0.12, Math.PI * 0.6);
+    if (foil) { const fp2 = sg.attributes.position; for (let i = 0; i < fp2.count; i++) { const n2 = Math.sin(i * 12.9898) * 43758.5453; const j = (n2 - Math.floor(n2) - 0.5) * 0.018; fp2.setXYZ(i, fp2.getX(i) * (1 + j), fp2.getY(i) + j * 0.3, fp2.getZ(i) * (1 + j)); } }
     const sp = sg.attributes.position; for (let i = 0; i < sp.count; i++) { const y = sp.getY(i), x = sp.getX(i), z = sp.getZ(i); const k = y < 0 ? 1 - y * 0.25 : 1; sp.setXYZ(i, x * k, y * 1.6, z * k * 0.72 + Math.sin(x * 40 + y * 25) * 0.004); }
     sg.computeVertexNormals();
     const shawl = mesh(sg, sm2); shawl.position.y = 0.34; spine.add(shawl);
