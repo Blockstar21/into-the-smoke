@@ -603,7 +603,18 @@ export function makeHead(o, skin) {
   // the face gets its own painted skin: blush, lips, eye shadows, brows, stubble and age lines
   const ft = TX.face(o.skin || '#c58c66', { male: !o.female, stubble: o.stubble ?? (!o.female && o.height > 1.5), age: o.age ?? (o.outfit === 'turnout' || o.outfit === 'instructor' ? 2 : 1), hair: o.hair, soot: o.soot ?? (o.outfit === 'turnout' ? 1 : 0) });
   const faceM = new THREE.MeshPhysicalMaterial({ map: ft.map, normalMap: ft.normalMap, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#ffb8a0'), clearcoat: 0.08, clearcoatRoughness: 0.6, emissive: new THREE.Color(o.skin || '#c58c66').multiplyScalar(0.05), color: new THREE.Color('#ffffff').lerp(new THREE.Color(o.skin || '#c58c66'), 0.1) });
-  g.add(mesh(headGeometry(o.female), faceM));
+  const headG = headGeometry(o.female); g.add(mesh(headG, faceM));
+  // tear tracks: thin wet streaks from the lower lids down the cheeks, laid on the face surface;
+  // hidden until someone is crying (pose() shows them for frightened victims and family at the stretcher)
+  const tears = [];
+  {
+    const hp = headG.attributes.position, surfZ = (x, y) => { let best = 0, bd = 1e9; for (let i = 0; i < hp.count; i++) { const z = hp.getZ(i); if (z < 0.03) continue; const d = (hp.getX(i) - x) ** 2 + (hp.getY(i) - y) ** 2; if (d < bd) { bd = d; best = z; } } return best; };
+    const tearM = mat('#ffffff', 0.04, 0, { physical: true, clearcoat: 1, transparent: true, opacity: 0.35, depthWrite: false });
+    for (const sx of [-1, 1]) {
+      const pts = []; for (let k = 0; k <= 7; k++) { const t = k / 7, x = sx * (0.029 + t * 0.007 + Math.sin(t * 5) * 0.0015), y = 0.003 - t * 0.045; pts.push(new THREE.Vector3(x, y, surfZ(x, y) + 0.0009)); }
+      const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.0011, 4); const tr = mesh(tg, tearM, false); tr.visible = false; g.add(tr); tears.push(tr);
+    }
+  }
   const lips = mat(new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#a0403a'), 0.3).getStyle(), 0.35, 0, { physical: true, clearcoat: 0.4, clearcoatRoughness: 0.3 });
   // lips: an upper lip with a cupid's bow and a fuller lower lip, each wrapped round the curve of the face
   const lipGeo = (upper) => {
@@ -675,7 +686,7 @@ export function makeHead(o, skin) {
   const gapG = bendZ(new THREE.CircleGeometry(1, 24).scale(0.0165, 1, 1), 18);
   const gap = mesh(gapG, mat('#2a0e0e', 0.9), false); gap.position.set(0, -0.049, 0.0962); gap.scale.y = 0.0005; g.add(gap);
   const teeth = mesh(bendZ(new THREE.PlaneGeometry(0.022, 0.0024, 12, 1), 18), mat('#ece6d6', 0.35, 0, { physical: true, clearcoat: 0.6 }), false); teeth.position.set(0, -0.0035, -0.0004); up.add(teeth);
-  g.userData.lids = lids; g.userData.globes = globes; g.userData.brows = brows; g.userData.mouth = { up, lo, gap, upY: up.position.y, loY: lo.position.y };
+  g.userData.lids = lids; g.userData.globes = globes; g.userData.brows = brows; g.userData.mouth = { up, lo, gap, upY: up.position.y, loY: lo.position.y }; g.userData.tears = tears;
   brows.forEach(b => { b.userData.y0 = b.position.y; });
   if (o.outfit !== 'turnout') { const hr = makeHair(o); g.add(hr); g.userData.hair = hr; }
   // reading glasses: thin wire frames, two lenses, a bridge and arms back to the ears
@@ -809,6 +820,7 @@ export function pose(person, name, t = 0) {
     const worry = name === 'frantic' ? 1 : name === 'comfort' ? 0.75 : name === 'wave' ? 0.5 : (person.worry || 0);
     const bw = (fd._bw ?? 0) + (worry - (fd._bw ?? 0)) * 0.08; fd._bw = bw;
     (fd.brows || []).forEach(b => { b.position.y = b.userData.y0 + lift; b.rotation.z = -(b.userData.sx || 1) * bw * 0.22; });
+    if (fd.tears) { const cry = bw > 0.6 && !person.noTears; fd.tears.forEach(tr => { tr.visible = cry; }); }
   }
   // hair: the ponytail swings with head turns and steps and lifts in the breeze; locks stir a little
   if (fd && fd.hair) {
