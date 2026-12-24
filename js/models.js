@@ -331,7 +331,18 @@ export function makePerson(opts = {}) {
     for (const sx of [-1, 1]) { const lap = mesh(new THREE.TorusGeometry(0.11, 0.018, 6, 16, Math.PI * 0.55), rm); at(lap, sx * 0.02, 0.4, 0.06); lap.rotation.set(0.3, 0, sx > 0 ? -1.2 : 1.2 + Math.PI * 0.45); spine.add(lap); }
   }
   const neck = new THREE.Group(); neck.position.y = 0.53; spine.add(neck);
-  const neckMesh = capsule(0.05, 0.06, skin); neckMesh.position.y = 0.04; neck.add(neckMesh);
+  // neck: a shaped column (fuller where it meets the shoulders, slimmer under the jaw), with the two long
+  // muscles running from behind the ears down to the collarbone notch, and an Adam's apple on grown men
+  const neckMesh = mesh(lathe([[0.064, -0.025], [0.058, 0.005], [0.05, 0.04], [0.047, 0.075], [0.048, 0.105], [0.044, 0.13], [0.02, 0.14], [0, 0.141]], 22), skin);
+  neckMesh.scale.z = 0.94; neck.add(neckMesh);
+  { const scmM = skin;
+    for (const sx of [-1, 1]) {
+      const a = new THREE.Vector3(sx * 0.036, 0.118, -0.012), b = new THREE.Vector3(sx * 0.011, 0.0, 0.046);
+      const scm = capsule(0.0085, a.distanceTo(b), scmM, 8); scm.position.copy(a).add(b).multiplyScalar(0.5);
+      scm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize()); scm.scale.set(1, 1, 0.75); neck.add(scm);
+    }
+    if (!o.female && o.height >= 1.5) { const ap = sphere(0.0085, skin, 10, 8); ap.scale.set(0.9, 1.3, 0.8); ap.position.set(0, 0.07, 0.042); neck.add(ap); }
+  }
   const head = new THREE.Group(); head.position.y = 0.11; neck.add(head);
   const face = makeHead(o, skin);
   face.position.y = 0.06; head.add(face);
