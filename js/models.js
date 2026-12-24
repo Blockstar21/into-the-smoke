@@ -994,6 +994,12 @@ export function pose(person, name, t = 0) {
     if (name === 'tend') handPose(p.R.wr, [0.05, 0.08, 0.7, 0.8], 0.2);
     if (name === 'comfort') { handPose(p.R.wr, [0.15, 0.18, 0.2, 0.25], 0.15); handPose(p.L.wr, [0.55, 0.6, 0.65, 0.7], 0.4); }
     if (talk > 0.1 && name !== 'arms_folded' && name !== 'frantic') { const g = (Math.sin(tt * 3.3) * 0.5 + 0.5) * 0.25; handPose(p.L.wr, [0.1 + g, 0.15 + g, 0.2 + g, 0.25 + g], 0.2); if (name !== 'point') handPose(p.R.wr, [0.12 + g, 0.15 + g, 0.2 + g, 0.25 + g], 0.2); }
+    // a firefighter talking on the radio keys the lapel mic on their chest, chin tucked toward it
+    if (talk > 0.1 && p.spine.userData.mask && (name === 'stand' || name === 'point')) {
+      p.R.sh.rotation.set(-0.75, 0.2, 0.62); p.R.el.rotation.set(-2.15, 0, 0); p.R.wr.rotation.set(0.2, 0, 0.4);
+      handPose(p.R.wr, [0.55, 0.7, 0.8, 0.85], 0.15);
+      p.head.rotation.y = 0.32; p.head.rotation.x = 0.2; p.neck.rotation.y = 0.1;
+    }
   } else if (name === 'kneel') {
     p.hips.position.y = 0.5; p.spine.rotation.x = 0.35 + br * 0.02;
     p.LL.hp.rotation.x = -1.5; p.LL.kn.rotation.x = 1.5; p.RL.hp.rotation.x = 0.2; p.RL.kn.rotation.x = 1.9; p.RL.an.rotation.x = 0.6;
