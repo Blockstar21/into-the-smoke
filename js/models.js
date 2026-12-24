@@ -345,6 +345,16 @@ export function makePerson(opts = {}) {
       const btn = sphere(0.008, capM, 6, 4); btn.position.set(0, 0.165, -0.004);
       capParts = [crown, brim, btn];
     }
+    // a few people in hoodies have pulled the hood up against the night cold, framing the face
+    if (style === 'hoodie' && !o.day && !capParts && (o.hoodUp ?? (hsh > 0.86))) {
+      const hm2 = shirtM.clone(); hm2.side = THREE.DoubleSide;
+      const hoodG = new THREE.SphereGeometry(0.128, 28, 16, Math.PI * 0.5 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.78);
+      const hp2 = hoodG.attributes.position; for (let i = 0; i < hp2.count; i++) { const y = hp2.getY(i); if (y < 0) hp2.setY(i, y * 1.5); hp2.setZ(i, hp2.getZ(i) - 0.01 + Math.sin(hp2.getX(i) * 60 + y * 40) * 0.0015); }
+      hoodG.computeVertexNormals();
+      const hoodUp = mesh(hoodG, hm2); hoodUp.position.set(0, 0.02, -0.012); hoodUp.scale.set(0.98, 1.05, 1.06);
+      const rim2 = mesh(new THREE.TorusGeometry(0.1, 0.011, 6, 22, Math.PI * 1.2), hm2); rim2.rotation.set(0, 0, -Math.PI * 0.1); rim2.position.set(0, -0.005, 0.085); rim2.scale.set(0.95, 1.2, 1);
+      capParts = [hoodUp, rim2];
+    }
     // on a cold night some people pulled on a knit beanie (ribbed cuff, sometimes a pom-pom) or wrapped a scarf
     const wool = ['#7a1e22', '#2a3a5a', '#4a4a46', '#b8a888', '#2e4a34'][Math.floor(hsh * 71) % 5];
     if (!o.day && !capParts && ((hsh > 0.15 && hsh < 0.35) || o.beanie)) {
