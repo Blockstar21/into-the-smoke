@@ -257,7 +257,17 @@ export function makePerson(opts = {}) {
     // the top of the turnout pants sits high at the waist
     const waist = mesh(lathe([[0.152, -0.04], [0.158, 0.04], [0.156, 0.07]], 24), M.turnout); waist.scale.set(bulk, 1, 0.66 * bulk); spine.add(waist);
   } else if (o.outfit === 'instructor') {
-    const badge = rbox(0.05, 0.06, 0.01, 0.006, mat('#d7b44a', 0.3, 1)); at(badge, -0.08, 0.38, 0.105); spine.add(badge);
+    // shield-shaped metal badge, a name tape over the right pocket, and (for instructors) a whistle on a lanyard
+    const bsh = new THREE.Shape(); bsh.moveTo(0, 0.034); bsh.quadraticCurveTo(0.02, 0.03, 0.024, 0.018); bsh.lineTo(0.022, -0.006); bsh.quadraticCurveTo(0.016, -0.026, 0, -0.034); bsh.quadraticCurveTo(-0.016, -0.026, -0.022, -0.006); bsh.lineTo(-0.024, 0.018); bsh.quadraticCurveTo(-0.02, 0.03, 0, 0.034);
+    const badge = mesh(new THREE.ExtrudeGeometry(bsh, { depth: 0.003, bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, curveSegments: 10 }), mat('#d7b44a', 0.25, 1)); at(badge, -0.08, 0.38, 0.104); spine.add(badge);
+    const star = mesh(new THREE.CircleGeometry(0.008, 5), mat('#b8952a', 0.3, 1)); at(star, -0.08, 0.38, 0.1095); spine.add(star);
+    for (const sx of [-1, 1]) { const pk = mesh(new THREE.CylinderGeometry(0.166 * bulk, 0.166 * bulk, 0.07, 8, 1, true, sx > 0 ? 0.25 : -0.85, 0.6), shirtM); pk.scale.z = 0.62; pk.position.y = 0.3; spine.add(pk); }
+    if (!o.vest) {
+      const nt = TX.label([String(o.name || 'INSTRUCTOR').toUpperCase().slice(0, 10)], { w: 256, h: 48, fg: '#e8e2d0', bg: '#141a24', weight: 700 });
+      const tape = mesh(new THREE.PlaneGeometry(0.1, 0.02), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.8 }), false); at(tape, 0.085, 0.385, 0.106); spine.add(tape);
+      const cord = mesh(new THREE.TorusGeometry(0.1, 0.0025, 4, 24), mat('#c8202a', 0.7)); cord.rotation.x = -1.15; cord.scale.set(0.75, 1.3, 1); cord.position.set(0, 0.42, 0.05); spine.add(cord);
+      const wh = capsule(0.008, 0.026, mat('#c0c4c8', 0.2, 1), 8); wh.rotation.z = Math.PI / 2; at(wh, 0.0, 0.29, 0.112 * bulk); spine.add(wh);
+    }
   }
 
   if (o.outfit !== 'turnout') {
@@ -347,6 +357,11 @@ export function makePerson(opts = {}) {
     sh.add(limb(0.29, [0.05 * bulk, 0.052 * bulk, 0.047 * bulk, 0.042 * bulk, 0.039 * bulk], isSkinArm ? skin : shirtM));
     if (o.outfit === 'turnout') {
       for (const [y, m] of [[-0.19, M.reflect], [-0.205, M.silverTape], [-0.22, M.reflect]]) { const bnd = mesh(new THREE.CylinderGeometry(0.062, 0.061, 0.014, 18, 1, true), m); bnd.position.y = y; bnd.scale.z = 0.86; sh.add(bnd); }
+    }
+    if (o.outfit === 'instructor' || o.outfit === 'recruit') {
+      const pt = TX.label([o.vest ? 'EMS' : 'FIRE', o.vest ? 'MEDIC' : 'ACADEMY'], { w: 128, h: 128, fg: '#e8c84a', bg: o.vest ? '#1a3a6a' : '#7a1a1a', weight: 800 });
+      const patch = mesh(new THREE.CircleGeometry(0.03, 20), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.8 }), false); patch.position.set(side * 0.053 * bulk, -0.08, 0); patch.rotation.y = side * Math.PI / 2; sh.add(patch);
+      const rim = mesh(new THREE.TorusGeometry(0.03, 0.0025, 4, 20), mat('#e8c84a', 0.6)); rim.position.copy(patch.position); rim.rotation.y = side * Math.PI / 2; sh.add(rim);
     }
     const el = new THREE.Group(); el.position.y = -0.29; sh.add(el);
     const elbow = sphere(0.04 * bulk, shirtM, 12, 10); el.add(elbow);
