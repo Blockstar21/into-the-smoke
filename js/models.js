@@ -1259,6 +1259,14 @@ export function makeHead(o, skin) {
       const stem = capsule(0.0021, 0.013, bm, 6); stem.position.set(sx * 0.0885, -0.009, 0.003); stem.rotation.z = sx * 0.12; stem.rotation.x = -0.15; g.add(stem);
     }
   }
+  // older women with reading glasses keep them on a beaded chain that loops from both arms of the frame round the back of the neck
+  if (glassesKind && glassesKind !== 'sun' && o.female && (o.age || 0) >= 3) {
+    const pts = []; for (let k = 0; k <= 24; k++) { const u = k / 24, an = (u - 0.5) * Math.PI; pts.push(new THREE.Vector3(Math.sin(an) * 0.093, 0.005 - Math.sin(u * Math.PI) * 0.17, Math.cos(an) * -0.065 + 0.004)); }
+    const cc = new THREE.CatmullRomCurve3(pts);
+    const chainM = mat('#c8a860', 0.3, 0.8); g.add(mesh(new THREE.TubeGeometry(cc, 48, 0.0009, 4), chainM));
+    const beadM = mat('#8ab0c8', 0.2, 0, { physical: true, clearcoat: 1 });
+    for (let k = 1; k < 16; k++) { const bd = sphere(0.0024, k % 3 ? chainM : beadM, 6, 4); bd.position.copy(cc.getPoint(k / 16)); g.add(bd); }
+  }
   // a hearing aid tucked behind one ear
   if (o.hearingAid) { const ha = capsule(0.004, 0.012, mat('#d8b8a0', 0.4), 6); ha.position.set(0.09, 0.008, -0.016); ha.rotation.x = 0.4; g.add(ha); }
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
