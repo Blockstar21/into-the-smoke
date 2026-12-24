@@ -1012,6 +1012,10 @@ const L6 = {
     const daughter = G.npc({ name: 'Daughter', outfit: 'casual', skin: '#d8a888', hair: '#5a3a24', shirt: '#7a8a9a', pants: '#2f4a6e', female: true, height: 1.68, phone: false }, -6.5, 8.6, 0.4, 'frantic');
     G.label(daughter, 'Daughter');
     const dogOwner = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#3a3a3a', pants: '#2b2f3a', height: 1.82, phone: false, cup: false }, 9, 9.4, -2.6, 'stand');
+    // a neighbour holding her little girl's hand at the end of the drive
+    { const mx = 7.6, mz = 9.9, ry = -2.5, lx = Math.cos(ry), lz = -Math.sin(ry);
+      const mum = G.npc({ outfit: 'casual', skin: '#e6c4b0', hair: '#8a5a2a', shirt: '#7a3a4a', pants: '#2f4a6e', female: true, height: 1.66, phone: false, cup: false, bag: false }, mx, mz, ry, 'stand'); mum.holdHand = 'L';
+      const girl = G.npc({ outfit: 'casual', skin: '#e6c4b0', hair: '#8a5a2a', shirt: '#c86a8a', pants: '#4a5a8a', female: true, height: 1.12, hairStyle: 'tail', phone: false }, mx + lx * 0.58, mz + lz * 0.58, ry, 'stand'); girl.holdHand = 'R'; }
     addDog(G, dogOwner, 0.6, 0.5, '#c8a878', { ears: 'up' });
     const hoseAt = sceneCrew(G, { capt: [-4.8, 11.6, 0.4], medic: [3.4, 8.8, -0.4], stretcher: [2.2, 8.8], amb: [10, 13.2, Math.PI], engine: [-3, 14.2] });
 

@@ -1304,6 +1304,11 @@ export function pose(person, name, t = 0) {
       if (gt > 0) { p.L.sh.rotation.set(-0.7 * gt, 0, 0.15 - 0.5 * gt); p.L.el.rotation.set(-2.0 * gt, 0, 0); p.L.wr.rotation.set(0.3 * gt, 0, 0); p.head.rotation.x = 0.45 * gt; p.head.rotation.y = 0.35 * gt; p.neck.rotation.y = 0; }
       else if (ht > 0) { p.R.sh.rotation.set(-2.4 * ht, 0, -0.35 * ht); p.R.el.rotation.set(-1.6 * ht, 0, 0); p.R.wr.rotation.set(0.4 * ht, 0, 0); p.head.rotation.x = -0.08 * ht; }
     }
+    // a parent and child holding hands: the parent's arm angled down and out, the child's raised to meet it
+    if (person.holdHand && (name === 'stand' || name === 'arms_folded')) {
+      if (person.holdHand === 'L') { p.L.sh.rotation.set(0.05, 0, 0.32); p.L.el.rotation.set(-0.25, 0, 0); p.L.wr.rotation.set(0, 0, 0.2); handPose(p.L.wr, [0.5, 0.55, 0.6, 0.6], 0.4); }
+      else { p.R.sh.rotation.set(-0.15, 0, -0.75); p.R.el.rotation.set(-0.2, 0, 0); p.R.wr.rotation.set(0, 0, -0.3); handPose(p.R.wr, [0.5, 0.55, 0.6, 0.6], 0.4); p.head.rotation.y = 0.25; }
+    }
     // older people stand with a gentle stoop: upper back rounded, head carried forward, knees a little soft
     if (person.elder && (name === 'stand' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'comfort')) {
       p.spine.rotation.x += 0.12; p.neck.rotation.x = (p.neck.rotation.x || 0) + 0.1; p.head.rotation.x -= 0.12;
