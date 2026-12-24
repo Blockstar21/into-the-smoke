@@ -181,7 +181,7 @@ export function makePerson(opts = {}) {
       const pf = rbox(0.12, 0.035, 0.04, 0.01, M.turnout); at(pf, sx * 0.12, -0.05, 0.116 * bulk, 0.12, -sx * 0.35); spine.add(pf);
     }
     // PASS motion alarm clipped to the right shoulder strap: a small rounded black unit with two green status LEDs that blink
-    if (o.worn !== true) {
+    {
       const pass = new THREE.Group(); pass.position.set(-0.09, 0.3, 0.13 * bulk); pass.rotation.x = -0.15;
       const pb = mesh(new THREE.CapsuleGeometry(0.018, 0.03, 4, 10), mat('#18181a', 0.5)); pb.scale.set(1, 1, 0.55); pass.add(pb);
       const bump = sphere(0.009, mat('#d8b020', 0.5), 8, 6); bump.scale.set(1, 1, 0.5); bump.position.set(0, 0.01, 0.008); pass.add(bump);

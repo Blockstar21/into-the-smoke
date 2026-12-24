@@ -573,6 +573,8 @@ export class Game {
     const sd = p.spine.userData;
     if (sd.mask) sd.mask.visible = !P.masked; if (sd.lpHose) sd.lpHose.visible = !P.masked; if (sd.hood) sd.hood.visible = !P.masked;
     if (sd.regOn) sd.regOn.visible = !!P.masked;
+    // your own PASS unit on the shoulder strap: a green blink while you move, flashing red as it pre-alarms when you stand still too long
+    if (sd.passLed) { const t = this.time || 0, st = P.stillT || 0; if (st > 16) { sd.passLed.emissive.set('#ff2a1a'); sd.passLed.emissiveIntensity = (t * (st > 24 ? 6 : 3)) % 1 < 0.5 ? 3 : 0.2; } else { sd.passLed.emissive.set('#30ff60'); sd.passLed.emissiveIntensity = (t * 0.55) % 1 < 0.08 ? 2.6 : 0.15; } }
     if (sd.mask && !P.masked) { const t = this.time || 0, mv = Math.min(1, (P.speedNow || 0) / 2.6); sd.mask.rotation.z = 0.12 + Math.sin((this.bobT || 0) * 0.5) * 0.12 * mv + Math.sin(t * 1.1) * 0.03; }
     const ck = Math.max(0, Math.min(1, (STAND - P.eye) / (STAND - CROUCH)));
     const moving = (P.speedNow || 0) > 0.2, ph = (this.bobT || 0) * 0.5, k = moving ? Math.min(1, P.speedNow / 2.6) : 0;
