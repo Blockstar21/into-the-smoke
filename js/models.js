@@ -436,7 +436,7 @@ export function makePerson(opts = {}) {
       const sm = mat(wool, 0.95, 0, { physical: true, sheen: 0.6 });
       const wrap = mesh(new THREE.TorusGeometry(0.072, 0.024, 8, 22), sm); wrap.rotation.x = Math.PI / 2 - 0.15; wrap.position.set(0, 0.52, 0.005); wrap.scale.set(1, 0.85, 1); spine.add(wrap);
       const wrap2 = mesh(new THREE.TorusGeometry(0.07, 0.02, 8, 22), sm); wrap2.rotation.x = Math.PI / 2 + 0.1; wrap2.position.set(0, 0.55, 0.0); wrap2.scale.set(1, 0.85, 1); spine.add(wrap2);
-      for (const [x, len, rz] of [[0.035, 0.2, 0.08], [0.012, 0.15, -0.05]]) { const tl = capsule(0.022, len, sm, 8); tl.scale.set(1, 1, 0.35); tl.position.set(x, 0.47 - len / 2, 0.1 * bulk + 0.01); tl.rotation.z = rz; spine.add(tl); }
+      root.userData.scarfTails = []; for (const [x, len, rz] of [[0.035, 0.2, 0.08], [0.012, 0.15, -0.05]]) { const pv = new THREE.Group(); pv.position.set(x, 0.47, 0.1 * bulk + 0.01); pv.rotation.z = rz; spine.add(pv); const tl = capsule(0.022, len, sm, 8); tl.scale.set(1, 1, 0.35); tl.position.y = -len / 2; pv.add(tl); root.userData.scarfTails.push(pv); }
     }
   }
   if (o.vest) {
@@ -1625,6 +1625,8 @@ export function pose(person, name, t = 0) {
     const breeze = Math.sin(tt * 1.3) * 0.04 + Math.sin(tt * 3.1) * 0.015;
     if (hr.tail) { hr.tail.rotation.z = st.a + breeze; hr.tail.rotation.x = (name === 'frantic' ? Math.sin(tt * 5.2) * 0.15 : 0) + Math.abs(breeze) * 0.5; }
     if (hr.locks) hr.locks.rotation.z = breeze * 0.05;
+    // scarf ends lift and flutter a little in the breeze
+    { const stl = person.group && person.group.userData.scarfTails; if (stl) stl.forEach((pv, i) => { pv.rotation.x = -Math.abs(breeze) * 1.4 - 0.04 - Math.sin(tt * 2.1 + i) * 0.03; pv.rotation.y = breeze * 2; }); }
     // loose hair and braids sway gently too: they lag behind head turns and stir in the breeze off the fire
     if (hr.fall) { hr.fall.rotation.z = st.a * 0.12 + breeze * 0.25; hr.fall.rotation.x = Math.abs(breeze) * 0.2; }
     if (hr.braids) hr.braids.forEach((b, i) => { b.rotation.z = st.a * 0.5 + breeze * (i ? 1.2 : 0.9); b.rotation.x = -Math.abs(st.a) * 0.3 + (name === 'frantic' ? Math.sin(tt * 5.2 + i) * 0.12 : 0); });
