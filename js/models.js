@@ -787,10 +787,12 @@ export function makeHead(o, skin) {
     // individual brow hairs angled outward
     const bh = new THREE.MeshStandardMaterial({ color: o.hair || '#2b1d14', roughness: 0.8 });
     const parts = [], tmp = new THREE.Object3D();
-    for (let k2 = 0; k2 < 14; k2++) {
-      const t = k2 / 13, hx = sx * (0.016 + t * 0.034), hy = 0.035 + Math.sin(t * Math.PI) * 0.005;
+    // brows differ: finer and more arched on women, bushier with longer hairs on older men
+    const oldM = !o.female && (o.balding || (o.age ?? 1) >= 3 || (o.gray ?? 0) >= 0.4), nB = o.female ? 12 : oldM ? 20 : 14, arch = o.female ? 0.0085 : 0.005, bLen = o.female ? 0.0045 : oldM ? 0.0085 : 0.006;
+    for (let k2 = 0; k2 < nB; k2++) {
+      const t = k2 / (nB - 1), hx = sx * (0.016 + t * 0.034), hy = 0.035 + Math.sin(t * Math.PI) * arch + (oldM ? (Math.sin(k2 * 7.3) * 0.0015) : 0);
       tmp.position.set(hx, hy, 0.098 - Math.abs(t - 0.4) * 0.006); tmp.rotation.set(0.3, sx * 0.25, -sx * (1.1 + t * 0.4)); tmp.updateMatrix();
-      const hg = new THREE.CapsuleGeometry(0.0007, 0.006, 2, 3); hg.applyMatrix4(tmp.matrix); parts.push(hg);
+      const hg = new THREE.CapsuleGeometry(o.female ? 0.00055 : 0.0007, bLen, 2, 3); hg.applyMatrix4(tmp.matrix); parts.push(hg);
     }
     const bhmG = mergeGeometries(parts).translate(-sx * 0.033, -0.036, -0.097);
     const bhm = new THREE.Mesh(bhmG, bh); bhm.position.set(sx * 0.033, 0.036, 0.097); bhm.userData.sx = sx; g.add(bhm); brows.push(bhm);
