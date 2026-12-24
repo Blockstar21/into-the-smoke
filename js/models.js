@@ -1070,6 +1070,8 @@ export function makeHead(o, skin) {
   // a hearing aid tucked behind one ear
   if (o.hearingAid) { const ha = capsule(0.004, 0.012, mat('#d8b8a0', 0.4), 6); ha.position.set(0.09, 0.008, -0.016); ha.rotation.x = 0.4; g.add(ha); }
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
+  // a rescue manikin has a smooth moulded face: no painted features, eyes, brows, lips or lashes, just the canvas-covered head shape
+  if (o.dummy) { g.children.forEach((c, i) => { if (i > 0) c.visible = false; }); if (g.children[0]) g.children[0].material = mat(o.skin || '#9b7b4e', 0.85, 0, { physical: true, sheen: 0.4 }); }
   return g;
 }
 
