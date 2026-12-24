@@ -236,6 +236,10 @@ export function makePerson(opts = {}) {
     // right-angle flashlight on the left chest
     const light = rbox(0.045, 0.1, 0.04, 0.01, mat('#e0a51a', 0.4, 0.1)); at(light, -0.09, 0.34, 0.12); spine.add(light);
     const lens = cyl(0.016, 0.016, 0.01, mat('#fff7d0', 0.1, 0, { emissive: '#fff0b0', emissiveIntensity: 0.6 })); at(lens, -0.09, 0.36, 0.142, Math.PI / 2); spine.add(lens);
+    // the coat's built-in drag rescue loop: a red webbing handle tucked out at the back of the collar, so a downed firefighter can be grabbed and pulled
+    { const drd = mat('#b01818', 0.7, 0, { physical: true, sheen: 0.3 });
+      const loopD = mesh(new THREE.TorusGeometry(0.035, 0.008, 5, 16, Math.PI), drd); loopD.scale.set(1, 1.3, 0.5); loopD.position.set(0, 0.545, -0.14 * bulk); loopD.rotation.x = -0.35; spine.add(loopD);
+      const tabD = mesh(new THREE.CapsuleGeometry(0.012, 0.03, 3, 8), drd); tabD.rotation.z = Math.PI / 2; tabD.scale.z = 0.4; tabD.position.set(0, 0.53, -0.138 * bulk); spine.add(tabD); }
     // flash hood bunched around the neck, ready to pull up under the helmet
     if (!o.masked) {
       const hoodM = mat('#2a2826', 0.95, 0, { physical: true, sheen: 0.6, sheenColor: new THREE.Color('#6a6660') });
