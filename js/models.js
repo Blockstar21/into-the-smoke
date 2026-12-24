@@ -1486,6 +1486,12 @@ export function makeHead(o, skin) {
     const pts = []; for (let k = 0; k <= 50; k++) { const u = k / 50, an = u * Math.PI * 14; pts.push(new THREE.Vector3(0.094 + Math.cos(an) * 0.005 * (u > 0.15 ? 1 : 0) - u * 0.01, -0.005 - u * 0.15, -0.01 - u * 0.04 + Math.sin(an) * 0.005 * (u > 0.15 ? 1 : 0))); }
     g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.0016, 4), clearM));
   }
+  // fluffy faux-fur earmuffs on a cold night: two plush puffs over the ears joined by a thin band across the top of the head
+  if (o.earmuffs) {
+    const em = mat(typeof o.earmuffs === 'string' ? o.earmuffs : '#e8dcd0', 1, 0, { physical: true, sheen: 1, sheenRoughness: 0.9, sheenColor: new THREE.Color('#ffffff') });
+    for (const sx of [-1, 1]) { const puff = mesh(new THREE.IcosahedronGeometry(0.03, 3), em); puff.scale.set(0.7, 1, 1); puff.position.set(sx * 0.1, 0.0, -0.005); g.add(puff); }
+    const band = mesh(new THREE.TorusGeometry(0.105, 0.005, 6, 24, Math.PI), mat('#d8d0c8', 0.4, 0.3)); band.position.set(0, 0.002, -0.005); band.scale.set(1, 1.12, 1); g.add(band);
+  }
   // a hearing aid tucked behind one ear
   if (o.hearingAid) { const ha = capsule(0.004, 0.012, mat('#d8b8a0', 0.4), 6); ha.position.set(0.09, 0.008, -0.016); ha.rotation.x = 0.4; g.add(ha); }
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
