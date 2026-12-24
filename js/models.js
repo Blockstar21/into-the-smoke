@@ -1635,6 +1635,13 @@ export function makeHelmet(color = '#151515', num = '01', light = false) {
   const rim = mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: false, curveSegments: 16 }), mat('#e8e2d0', 0.5)); rim.scale.set(1.08, 1.08, 1); at(rim, 0, 0.063, 0.141, -0.25); g.add(rim);
   const nt = TX.label([num], { w: 128, h: 96, fg: '#f4ecd0', bg: '#7e1016', size: 60 });
   const np = mesh(new THREE.PlaneGeometry(0.05, 0.036), new THREE.MeshStandardMaterial({ map: nt, roughness: 0.5, transparent: true, opacity: 0.98 }), false); at(np, 0, 0.068, 0.157, -0.25); g.add(np);
+  // a black rubber band round the base of the dome with two wooden door chocks tucked in on the right side, the way crews carry them
+  const bandM = mat('#141414', 0.85);
+  const band = mesh(new THREE.CylinderGeometry(0.1322, 0.1325, 0.011, 30, 1, true), bandM); band.scale.z = 1.12; band.position.y = 0.007; g.add(band);
+  const chockShape = new THREE.Shape(); chockShape.moveTo(0, 0); chockShape.lineTo(0.017, 0); chockShape.quadraticCurveTo(0.012, 0.05, 0.004, 0.1); chockShape.lineTo(0, 0.1); chockShape.lineTo(0, 0);
+  const chockGeo = new THREE.ExtrudeGeometry(chockShape, { depth: 0.032, bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 1, curveSegments: 6 }); chockGeo.translate(0, 0, -0.016);
+  const woodM = mat('#b08a5a', 0.75, 0, { physical: true, sheen: 0.2 });
+  for (const [zz, ry, rz] of [[0.035, 0.12, 0.42], [-0.02, -0.05, 0.36]]) { const ch = mesh(chockGeo, woodM); ch.position.set(0.131, -0.012, zz * 1.12); ch.rotation.set(0, ry, rz); g.add(ch); }
   // flip-up eye shields: two curved amber lenses folded up against the front of the dome, each on a small black hinge
   const lensM = mat('#d89a30', 0.08, 0, { physical: true, clearcoat: 1, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
   const edgeM = mat('#141414', 0.5);
