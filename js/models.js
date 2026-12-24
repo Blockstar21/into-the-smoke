@@ -784,6 +784,7 @@ function makeHair(o) {
   const g = new THREE.Group();
   const ht = TX.hair(o.hair || '#2b1d14');
   const hm = mat('#ffffff', 0.55, 0, { physical: true, map: ht.map, normalMap: ht.normalMap, sheen: 0.8, sheenColor: new THREE.Color('#ffffff'), color: new THREE.Color(o.hair || '#2b1d14').lerp(new THREE.Color('#ffffff'), 0.25) });
+  const mstyle = o.female || o.balding ? null : o.hairStyle ?? ['short', 'short', 'buzz', 'curly'][((o.hair || '').charCodeAt(2) + (o.skin || '').charCodeAt(3) + (o.height * 100 | 0)) % 4];
   // balding men keep a horseshoe of hair round the sides and back, with a bare crown
   const geo = o.balding ? new THREE.SphereGeometry(0.104, 40, 28, 0, Math.PI * 2, Math.PI * 0.28, Math.PI * 0.27) : new THREE.SphereGeometry(0.104, 40, 28, 0, Math.PI * 2, 0, o.female ? Math.PI * 0.72 : Math.PI * 0.52);
   const pos = geo.attributes.position, v = new THREE.Vector3();
@@ -792,6 +793,8 @@ function makeHair(o) {
     const n = v.clone().normalize();
     // volume on top, tucked in at the hairline, a little lift at the front
     let k = 1 + 0.06 * Math.max(0, n.y) + 0.02 * Math.sin(n.x * 22 + n.z * 9) * Math.max(0, n.y);
+    if (mstyle === 'buzz') k = 0.975 + 0.01 * Math.max(0, n.y);
+    else if (mstyle === 'curly') k += 0.035 * Math.max(0, n.y + 0.2) + 0.012 * Math.sin(n.x * 61) * Math.sin(n.y * 57) * Math.sin(n.z * 53);
     if (n.z > 0.5 && n.y < 0.45) k -= 0.05;
     v.set(v.x * 0.9 * k, v.y * 1.08 * k, v.z * 1.0 * k);
     pos.setXYZ(i, v.x, v.y, v.z);
@@ -800,10 +803,10 @@ function makeHair(o) {
   const cap = mesh(geo, hm); cap.position.set(0, 0.012, -0.006); cap.rotation.x = -0.22; g.add(cap);
   // hair locks: strand cards laid over the cap, flowing back and down, so the outline is soft, not a shell
   const lockM = new THREE.MeshStandardMaterial({ map: TX.hairCard(), color: new THREE.Color(o.hair || '#2b1d14').lerp(new THREE.Color('#ffffff'), 0.12), alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.5 });
-  const lockLen = o.female ? 0.09 : 0.04, lockW = o.female ? 0.035 : 0.028;
+  const lockLen = o.female ? 0.09 : mstyle === 'buzz' ? 0.012 : mstyle === 'curly' ? 0.03 : 0.04, lockW = o.female ? 0.035 : mstyle === 'curly' ? 0.022 : 0.028;
   const lg = new THREE.PlaneGeometry(lockW, lockLen, 1, 3); lg.translate(0, -lockLen / 2, 0);
-  { const lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const yy = lp.getY(i); lp.setZ(i, -0.25 * (yy * yy) / lockLen); } lg.computeVertexNormals(); }
-  const count = Math.round((o.female ? 220 : o.balding ? 60 : 140) * Math.min(1, Math.max(0.45, DETAIL.v)));
+  { const lp = lg.attributes.position, curl = mstyle === 'curly' ? 2.2 : 0.25; for (let i = 0; i < lp.count; i++) { const yy = lp.getY(i); lp.setZ(i, -curl * (yy * yy) / lockLen); } lg.computeVertexNormals(); }
+  const count = Math.round((o.female ? 220 : o.balding ? 60 : mstyle === 'buzz' ? 60 : mstyle === 'curly' ? 260 : 140) * Math.min(1, Math.max(0.45, DETAIL.v)));
   const grayAmt = o.gray ?? (o.balding ? 0.75 : (o.age ?? 0) >= 3 ? 0.5 : 0);
   const hairCol = new THREE.Color(o.hair || '#2b1d14').lerp(new THREE.Color('#ffffff'), 0.12), grayCol = new THREE.Color('#bdbab4'), lockCol = new THREE.Color();
   if (grayAmt > 0) lockM.color.set('#ffffff');
@@ -822,6 +825,7 @@ function makeHair(o) {
     p0.set(n.x * 0.104 * 0.9, n.y * 0.104 * 1.08, n.z * 0.104).applyQuaternion(capQ).add(new THREE.Vector3(0, 0.012 + 0.004, -0.006));
     flow.set(0, -1, 0).addScaledVector(new THREE.Vector3(0, 0, -1), 0.6).addScaledVector(n, -flow.dot(n)).normalize();
     if (n.y > 0.85) flow.set(rr() - 0.5, 0, -1).normalize();
+    if (mstyle === 'curly') flow.set(rr() - 0.5, rr() - 0.5, rr() - 0.5).addScaledVector(n, -0.2).normalize().addScaledVector(n, -flow.dot(n)).normalize();
     side.crossVectors(flow, n).normalize();
     m4.makeBasis(side, flow.clone().negate(), n); m4.setPosition(p0);
     const sc = 0.8 + rr() * 0.5; m4.scale(new THREE.Vector3(sc, sc * (o.female && n.y < 0.3 ? 1.4 : 1), 1));
