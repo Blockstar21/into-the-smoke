@@ -316,6 +316,22 @@ export function makePerson(opts = {}) {
       const btn = sphere(0.008, capM, 6, 4); btn.position.set(0, 0.165, -0.004);
       capParts = [crown, brim, btn];
     }
+    // on a cold night some people pulled on a knit beanie (ribbed cuff, sometimes a pom-pom) or wrapped a scarf
+    const wool = ['#7a1e22', '#2a3a5a', '#4a4a46', '#b8a888', '#2e4a34'][Math.floor(hsh * 71) % 5];
+    if (!o.day && !capParts && ((hsh > 0.15 && hsh < 0.35) || o.beanie)) {
+      const wm = mat(wool, 0.95, 0, { physical: true, sheen: 0.6, sheenColor: new THREE.Color(wool).lerp(new THREE.Color('#ffffff'), 0.5) });
+      const dome = mesh(clothFolds(new THREE.SphereGeometry(0.11, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), [[0.04, 0.02, 3]], 0.003), wm); dome.position.set(0, 0.045, -0.006); dome.scale.set(0.97, 1.08, 1.04);
+      const cuffB = mesh(new THREE.CylinderGeometry(0.113, 0.11, 0.035, 24, 1, true), wm); cuffB.position.set(0, 0.05, -0.006); cuffB.scale.z = 1.04; cuffB.rotation.x = -0.12;
+      capParts = [dome, cuffB];
+      for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, rib = mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.034, 3), wm); rib.position.set(Math.sin(a) * 0.1135, 0.05, Math.cos(a) * 0.1175 - 0.006); capParts.push(rib); }
+      if (hsh > 0.25) { const pom = sphere(0.026, wm, 10, 8); pom.position.set(0, 0.17, -0.01); capParts.push(pom); }
+    }
+    if (!o.day && ((hsh > 0.5 && hsh < 0.62) || o.scarf)) {
+      const sm = mat(wool, 0.95, 0, { physical: true, sheen: 0.6 });
+      const wrap = mesh(new THREE.TorusGeometry(0.072, 0.024, 8, 22), sm); wrap.rotation.x = Math.PI / 2 - 0.15; wrap.position.set(0, 0.52, 0.005); wrap.scale.set(1, 0.85, 1); spine.add(wrap);
+      const wrap2 = mesh(new THREE.TorusGeometry(0.07, 0.02, 8, 22), sm); wrap2.rotation.x = Math.PI / 2 + 0.1; wrap2.position.set(0, 0.55, 0.0); wrap2.scale.set(1, 0.85, 1); spine.add(wrap2);
+      for (const [x, len, rz] of [[0.035, 0.2, 0.08], [0.012, 0.15, -0.05]]) { const tl = capsule(0.022, len, sm, 8); tl.scale.set(1, 1, 0.35); tl.position.set(x, 0.47 - len / 2, 0.1 * bulk + 0.01); tl.rotation.z = rz; spine.add(tl); }
+    }
   }
   if (o.vest) {
     // stethoscope draped round the neck, a radio clipped at the shoulder, and a trauma shears pocket
