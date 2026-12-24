@@ -1848,6 +1848,11 @@ export function pose(person, name, t = 0) {
       p.L.sh.rotation.set(-2.5, 0, 0.55); p.L.el.rotation.set(-2.2, 0, 0); p.L.wr.rotation.set(0.3, 0, -0.4);
       p.R.sh.rotation.set(-2.5, 0, -0.55); p.R.el.rotation.set(-2.2, 0, 0); p.R.wr.rotation.set(0.3, 0, 0.4);
       p.head.rotation.y = shk; p.head.rotation.x = 0.05; p.neck.rotation.y = 0; p.spine.rotation.x -= 0.04;
+      // every so often it is too much to watch: the hands drop, they turn half away for a moment, then look back
+      { const c = (tt + seed * 3) % 13; if (c < 3.2) { const e = Math.sin(c / 3.2 * Math.PI);
+        p.L.sh.rotation.set(-2.5 * (1 - e) - 0.1 * e, 0, 0.55 * (1 - e) + 0.08 * e); p.L.el.rotation.set(-2.2 * (1 - e) - 0.2 * e, 0, 0);
+        p.R.sh.rotation.set(-2.5 * (1 - e) - 0.1 * e, 0, -0.55 * (1 - e) - 0.08 * e); p.R.el.rotation.set(-2.2 * (1 - e) - 0.2 * e, 0, 0);
+        p.spine.rotation.y = 0.55 * e; p.head.rotation.y = shk * (1 - e) + 0.35 * e; p.head.rotation.x = 0.05 + 0.2 * e; } }
     }
     if (name === 'tend') {
       // a medic at the stretcher: bent over the patient, two fingers on the pulse, glancing at the watch now and then
