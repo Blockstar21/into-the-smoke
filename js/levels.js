@@ -744,7 +744,7 @@ const L5 = {
     // the medic's EMT partner waiting at the back of the ambulance with the patient report board
     G.npc({ name: 'EMT', outfit: 'instructor', skin: '#c58c66', hair: '#5a3a24', height: 1.82, vest: true, board: true, beard: 'mustache' }, 6.3, 11.4, -2.6, 'stand');
     // a neighbourhood cat that came out to see what the fuss is about
-    { const cat = MD.makeDog('#3a3632', { ears: 'up', cat: true }); W.add(cat.group, 10.3, 0, 8.8, -2.6); cat.group.userData.dynamic = true; W.on(() => cat.update((G.time || 0) * 0.5)); }
+    { const cat = MD.makeDog('#3a3632', { ears: 'up', cat: true }); W.add(cat.group, 10.3, 0, 8.8, -2.6); cat.group.userData.dynamic = true; W.on(() => cat.update(G.time || 0)); }
     // a police officer holding the neighbours back at the edge of the scene, arms folded
     G.npc({ name: 'Officer', outfit: 'instructor', police: true, skin: '#a87050', hair: '#1a120c', height: 1.84, stopwatch: false, glasses: false }, 11.0, 9.6, -2.3, 'arms_folded');
     // neighbours woken by the sirens, watching from the far edge of the lawn

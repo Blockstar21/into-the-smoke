@@ -2834,8 +2834,8 @@ export function makeDog(coat = '#7a5230', opt = {}) {
   const seed = Math.random() * 10;
   const update = (t) => {
     const tt = t + seed;
-    tail.rotation.y = Math.sin(tt * 11) * 0.5; tail.rotation.x = -0.1 + Math.sin(tt * 0.7) * 0.05;
-    const pant = Math.max(0, Math.sin(tt * 7));
+    if (opt.cat) { tail.rotation.y = Math.sin(tt * 1.3) * 0.25; tail.rotation.z = Math.sin(tt * 2.1) * 0.08; } else { tail.rotation.y = Math.sin(tt * 11) * 0.5; tail.rotation.x = -0.1 + Math.sin(tt * 0.7) * 0.05; }
+    const pant = opt.cat ? 0 : Math.max(0, Math.sin(tt * 7));
     jaw.rotation.x = 0.12 + pant * 0.18; body.scale.x = 0.85 + pant * 0.02;
     const glance = Math.sin(tt * 0.35) * 0.5 + (Math.sin(tt * 1.7) > 0.95 ? 0.3 : 0);
     neck.rotation.y = glance * 0.5; head.rotation.y = glance * 0.5; head.rotation.z = Math.sin(tt * 0.23) * 0.15;
