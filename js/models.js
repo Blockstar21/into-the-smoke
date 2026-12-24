@@ -554,7 +554,18 @@ export function makePerson(opts = {}) {
     const clamp = rbox(0.09, 0.025, 0.014, 0.005, M.chrome); clamp.position.set(0, 0.145, 0.014); board.add(clamp);
     board.position.set(0.0, -0.11, 0.05); board.rotation.set(-1.2, 0, 0.2); parts.L.wr.add(board);
   }
-  return { group: root, parts, kid: o.height < 1.4, phone, board };
+  // a neighbour who came out holding a takeaway coffee: paper cup with a ribbed sleeve and a domed lid
+  let cup = null;
+  if ((o.cup ?? (o.outfit === 'casual' && !wantsPhone && hsh > 0.12 && hsh < 0.3)) && o.height >= 1.4) {
+    cup = new THREE.Group();
+    const paper = mesh(lathe([[0, 0], [0.026, 0], [0.027, 0.004], [0.033, 0.1], [0.034, 0.104], [0, 0.104]], 20), mat(hsh > 0.2 ? '#f4f1ea' : '#e0d2b8', 0.75)); cup.add(paper);
+    const sleeve = mesh(new THREE.CylinderGeometry(0.0322, 0.0292, 0.045, 20, 1, true), mat('#9a7448', 0.95, 0, { side: THREE.DoubleSide })); sleeve.position.y = 0.045; cup.add(sleeve);
+    for (let k = 0; k < 6; k++) { const rib = mesh(new THREE.TorusGeometry(0.0296 + k * 0.00052, 0.0006, 3, 20), mat('#7e5c36', 0.95)); rib.rotation.x = Math.PI / 2; rib.position.y = 0.026 + k * 0.0075; cup.add(rib); }
+    const lid = mesh(lathe([[0, 0.112], [0.022, 0.111], [0.031, 0.108], [0.036, 0.104], [0.036, 0.1], [0, 0.1]], 20), mat('#2a2a2a', 0.4)); cup.add(lid);
+    const sip = mesh(new THREE.CapsuleGeometry(0.002, 0.008, 2, 6), mat('#101010', 0.4)); sip.rotation.z = Math.PI / 2; sip.position.set(0, 0.1125, 0.022); cup.add(sip);
+    cup.position.set(0.0, -0.1, 0.035); cup.visible = false; parts.L.wr.add(cup);
+  }
+  return { group: root, parts, kid: o.height < 1.4, phone, board, cup };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -857,11 +868,19 @@ export function pose(person, name, t = 0) {
     p.L.wr.rotation.x = -0.1; p.R.wr.rotation.x = -0.1;
     // a bystander filming: phone raised in both hands at chest height, screen toward the face, small drift as they track the fire
     if (person.phone) person.phone.visible = name === 'stand' && talk < 0.3;
+    if (person.cup) person.cup.visible = name === 'stand';
     if (person.phone && person.phone.visible) {
       const drift = Math.sin(tt * 0.5) * 0.06;
       p.R.sh.rotation.set(-0.95 + drift * 0.3, 0, -0.18); p.R.el.rotation.set(-1.25, 0, 0); p.R.wr.rotation.set(0.15, 0, 0);
       p.L.sh.rotation.set(-0.85, 0, 0.32); p.L.el.rotation.set(-1.35, 0, 0); p.L.wr.rotation.set(0.1, 0, 0.3);
       p.head.rotation.x = 0.18; p.neck.rotation.y *= 0.3; p.head.rotation.y *= 0.3; p.spine.rotation.y = drift;
+    } else if (person.cup && name === 'stand') {
+      // holding the coffee at the waist, lifting it for a sip now and then; the cup stays level
+      const cyc = (tt % 11) / 11, s2 = cyc > 0.82 ? Math.sin((cyc - 0.82) / 0.18 * Math.PI) : 0;
+      const shx = -0.3 - s2 * 0.55, elx = -1.35 - s2 * 0.85;
+      p.L.sh.rotation.set(shx, 0, 0.12 + s2 * 0.15); p.L.el.rotation.set(elx, 0, 0); p.L.wr.rotation.set(0, 0, 0);
+      person.cup.rotation.set(-(shx + elx), 0, 0);
+      if (s2 > 0.5) p.head.rotation.x = -0.12 * s2;
     } else if (name === 'stand' && talk < 0.3 && person.group && !person.kid) {
       const v = Math.floor(seed * 7) % 4;
       if (v === 1) { // hands on hips
