@@ -1869,6 +1869,13 @@ export function makeHelmet(color = '#151515', num = '01', light = false, name = 
     const nm = mesh(new THREE.CylinderGeometry(0.1168, 0.1262, 0.03, 20, 1, true, Math.PI - 0.6, 1.2), new THREE.MeshStandardMaterial({ map: nt, transparent: true, roughness: 0.4, emissive: '#2a2a22', emissiveMap: nt, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), false);
     nm.scale.z = 1.12; nm.position.y = 0.062; g.add(nm);
   }
+  // a helmet that has seen fires: a few soft soot smudges and scuffs scattered over the dome, darker toward the back where smoke rolls over
+  { const smM = new THREE.MeshStandardMaterial({ color: '#0e0c0a', roughness: 0.95, transparent: true, opacity: color === '#f2f2f0' ? 0.28 : 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    let sd = 0; for (const ch of String(num) + String(name || '')) sd += ch.charCodeAt(0);
+    const rAt = y => y < 0.05 ? 0.13 - y * 0.1 : 0.125 - (y - 0.05) * 0.5;
+    for (let k = 0; k < 7; k++) { const a = ((sd * 0.37 + k * 2.1) % (Math.PI * 2)), y = 0.012 + ((sd + k * 13) % 7) * 0.012, r = 0.012 + ((sd + k * 5) % 4) * 0.006, rr = rAt(y) + 0.0015;
+      const sm = mesh(new THREE.CircleGeometry(r, 10), smM, false); sm.position.set(Math.sin(a) * rr, y, Math.cos(a) * rr * 1.12);
+      sm.lookAt(sm.position.x * 2, y + (y > 0.05 ? 0.06 : 0.01), sm.position.z * 2); sm.scale.set(1.6, 1, 1); g.add(sm); } }
   // flip-up eye shields: two curved amber lenses folded up against the front of the dome, each on a small black hinge
   const lensM = mat('#d89a30', 0.08, 0, { physical: true, clearcoat: 1, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
   const edgeM = mat('#141414', 0.5);
