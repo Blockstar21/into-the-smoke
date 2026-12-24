@@ -280,6 +280,15 @@ export class Game {
       if (target === null) n.look = n.look === undefined || n.look === null ? null : (Math.abs(n.look) < 0.03 ? null : n.look * (1 - Math.min(1, dt * 2)));
       else n.look = (n.look ?? 0) + (target - (n.look ?? 0)) * Math.min(1, dt * 3);
       MD.pose(n, n.poseName, this.time);
+      // firefighters standing out in the cold night give off faint wisps of steam from their shoulders and helmet
+      if (this.night && !this.preview && n.parts && n.parts.spine.userData.mask && d < 18) {
+        n.steamT = (n.steamT ?? Math.random()) - dt * 1.4;
+        if (n.steamT <= 0) {
+          n.steamT = 1;
+          const sp = n.parts.spine.localToWorld(new THREE.Vector3((Math.random() - 0.5) * 0.36, 0.52 + Math.random() * 0.12, (Math.random() - 0.5) * 0.15));
+          if (!this.roomOf || !this.roomOf(sp)) this.fx.spawnSmokeAt(sp, new THREE.Vector3((Math.random() - 0.5) * 0.05, 0.22 + Math.random() * 0.12, (Math.random() - 0.5) * 0.05), { size0: 0.04, size1: 0.32, life: 1.8, alpha: 0.1, color: new THREE.Color('#e8eaec') });
+        }
+      }
       // on cold nights people outside breathe out little clouds of vapour (faster when they're scared or talking)
       if (this.night && !this.preview && n.parts && n.poseName !== 'lie' && d < 22) {
         const rate = n.poseName === 'frantic' ? 0.9 : n.talk > 0.2 ? 0.6 : 0.3;
