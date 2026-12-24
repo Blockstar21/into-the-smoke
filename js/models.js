@@ -228,7 +228,7 @@ export function makePerson(opts = {}) {
     const strapM = mat('#5a2e18', 0.55, 0, { physical: true, normalMap: rlt.normalMap, sheen: 0.3, sheenColor: new THREE.Color('#a06a40'), clearcoat: 0.25 });
     const strap = mesh(new THREE.TorusGeometry(0.2, 0.012, 6, 36, Math.PI * 0.9), strapM); strap.rotation.set(0, 0, -0.95); strap.scale.set(1, 1.1, 0.7); strap.scale.z *= 1; at(strap, 0.02, 0.24, 0.0); spine.add(strap);
     { const sb = mesh(new THREE.TorusGeometry(0.014, 0.003, 4, 4), mat('#c4a050', 0.3, 1)); sb.rotation.set(0, 0, Math.PI / 4); at(sb, 0.12, 0.38, 0.1); spine.add(sb); }
-    const radio = rbox(0.06, 0.13, 0.035, 0.01, mat('#1b1c1e', 0.45, 0.2)); at(radio, -0.17, 0.02, 0.07, 0, 0.4); spine.add(radio);
+    const radio = mesh(new THREE.CapsuleGeometry(0.028, 0.075, 6, 14), mat('#1b1c1e', 0.45, 0.2)); radio.scale.set(1.08, 1, 0.62); at(radio, -0.17, 0.02, 0.07, 0, 0.4); spine.add(radio);
     const ant = cyl(0.006, 0.004, 0.09, M.black); at(ant, -0.185, 0.13, 0.065); spine.add(ant);
     // radio details: channel and volume knobs on top, an orange emergency button, a glowing channel display and speaker grille
     {
@@ -241,9 +241,10 @@ export function makePerson(opts = {}) {
       const grM = mat('#0a0a0a', 0.7);
       if (DETAIL.v >= 1) for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 4; gx++) { const d = mesh(new THREE.CircleGeometry(0.0022, 6), grM, false); d.position.set(-0.012 + gx * 0.008, -0.01 - gy * 0.008, 0.0182); rg.add(d); }
     }
-    const mic = rbox(0.04, 0.06, 0.025, 0.008, M.black); at(mic, 0.1, 0.43, 0.11, -0.2); spine.add(mic);
+    const mic = mesh(new THREE.CapsuleGeometry(0.018, 0.026, 5, 12), M.black); mic.scale.set(1.1, 1, 0.65); at(mic, 0.1, 0.43, 0.11, -0.2); spine.add(mic);
     // right-angle flashlight on the left chest
-    const light = rbox(0.045, 0.1, 0.04, 0.01, mat('#e0a51a', 0.4, 0.1)); at(light, -0.09, 0.34, 0.12); spine.add(light);
+    const light = mesh(new THREE.CapsuleGeometry(0.02, 0.06, 6, 12), mat('#e0a51a', 0.4, 0.1)); light.scale.set(1.1, 1, 0.9); at(light, -0.09, 0.33, 0.12); spine.add(light);
+    const lightHead = mesh(new THREE.CylinderGeometry(0.019, 0.017, 0.026, 16), mat('#e0a51a', 0.4, 0.1)); at(lightHead, -0.09, 0.36, 0.13, Math.PI / 2); spine.add(lightHead);
     const lens = cyl(0.016, 0.016, 0.01, mat('#fff7d0', 0.1, 0, { emissive: '#fff0b0', emissiveIntensity: 0.6 })); at(lens, -0.09, 0.36, 0.142, Math.PI / 2); spine.add(lens);
     // the coat's built-in drag rescue loop: a red webbing handle tucked out at the back of the collar, so a downed firefighter can be grabbed and pulled
     { const drd = mat('#b01818', 0.7, 0, { physical: true, sheen: 0.3 });
