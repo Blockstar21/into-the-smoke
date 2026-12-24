@@ -588,7 +588,7 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
-  return { group: root, parts, kid: o.height < 1.4, phone, board, cup };
+  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -901,6 +901,12 @@ export function pose(person, name, t = 0) {
       p.R.sh.rotation.set(-0.95 + drift * 0.3, 0, -0.18); p.R.el.rotation.set(-1.25, 0, 0); p.R.wr.rotation.set(0.15, 0, 0);
       p.L.sh.rotation.set(-0.85, 0, 0.32); p.L.el.rotation.set(-1.35, 0, 0); p.L.wr.rotation.set(0.1, 0, 0.3);
       p.head.rotation.x = 0.18; p.neck.rotation.y *= 0.3; p.head.rotation.y *= 0.3; p.spine.rotation.y = drift;
+    } else if (person.cold && name === 'stand' && talk < 0.3) {
+      // out in the night in pyjamas: arms wrapped round themselves, shoulders up, a fine shiver
+      const shv = Math.sin(tt * 31) * 0.012 + Math.sin(tt * 23) * 0.008;
+      p.L.sh.rotation.set(-0.55, 0.25, -0.45); p.L.el.rotation.set(-1.95, 0, 0); p.L.wr.rotation.set(0, 0, -0.3);
+      p.R.sh.rotation.set(-0.5, -0.25, 0.45); p.R.el.rotation.set(-1.9, 0, 0); p.R.wr.rotation.set(0, 0, 0.3);
+      p.spine.rotation.z += shv; p.spine.rotation.x += 0.06; p.head.rotation.x = 0.12 + shv * 0.5; p.head.rotation.z = shv;
     } else if (person.cup && name === 'stand') {
       // holding the coffee at the waist, lifting it for a sip now and then; the cup stays level
       const cyc = (tt % 11) / 11, s2 = cyc > 0.82 ? Math.sin((cyc - 0.82) / 0.18 * Math.PI) : 0;
