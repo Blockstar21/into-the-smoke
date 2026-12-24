@@ -491,6 +491,14 @@ export function makePerson(opts = {}) {
     const peak = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.005, 20, 1, false, -Math.PI / 2, Math.PI), mat('#050505', 0.15, 0, { physical: true, clearcoat: 1 })); peak.scale.set(1, 1, 0.9); peak.position.set(0, 0.002, 0.075); peak.rotation.x = 0.25; cap.add(peak);
     const badgeC = mesh(new THREE.CircleGeometry(0.013, 6), mat('#d8c060', 0.3, 1), false); badgeC.position.set(0, 0.045, 0.118); badgeC.rotation.x = -0.2; cap.add(badgeC);
     cap.position.set(0, 0.06 + 0.06, -0.005); head.add(cap);
+    // working the scene at night, an officer wears a fluorescent yellow-green safety vest over the uniform, with silver bands and POLICE across the back
+    if (o.hiVis) {
+      const hv = mat('#c8e020', 0.6, 0, { physical: true, sheen: 0.5, emissive: '#2a3000', side: THREE.DoubleSide });
+      const vest = mesh(lathe([[0.18, 0.05], [0.178, 0.16], [0.184, 0.3], [0.192, 0.4], [0.142, 0.48]], 30), hv); vest.scale.set(bulk, 1, 0.68 * bulk); spine.add(vest);
+      for (const y of [0.14, 0.26]) { const bd = mesh(new THREE.CylinderGeometry(0.1815, 0.1805, 0.025, 30, 1, true), M.reflect); bd.scale.set(bulk, 1, 0.685 * bulk); bd.position.y = y; spine.add(bd); }
+      const pt3 = TX.label(['POLICE'], { w: 256, h: 64, fg: '#141414', bg: '#c8e020', weight: 900 });
+      const lab = mesh(new THREE.CylinderGeometry(0.1875, 0.186, 0.06, 18, 1, true, Math.PI - 0.55, 1.1), new THREE.MeshStandardMaterial({ map: pt3, roughness: 0.6, emissive: '#2a3000', emissiveMap: pt3 }), false); lab.scale.set(bulk, 1, 0.69 * bulk); lab.position.y = 0.34; spine.add(lab);
+    }
     // a long black flashlight hangs head-down in a ring holder on the left side of the duty belt
     { const fl = new THREE.Group(); fl.position.set(-0.165 * bulk, 0.085, 0.03); hips.add(fl);
       const ring = mesh(new THREE.TorusGeometry(0.022, 0.005, 5, 14), mat('#101010', 0.4)); ring.rotation.x = Math.PI / 2; fl.add(ring);
