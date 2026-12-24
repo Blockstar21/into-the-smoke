@@ -1028,7 +1028,7 @@ const L6 = {
     const tableF = G.fx.add({ pos: V(3.4, 0.6, 2.9), radius: 0.7, height: 1.0, intensity: 0, toughness: 1.6, regrow: 0.02, room: kitchen, heat: 150, out: true, burns: table });
     const roll = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 4.2), G.flameSheet()); roll.rotation.x = Math.PI / 2; roll.position.set(3.4, H - 0.12, 2.2); roll.visible = false; W.root.add(roll);
 
-    const daughter = G.npc({ name: 'Daughter', outfit: 'casual', skin: '#d8a888', hair: '#5a3a24', shirt: '#7a8a9a', pants: '#2f4a6e', female: true, height: 1.68, phone: false }, -6.5, 8.6, 0.4, 'frantic');
+    const daughter = G.npc({ name: 'Daughter', outfit: 'casual', skin: '#d8a888', hair: '#5a3a24', shirt: '#7a8a9a', pants: '#2f4a6e', female: true, height: 1.68, phone: false, bag: true, keys: true, style: 'jacket' }, -6.5, 8.6, 0.4, 'frantic');
     G.label(daughter, 'Daughter');
     const dogOwner = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#3a3a3a', pants: '#2b2f3a', height: 1.82, phone: false, cup: false }, 9, 9.4, -2.6, 'stand');
     // a neighbour holding her little girl's hand at the end of the drive

@@ -788,6 +788,14 @@ export function makePerson(opts = {}) {
     beam.position.y = -0.81; tg.add(beam);
     tg.position.set(0, -0.08, 0.02); tg.rotation.x = -0.5; parts.R.wr.add(tg);
   }
+  // car keys still in hand: a ring with a few keys and a fob dangling from the fingers
+  if (o.keys) {
+    const kg = new THREE.Group(), km = mat('#c8c4b8', 0.25, 1);
+    const ring = mesh(new THREE.TorusGeometry(0.012, 0.0015, 4, 14), km); kg.add(ring);
+    for (let k = 0; k < 3; k++) { const key = mesh(new THREE.CapsuleGeometry(0.003, 0.03, 2, 4), km); key.scale.z = 0.35; key.position.set(-0.008 + k * 0.008, -0.025, 0); key.rotation.z = -0.3 + k * 0.3; kg.add(key); }
+    const fob = mesh(new THREE.CapsuleGeometry(0.009, 0.02, 3, 8), mat('#1a1a1c', 0.4)); fob.scale.z = 0.45; fob.position.set(0.01, -0.03, 0.002); fob.rotation.z = 0.4; kg.add(fob);
+    kg.position.set(0, -0.11, 0.02); parts.L.wr.add(kg);
+  }
   // academy instructors carry a stopwatch for timing drills: chrome case, crown button and a white dial
   let stopwatch = null;
   if (o.outfit === 'instructor' && !o.vest && o.stopwatch !== false) {
