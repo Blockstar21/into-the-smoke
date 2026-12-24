@@ -1724,6 +1724,8 @@ export function pose(person, name, t = 0) {
       else { p.L.sh.rotation.set(-0.9, 0, 0.5); p.L.el.rotation.x = -1.7; p.head.rotation.x = 0.25; p.head.rotation.y = 0.35; }
     }
     if (name === 'arms_folded') { p.L.sh.rotation.set(-0.5, 0, 0.35 + br * 0.02); p.L.el.rotation.set(-1.9, 0, 0); p.R.sh.rotation.set(-0.5, 0, -0.35 - br * 0.02); p.R.el.rotation.set(-1.9, 0, 0); }
+    // the oldest people's hands carry a faint, fast tremor, and their head nods very slightly with it
+    if (person.elder && name !== 'lie' && name !== 'drag') { const tr = Math.sin(tt * 11.3) * 0.022 + Math.sin(tt * 17.1) * 0.01; p.L.wr.rotation.z += tr; p.R.wr.rotation.z -= tr * 0.8; p.L.wr.rotation.x += tr * 0.5; p.head.rotation.x += tr * 0.12; }
     // anxious bystanders with folded arms tap one foot in bursts: the heel stays down and the toe lifts and drops quickly
     if (name === 'arms_folded' && person.casual && p.RL && p.RL.an) { const cyc = (tt + seed * 9) % 7, on = cyc < 2.2 ? 1 : 0; p.RL.an.rotation.x = on ? -Math.max(0, Math.sin(tt * 9)) * 0.28 : 0; }
     if (name === 'frantic') {
