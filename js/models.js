@@ -180,6 +180,16 @@ export function makePerson(opts = {}) {
       const pk = rbox(0.11, 0.13, 0.035, 0.012, M.turnout); at(pk, sx * 0.12, -0.12, 0.112 * bulk, 0, -sx * 0.35); spine.add(pk);
       const pf = rbox(0.12, 0.035, 0.04, 0.01, M.turnout); at(pf, sx * 0.12, -0.05, 0.116 * bulk, 0.12, -sx * 0.35); spine.add(pf);
     }
+    // the officer in charge wears a command vest over the coat: a white mesh vest with reflective bands and COMMAND lettered across the front
+    if (o.helmet === '#f2f2f0' && !o.worn) {
+      const cv = mat('#eeeeea', 0.75, 0, { physical: true, sheen: 0.4, side: THREE.DoubleSide });
+      const vestC = mesh(lathe([[0.206, 0.05], [0.204, 0.16], [0.214, 0.3], [0.228, 0.4], [0.17, 0.48]], 30), cv); vestC.scale.set(bulk, 1, 0.7 * bulk); spine.add(vestC);
+      for (const y of [0.12, 0.26]) { const b = mesh(new THREE.CylinderGeometry(0.2075 * bulk, 0.2065 * bulk, 0.016, 30, 1, true), M.silverTape); b.scale.z = 0.705; b.position.y = y; spine.add(b); }
+      const cmdT = TX.label(['COMMAND'], { w: 512, h: 96, fg: '#f4f4f0', bg: '#b01818', weight: 800 });
+      const cmd = mesh(new THREE.CylinderGeometry(0.2135 * bulk, 0.2135 * bulk, 0.045, 16, 1, true, -0.55, 1.1), new THREE.MeshStandardMaterial({ map: cmdT, roughness: 0.6, side: THREE.DoubleSide }), false); cmd.scale.z = 0.72; cmd.position.y = 0.19; spine.add(cmd);
+      const cmdF = TX.label(['CMD'], { w: 128, h: 48, fg: '#f4f4f0', bg: '#b01818', weight: 800 });
+      const cf = mesh(new THREE.PlaneGeometry(0.06, 0.022), new THREE.MeshStandardMaterial({ map: cmdF, roughness: 0.6 }), false); cf.position.set(0.08, 0.37, 0.158 * bulk); cf.rotation.y = 0.35; spine.add(cf);
+    }
     // PASS motion alarm clipped to the right shoulder strap: a small rounded black unit with two green status LEDs that blink
     {
       const pass = new THREE.Group(); pass.position.set(-0.09, 0.3, 0.13 * bulk); pass.rotation.x = -0.15;
