@@ -663,7 +663,7 @@ export function skin(tone = '#c58c66') {
 // Face skin painted in the head's own UV layout (front of the face is u 0.25): blush on the cheeks
 // and nose, tinted lips, soft shadow under the eyes, painted brows, stubble for men, and age lines.
 export function face(tone = '#c58c66', o = {}) {
-  const key = 'face' + tone + (o.male ? 'm' : 'f') + (o.stubble ? 's' : '') + (o.age || 0) + (o.hair || '') + (o.soot || 0) + (o.freckles ? 'k' : '');
+  const key = 'face' + tone + (o.male ? 'm' : 'f') + (o.stubble ? 's' : '') + (o.age || 0) + (o.hair || '') + (o.soot || 0) + (o.freckles ? 'k' : '') + (o.kid ? 'c' : '');
   return make(key, () => {
     const S = 512, r = rng(131 + (o.age || 0) * 7), c = canvas(S, S), x = c.getContext('2d');
     const P = (u, v) => [u * S, (1 - v) * S];
@@ -674,6 +674,8 @@ export function face(tone = '#c58c66', o = {}) {
     // blush on cheeks and nose tip, warmth on the ears
     for (const u of [0.15, 0.35]) spot(u, 0.47, 0.05, 0.05, 'rgba(205,90,80,A)', o.male ? 0.18 : 0.26);
     spot(0.25, 0.48, 0.018, 0.02, 'rgba(200,85,75,A)', 0.22);
+    // children's round rosy cheeks and soft, unlined skin
+    if (o.kid) { for (const u of [0.155, 0.345]) spot(u, 0.465, 0.055, 0.05, 'rgba(230,100,95,A)', 0.3); spot(0.25, 0.49, 0.02, 0.02, 'rgba(225,105,95,A)', 0.15); }
     // freckles: a dusting across the nose bridge and the tops of the cheeks
     if (o.freckles) { const fr = rng(977); for (let i = 0; i < 170; i++) { const side = fr() < 0.5 ? -1 : 1, d = Math.pow(fr(), 0.7); const u = 0.25 + side * d * 0.13 + (fr() - 0.5) * 0.02, v = 0.485 + (fr() - 0.5) * (0.05 - d * 0.02) + d * 0.008; const [px, py] = P(u, v); x.fillStyle = `rgba(${120 + fr() * 40 | 0},${62 + fr() * 25 | 0},${38 + fr() * 15 | 0},${0.25 + fr() * 0.35})`; x.beginPath(); x.ellipse(px, py, 0.8 + fr() * 1.6, 0.7 + fr() * 1.3, fr() * 3, 0, Math.PI * 2); x.fill(); } }
     for (const u of [0.0, 0.5]) spot(u, 0.5, 0.03, 0.05, 'rgba(200,90,80,A)', 0.2);
