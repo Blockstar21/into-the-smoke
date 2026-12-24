@@ -122,6 +122,7 @@ export function makePerson(opts = {}) {
   const bulk = (o.outfit === 'turnout' ? 1.22 : 1) * build;
   const shoulderW = o.female ? 0.92 : 1.04;
   let capParts = null;
+  let soleGlow = null;
 
   // pelvis
   const pelvis = mesh(lathe([[0, -0.1], [0.14, -0.08], [0.17, 0], [0.16, 0.1], [0, 0.12]], 20), pantsM);
@@ -640,6 +641,11 @@ export function makePerson(opts = {}) {
         // sneaker: cushioned white midsole, darker outsole, tongue, heel tab and laces
         const mid = soleMesh(0.26, 0.106, -0.066, 0.018, mat('#ecebe6', 0.7), 0.006); mid.position.y = -0.02; shoe.add(mid);
         const out = soleMesh(0.255, 0.1, -0.064, 0.008, mat('#3a3a3a', 0.85), 0.003); out.position.y = -0.044; shoe.add(out);
+        // kids' trainers with light-up soles: a strip round the sole that flashes through the colours
+        if (o.height < 1.4 && o.outfit === 'casual') {
+          if (!soleGlow) soleGlow = new THREE.MeshStandardMaterial({ color: '#202020', emissive: new THREE.Color('#ff3a6a'), emissiveIntensity: 0.8, roughness: 0.4 });
+          const strip = soleMesh(0.258, 0.104, -0.065, 0.006, soleGlow, 0.002); strip.position.y = -0.034; shoe.add(strip);
+        }
         const tongue = mesh(new THREE.SphereGeometry(0.03, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.4), shoeM); tongue.scale.set(1, 1.6, 0.6); tongue.rotation.x = -0.9; tongue.position.set(0, 0.022, 0.03); shoe.add(tongue);
         const tab = mesh(new THREE.TorusGeometry(0.012, 0.005, 6, 10, Math.PI), mat('#ecebe6', 0.6)); tab.position.set(0, 0.024, -0.062); tab.rotation.y = Math.PI / 2; shoe.add(tab);
         const lm = mat('#f2f0ea', 0.7);
@@ -919,7 +925,7 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
-  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, stopwatch, hugsToy: !!o.toy, bottle, pike: !!o.pikePole, onCall: !!o.onCall, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
+  return { group: root, parts, soleGlow, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, stopwatch, hugsToy: !!o.toy, bottle, pike: !!o.pikePole, onCall: !!o.onCall, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -1296,6 +1302,8 @@ function handPose(wr, c, th = 0.3) {
 // (person.talk > 0), turning to look at the player (person.look = yaw offset), and a lying victim's
 // shallow breaths and coughs. person.move (0..1) swings a dragged victim's legs and head.
 export function pose(person, name, t = 0) {
+  // light-up trainers flash in bursts as the child shifts about, cycling through the colours
+  if (person.soleGlow) { const ph = (t * 1.3) % 3; person.soleGlow.emissiveIntensity = ph < 1 ? (Math.sin(ph * Math.PI * 6) > 0 ? (person.night ? 1.6 : 0.7) : 0.05) : 0.05; person.soleGlow.emissive.setHSL((Math.floor(t * 1.3) * 0.27) % 1, 1, 0.55); }
   const p = person.parts;
   const reset = g => g.rotation.set(0, 0, 0);
   [p.hips, p.spine, p.neck, p.head, p.L.sh, p.L.el, p.R.sh, p.R.el, p.LL.hp, p.LL.kn, p.RL.hp, p.RL.kn, p.L.wr, p.R.wr, p.LL.an, p.RL.an].forEach(reset);
