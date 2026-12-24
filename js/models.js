@@ -436,7 +436,10 @@ export function makePerson(opts = {}) {
     if (o.outfit !== 'turnout' && !rolled) { const cuff = mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 16), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.245; el.add(cuff); }
     const wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
     const handM = o.outfit === 'turnout' ? M.leather : o.vest ? mat('#4a7ad0', 0.45, 0, { physical: true, sheen: 0.4, sheenColor: new THREE.Color('#a8c8ff') }) : skin;
-    const nailM = mat(new THREE.Color(o.skin).lerp(new THREE.Color('#f4d8d0'), 0.6).getStyle(), 0.25, 0, { physical: true, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+    // women who wear lipstick often have matching painted nails
+    const lipK2 = ((o.hair || '').charCodeAt(1) + (o.skin || '').charCodeAt(3) + (o.height * 100 | 0)) % 5;
+    const polish = o.lipstick ?? (o.female && o.height >= 1.4 && o.outfit !== 'turnout' && o.outfit !== 'recruit' && !o.soot && lipK2 < 3 ? ['#b04a5a', '#8a2a3e', '#a8302c'][lipK2] : null);
+    const nailM = polish ? mat(polish, 0.12, 0, { physical: true, clearcoat: 1, clearcoatRoughness: 0.05 }) : mat(new THREE.Color(o.skin).lerp(new THREE.Color('#f4d8d0'), 0.6).getStyle(), 0.25, 0, { physical: true, clearcoat: 0.8, clearcoatRoughness: 0.2 });
     const palm = mesh(lathe([[0, -0.078], [0.036, -0.07], [0.038, -0.03], [0.03, 0], [0, 0.006]], 14), handM); palm.scale.z = 0.42; wr.add(palm);
     // jointed fingers so the hand can point, make a fist, or open while talking
     const fingers = [];
