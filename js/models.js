@@ -522,6 +522,13 @@ export function makePerson(opts = {}) {
         wr.add(mesh(new THREE.TubeGeometry(c, 8, vr, 4), veinM, false));
       }
     }
+    // a medical alert bracelet on the right wrist: a silver chain with a red-cross tag
+    if (o.medicalId && side === 1) {
+      const chain = mesh(new THREE.TorusGeometry(0.031, 0.0022, 5, 22), mat('#c8ccd0', 0.25, 1)); chain.rotation.x = Math.PI / 2; chain.scale.set(1, 0.65, 1); chain.position.y = 0.01; wr.add(chain);
+      const tagM = mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.003, 14), mat('#c8ccd0', 0.25, 1)); tagM.rotation.x = Math.PI / 2; tagM.position.set(0, 0.01, -0.022); wr.add(tagM);
+      const crossM = mat('#c01818', 0.4);
+      for (const [w, h] of [[0.009, 0.003], [0.003, 0.009]]) { const cr = mesh(new THREE.PlaneGeometry(w, h), crossM, false); cr.position.set(0, 0.01, -0.0237); cr.rotation.y = Math.PI; wr.add(cr); }
+    }
     // a wristwatch on the left wrist of adults with bare wrists, and a wedding ring on some left hands
     if (handM === skin && side === -1 && o.height >= 1.4) {
       const strapM = mat(hsh > 0.5 ? '#2a1e16' : '#b8bcc2', hsh > 0.5 ? 0.7 : 0.25, hsh > 0.5 ? 0 : 0.9);

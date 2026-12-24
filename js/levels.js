@@ -1038,7 +1038,7 @@ const L6 = {
     // a truck firefighter standing by with a pike pole, ready to pull ceiling
     G.npc({ name: 'Kowalski', outfit: 'turnout', skin: '#e0b898', hair: '#6b4a2a', helmet: '#151515', tools: false, pikePole: true }, -6.4, 12.6, 0.3, 'stand');
 
-    const walter = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1, balding: true, glasses: true, hearingAid: true });
+    const walter = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1, balding: true, glasses: true, hearingAid: true, beard: 'mustache', medicalId: true });
     MD.pose(walter, 'lie'); W.add(walter.group, -3.0, 0, -2.6, -0.4);
     G.victim(walter, { name: 'Walter', pos: V(-3.0, 0, -2.6), weight: 1.35, condition: 100 });
 
@@ -1087,7 +1087,7 @@ const L6 = {
         const vp = G.V.obj.group.position;
         if (G.V.found && Math.abs(vp.x - 2.2) < 2.8 && vp.z > 6.4 && vp.z < 10.8) {
           delivered = true; G.drop(); G.done('rescue'); G.V.obj.group.visible = false;
-          const w2 = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1, balding: true, glasses: true, hearingAid: true });
+          const w2 = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1, balding: true, glasses: true, hearingAid: true, beard: 'mustache', medicalId: true });
           MD.pose(w2, 'lie'); W.add(w2.group, 2.2, 0.8, 9.6, Math.PI / 2); w2.poseName = 'lie'; w2.talk = 0; w2.still = true; W.npcs.push(w2); { const md = W.npcs.find(n => n.name === 'Medic'); if (md) { md.poseName = 'tend'; md.group.position.set(2.5, 0, 8.85); md.group.rotation.y = 0; } } MD.addBlanket(w2, '#6a6a62'); MD.addOxygen(w2, W.root, V(2.65, 0.92, 8.2));
           const d = W.npcs.find(n => n.name === 'Daughter'); if (d) { d.poseName = 'comfort'; d.group.position.set(2.2, 0, 10.35); d.group.rotation.y = Math.PI; }
           G.S.victimCondition = Math.round(G.V.condition);
