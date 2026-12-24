@@ -521,6 +521,8 @@ const L4 = {
     for (const [x, z] of [[-30, 10], [-8, -10], [12, 10.5], [30, -10], [44, 10]]) { const t = MD.makeTree(x | 0, 1.1); W.add(t, x, 0, z); W.collider(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 'prop'); }
     streetLights(G, [[-4, 6.2, Math.PI], [16, -6.2, 0], [-26, -6.2, 0], [36, 6.2, Math.PI]]);
     const eng = MD.makeEngine(); W.add(eng, -12, 0, 2.6, 0); G.engine = eng; G.flashLight(V(-7, 3, 2.6));
+    // the engineer working the pump panel on the far side of the engine
+    { const op = G.npc({ name: 'Engineer', outfit: 'turnout', skin: '#b07a58', hair: '#2a1a12', helmet: '#151515', tools: false }, -10.2, 4.5, Math.PI, 'pump'); G.label(op, 'Pump operator'); }
     W.collider(-17.2, -6.7, 1.3, 3.9, 'truck');
     const hyd = MD.makeHydrant(); W.add(hyd, -19, 0.12, 6.4); W.collider(-19.2, -18.8, 6.2, 6.6, 'prop');
     const supply = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-19, 0.55, 6.25), V(-18.5, 0.1, 5.2), V(-17.5, 0.08, 4.2), V(-16.2, 0.5, 3.9)]), 30, 0.06, 10), MD.mat('#d8c22a', 0.85));
