@@ -2005,6 +2005,9 @@ export function pose(person, name, t = 0) {
     p.LL.hp.rotation.x = -1.5; p.LL.kn.rotation.x = 1.5; p.RL.hp.rotation.x = 0.2; p.RL.kn.rotation.x = 1.9; p.RL.an.rotation.x = 0.6;
     p.L.sh.rotation.set(-0.9 + Math.sin(tt * 1.2) * 0.1, 0, 0.1); p.L.el.rotation.x = -0.5; p.R.sh.rotation.set(-0.8, 0, -0.1); p.R.el.rotation.x = -0.6 + Math.sin(tt * 1.7) * 0.1;
     p.head.rotation.x = 0.4; p.head.rotation.y = Math.sin(tt * 0.5) * 0.2;
+    // kneeling gets uncomfortable: the weight shifts from knee to foot and back, and now and then a forearm wipes sweat off the brow
+    const sh = Math.sin(tt * 0.35 + seed) * 0.5 + 0.5; p.hips.position.y = 0.5 + sh * 0.03; p.hips.rotation.z = (sh - 0.5) * 0.06; p.spine.rotation.z = -(sh - 0.5) * 0.05;
+    { const c = (tt + seed * 7) % 14; if (c < 2) { const e = Math.sin(c / 2 * Math.PI), k = Math.min(1, e * 1.6); p.R.sh.rotation.set(-0.8 * (1 - k) - 2.1 * k, 0, -0.1 * (1 - k) + 0.35 * k); p.R.el.rotation.x = (-0.6) * (1 - k) - 2.2 * k; p.R.wr.rotation.set(0, 0, 0.6 * k); p.head.rotation.x = 0.4 - 0.45 * k; p.head.rotation.y *= (1 - k); } }
   } else if (name === 'lie') {
     handPose(p.L.wr, [0.3, 0.35, 0.4, 0.45], 0.2); handPose(p.R.wr, [0.25, 0.3, 0.35, 0.4], 0.2);
     p.hips.position.y = 0.12; p.hips.rotation.x = -Math.PI / 2;
