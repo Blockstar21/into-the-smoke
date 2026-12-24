@@ -1433,6 +1433,16 @@ function makeHair(o) {
     fall.material = hm.clone(); fall.material.side = THREE.DoubleSide;
     const fp = fall.geometry.attributes.position; for (let i = 0; i < fp.count; i++) { const y = fp.getY(i); if (y < 0) { const k = 1 + (-y) * 1.2; fp.setXYZ(i, fp.getX(i) * k, y * 1.9 - 0.01, fp.getZ(i) * k); } }
     fall.geometry.computeVertexNormals(); fall.position.set(0, 0.0, -0.01); g.add(fall);
+  } else if (hstyle === 'braids') {
+    // two plaited braids starting behind the ears and hanging forward over the shoulders, woven in crossing lobes, each tied off with a small band and a soft tuft
+    for (const sx of [-1, 1]) {
+      const pts = [new THREE.Vector3(sx * 0.07, -0.02, -0.06), new THREE.Vector3(sx * 0.09, -0.1, -0.04), new THREE.Vector3(sx * 0.1, -0.2, 0.0), new THREE.Vector3(sx * 0.105, -0.3, 0.04)];
+      const cv = new THREE.CatmullRomCurve3(pts), n = 11;
+      for (let k = 0; k < n; k++) { const u = k / (n - 1), pnt = cv.getPoint(u), tg = cv.getTangent(u); const lobe = mesh(new THREE.SphereGeometry(0.019 - u * 0.006, 10, 8), hm); lobe.scale.set(1, 1.5, 0.85); lobe.position.copy(pnt); lobe.position.x += (k % 2 ? 0.006 : -0.006); lobe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tg); lobe.rotateZ(k % 2 ? 0.5 : -0.5); g.add(lobe); }
+      const end = cv.getPoint(1);
+      const band = mesh(new THREE.TorusGeometry(0.011, 0.0035, 5, 12), mat('#c83a5a', 0.6)); band.position.copy(end); band.rotation.x = Math.PI / 2 - 0.4; g.add(band);
+      const tuft = mesh(new THREE.ConeGeometry(0.014, 0.04, 10), hm); tuft.position.set(end.x, end.y - 0.022, end.z + 0.008); tuft.rotation.x = Math.PI - 0.4; g.add(tuft);
+    }
   }
   // night-time hair rollers pinned in rows over the top of the head
   if (o.curlers) {
