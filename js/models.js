@@ -2758,6 +2758,13 @@ export function addBlanket(person, color = '#9a2e2a') {
 // the reservoir bag under the chin, green tubing to a small cylinder set beside them.
 export function addOxygen(person, bottleParent, bottlePos) {
   const head = person.parts.head, face = head.userData.face;
+  // a pulse oximeter clipped on the index finger: grey clip, a red glow through the fingertip, and its thin cable
+  { const fw = person.parts.R.wr.userData.fingers; if (fw && fw[0]) {
+    const tip = fw[0].tip, clip = new THREE.Group(); tip.add(clip);
+    const body = mesh(new THREE.CapsuleGeometry(0.011, 0.014, 4, 8), mat('#5a6068', 0.5)); body.scale.set(1, 1, 1.1); body.position.y = -0.008; clip.add(body);
+    const glow = mesh(new THREE.SphereGeometry(0.004, 8, 6), new THREE.MeshStandardMaterial({ color: '#400000', emissive: '#ff2010', emissiveIntensity: 1.8 }), false); glow.position.set(0, -0.01, 0.011); clip.add(glow);
+    const cable = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.004, 0), new THREE.Vector3(0.01, 0.05, -0.01), new THREE.Vector3(0.03, 0.12, -0.02)]), 10, 0.0016, 4), mat('#2a2a2a', 0.6)); clip.add(cable);
+  } }
   const clear = new THREE.MeshPhysicalMaterial({ color: '#e8f4ee', transparent: true, opacity: 0.45, roughness: 0.15, clearcoat: 1 });
   const mask = mesh(new THREE.SphereGeometry(0.045, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), clear, false);
   mask.rotation.x = Math.PI / 2; mask.scale.set(0.9, 1.15, 0.75); mask.position.set(0, -0.035, 0.112); (face || head).add(mask);
