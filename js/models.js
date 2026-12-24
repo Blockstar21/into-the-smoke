@@ -429,8 +429,11 @@ export function makePerson(opts = {}) {
     const el = new THREE.Group(); el.position.y = -0.29; sh.add(el);
     const elbow = sphere(0.04 * bulk, shirtM, 12, 10); el.add(elbow);
     const sleeveEnd = o.outfit === 'casual' || o.outfit === 'instructor' || o.outfit === 'turnout' || o.outfit === 'pajamas';
-    el.add(limb(0.25, [0.041 * bulk, 0.043 * bulk, 0.038 * bulk, 0.032 * bulk, 0.028 * bulk], sleeveEnd ? shirtM : skin));
-    if (o.outfit !== 'turnout') { const cuff = mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 16), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.245; el.add(cuff); }
+    // on a mild day some people have pushed their sleeves up past the elbow, the cloth bunched in a thick roll
+    const rolled = o.outfit === 'casual' && o.day && o.height >= 1.4 && (o.rolled ?? (hsh > 0.66 && hsh < 0.86));
+    el.add(limb(0.25, [0.041 * bulk, 0.043 * bulk, 0.038 * bulk, 0.032 * bulk, 0.028 * bulk], sleeveEnd && !rolled ? shirtM : skin));
+    if (rolled) { const roll = mesh(new THREE.TorusGeometry(0.044 * bulk, 0.012, 8, 18), shirtM); roll.rotation.x = Math.PI / 2; roll.position.y = -0.03; roll.scale.set(1, 1, 1); el.add(roll); const roll2 = mesh(new THREE.TorusGeometry(0.043 * bulk, 0.009, 6, 18), shirtM); roll2.rotation.x = Math.PI / 2; roll2.position.y = -0.052; el.add(roll2); }
+    if (o.outfit !== 'turnout' && !rolled) { const cuff = mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 16), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.245; el.add(cuff); }
     const wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
     const handM = o.outfit === 'turnout' ? M.leather : o.vest ? mat('#4a7ad0', 0.45, 0, { physical: true, sheen: 0.4, sheenColor: new THREE.Color('#a8c8ff') }) : skin;
     const nailM = mat(new THREE.Color(o.skin).lerp(new THREE.Color('#f4d8d0'), 0.6).getStyle(), 0.25, 0, { physical: true, clearcoat: 0.8, clearcoatRoughness: 0.2 });
