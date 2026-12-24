@@ -635,6 +635,12 @@ export function makePerson(opts = {}) {
       const crossM = mat('#c01818', 0.4);
       for (const [w, h] of [[0.009, 0.003], [0.003, 0.009]]) { const cr = mesh(new THREE.PlaneGeometry(w, h), crossM, false); cr.position.set(0, 0.01, -0.0237); cr.rotation.y = Math.PI; wr.add(cr); }
     }
+    // some women wear a couple of thin bangles on the right wrist that sit loose and slightly tilted, one gold and one beaded
+    if (side === 1 && handM === skin && o.female && o.outfit === 'casual' && o.height >= 1.4 && !o.dummy && (o.bangles ?? ((hsh * 23) % 1 < 0.4))) {
+      const b1 = mesh(new THREE.TorusGeometry(0.036, 0.0022, 6, 24), mat('#d8b050', 0.25, 1)); b1.rotation.set(Math.PI / 2 + 0.25, 0, 0.1); b1.scale.set(1, 0.85, 1); b1.position.set(0, 0.002, 0); wr.add(b1);
+      const beadM = mat(['#c84a3a', '#3a6a9a', '#e8e0d0'][Math.floor(hsh * 77) % 3], 0.35, 0, { physical: true, clearcoat: 0.6 });
+      for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2, bd = sphere(0.0042, beadM, 6, 4); bd.position.set(Math.cos(a) * 0.034, 0.012 + Math.sin(a) * 0.004, Math.sin(a) * 0.029); wr.add(bd); }
+    }
     // a wristwatch on the left wrist of adults with bare wrists, and a wedding ring on some left hands
     if (handM === skin && side === -1 && o.height >= 1.4 && !o.dummy) {
       const strapM = mat(hsh > 0.5 ? '#2a1e16' : '#b8bcc2', hsh > 0.5 ? 0.7 : 0.25, hsh > 0.5 ? 0 : 0.9);
