@@ -686,7 +686,7 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
-  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
+  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -1217,6 +1217,16 @@ export function pose(person, name, t = 0) {
         p.R.el.rotation.set(-0.15 * pt + p.R.el.rotation.x * (1 - pt), 0, 0); p.R.wr.rotation.set(0, 0, 0);
         handPose(p.R.wr, [0.0, 0.85, 0.9, 0.9], 0.6);
         p.head.rotation.x = -0.18 * pt; p.head.rotation.y *= 1 - pt;
+      }
+    }
+    // on cold nights, neighbours now and then rub their hands together and blow into them for warmth
+    if (person.casual && person.night && name === 'stand' && talk < 0.3 && !(person.phone && person.phone.visible) && !person.cup) {
+      const wc = ((tt + seed * 7) % 19) / 19, wt = wc > 0.84 && wc < 0.97 ? Math.sin((wc - 0.84) / 0.13 * Math.PI) : 0;
+      if (wt > 0) {
+        const rub = Math.sin(tt * 14) * 0.15 * wt;
+        p.L.sh.rotation.set(-0.95 * wt, 0, -0.35 * wt); p.L.el.rotation.set(-2.1 * wt, 0, 0); p.L.wr.rotation.set(0, rub, 0.5 * wt);
+        p.R.sh.rotation.set(-0.95 * wt, 0, 0.35 * wt); p.R.el.rotation.set(-2.1 * wt, 0, 0); p.R.wr.rotation.set(0, -rub, -0.5 * wt);
+        p.head.rotation.x = 0.2 * wt; p.head.rotation.y *= 1 - wt;
       }
     }
     // firefighters standing by now and then glance down at the air gauge on their shoulder strap, or reach up to settle the helmet
