@@ -619,7 +619,7 @@ export function makeHead(o, skin) {
   const st = TX.skin(o.skin || '#c58c66');
   const skinM = mat('#ffffff', 0.58, 0, { physical: true, map: st.map, normalMap: st.normalMap, sheen: 0.35, sheenColor: new THREE.Color('#ffb8a0'), color: new THREE.Color(o.skin || '#c58c66').lerp(new THREE.Color('#ffffff'), 0.55) });
   // the face gets its own painted skin: blush, lips, eye shadows, brows, stubble and age lines
-  const ft = TX.face(o.skin || '#c58c66', { male: !o.female, stubble: o.stubble ?? (!o.female && o.height > 1.5), age: o.age ?? (o.outfit === 'turnout' || o.outfit === 'instructor' ? 2 : 1), hair: o.hair, soot: o.soot ?? (o.outfit === 'turnout' ? 1 : 0) });
+  const ft = TX.face(o.skin || '#c58c66', { male: !o.female, stubble: o.stubble ?? (!o.female && o.height > 1.5), age: o.age ?? (o.outfit === 'turnout' || o.outfit === 'instructor' ? 2 : 1), hair: o.hair, soot: o.soot ?? (o.outfit === 'turnout' ? 1 : 0), freckles: o.freckles ?? (new THREE.Color(o.skin || '#c58c66').getHSL({}).l > 0.68 && ((o.hair || '').charCodeAt(2) + (o.skin || '').charCodeAt(4)) % 3 === 0) });
   const faceM = new THREE.MeshPhysicalMaterial({ map: ft.map, normalMap: ft.normalMap, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#ffb8a0'), clearcoat: 0.08, clearcoatRoughness: 0.6, emissive: new THREE.Color(o.skin || '#c58c66').multiplyScalar(0.05), color: new THREE.Color('#ffffff').lerp(new THREE.Color(o.skin || '#c58c66'), 0.1) });
   const headG = headGeometry(o.female); g.add(mesh(headG, faceM));
   // tear tracks: thin wet streaks from the lower lids down the cheeks, laid on the face surface;
