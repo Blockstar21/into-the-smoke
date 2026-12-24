@@ -616,7 +616,7 @@ export function makeHead(o, skin) {
     // brows
     const browShape = new THREE.Shape(); browShape.moveTo(-0.019, -0.002); browShape.quadraticCurveTo(0, 0.005, 0.019, 0.001); browShape.lineTo(0.017, 0.005); browShape.quadraticCurveTo(0, 0.009, -0.018, 0.003);
     const brow = mesh(new THREE.ExtrudeGeometry(browShape, { depth: 0.0015, bevelEnabled: false }), mat(o.hair || '#2b1d14', 0.9, 0, { transparent: true, opacity: 0.55 }));
-    brow.position.set(sx * 0.032, 0.036, 0.097); brow.scale.x = sx; brow.rotation.y = sx * 0.25; g.add(brow); brows.push(brow);
+    brow.position.set(sx * 0.032, 0.036, 0.097); brow.scale.x = sx; brow.rotation.y = sx * 0.25; g.add(brow); brow.userData.sx = sx; brows.push(brow);
     // individual brow hairs angled outward
     const bh = new THREE.MeshStandardMaterial({ color: o.hair || '#2b1d14', roughness: 0.8 });
     const parts = [], tmp = new THREE.Object3D();
@@ -625,7 +625,8 @@ export function makeHead(o, skin) {
       tmp.position.set(hx, hy, 0.098 - Math.abs(t - 0.4) * 0.006); tmp.rotation.set(0.3, sx * 0.25, -sx * (1.1 + t * 0.4)); tmp.updateMatrix();
       const hg = new THREE.CapsuleGeometry(0.0007, 0.006, 2, 3); hg.applyMatrix4(tmp.matrix); parts.push(hg);
     }
-    const bhm = new THREE.Mesh(mergeGeometries(parts), bh); g.add(bhm); brows.push(bhm);
+    const bhmG = mergeGeometries(parts).translate(-sx * 0.033, -0.036, -0.097);
+    const bhm = new THREE.Mesh(bhmG, bh); bhm.position.set(sx * 0.033, 0.036, 0.097); bhm.userData.sx = sx; g.add(bhm); brows.push(bhm);
     // ears
     // ear: a flat outline (wide at the top, narrowing to a soft lobe) with a rolled rim, a hollow bowl and the tragus flap
     const earM = skinM.clone(); earM.side = THREE.DoubleSide;
@@ -772,7 +773,10 @@ export function pose(person, name, t = 0) {
     const gx = lk !== null ? Math.max(-0.5, Math.min(0.5, lk * 0.5)) : jx, gy = lk !== null ? 0.03 : jy;
     (fd.globes || []).forEach(gl => { gl.rotation.y += (gx - gl.rotation.y) * 0.35; gl.rotation.x += (-gy - gl.rotation.x) * 0.35; });
     const lift = name === 'frantic' ? 0.005 : talk > 0 ? talk * Math.max(0, Math.sin(tt * 2.3)) * 0.002 : 0;
-    (fd.brows || []).forEach(b => { b.position.y = b.userData.y0 + lift; });
+    // worry pulls the inner ends of the brows up and together (scared, waving for help, or comforting someone)
+    const worry = name === 'frantic' ? 1 : name === 'comfort' ? 0.75 : name === 'wave' ? 0.5 : (person.worry || 0);
+    const bw = (fd._bw ?? 0) + (worry - (fd._bw ?? 0)) * 0.08; fd._bw = bw;
+    (fd.brows || []).forEach(b => { b.position.y = b.userData.y0 + lift; b.rotation.z = -(b.userData.sx || 1) * bw * 0.22; });
   }
   // hair: the ponytail swings with head turns and steps and lifts in the breeze; locks stir a little
   if (fd && fd.hair) {
