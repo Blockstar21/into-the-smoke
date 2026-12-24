@@ -517,6 +517,11 @@ export function makePerson(opts = {}) {
     const rolled = o.outfit === 'casual' && !o.dummy && o.day && o.height >= 1.4 && (o.rolled ?? (hsh > 0.66 && hsh < 0.86));
     el.add(limb(0.25, [0.041 * bulk, 0.043 * bulk, 0.038 * bulk, 0.032 * bulk, 0.028 * bulk], sleeveEnd && !rolled ? shirtM : skin));
     if (rolled) { const roll = mesh(new THREE.TorusGeometry(0.044 * bulk, 0.012, 8, 18), shirtM); roll.rotation.x = Math.PI / 2; roll.position.y = -0.03; roll.scale.set(1, 1, 1); el.add(roll); const roll2 = mesh(new THREE.TorusGeometry(0.043 * bulk, 0.009, 6, 18), shirtM); roll2.rotation.x = Math.PI / 2; roll2.position.y = -0.052; el.add(roll2); }
+    // some men with sleeves rolled up show an old anchor tattoo on the outside of the right forearm
+    if (rolled && side === 1 && !o.female && (o.tattoo ?? hsh > 0.74)) {
+      const tt = mesh(new THREE.CylinderGeometry(0.0405 * bulk, 0.036 * bulk, 0.11, 16, 1, true, Math.PI / 2 - 0.7, 1.4), new THREE.MeshStandardMaterial({ map: TX.tattoo(), transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), false);
+      tt.position.y = -0.11; tt.scale.z = 0.86; el.add(tt);
+    }
     if (o.outfit !== 'turnout' && !rolled) { const cuff = mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 16), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.245; el.add(cuff); }
     const wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
     // a few neighbours out on a cold night are wearing knit gloves

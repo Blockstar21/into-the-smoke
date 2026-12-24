@@ -398,6 +398,22 @@ export function phoneScreen(day = false) {
   });
 }
 
+// A faded ink tattoo on a transparent background: an anchor wrapped in a banner, with a few stars.
+export function tattoo() {
+  return make('tattoo', () => {
+    const w = 128, h = 192, c = canvas(w, h), x = c.getContext('2d');
+    x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(30,48,60,0.85)'; x.fillStyle = 'rgba(30,48,60,0.7)'; x.lineWidth = 7; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(64, 30); x.lineTo(64, 150); x.stroke();
+    x.beginPath(); x.arc(64, 22, 11, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.moveTo(36, 56); x.lineTo(92, 56); x.stroke();
+    x.beginPath(); x.arc(64, 112, 42, 0.15 * Math.PI, 0.85 * Math.PI); x.stroke();
+    for (const sx of [-1, 1]) { x.beginPath(); x.moveTo(64 + sx * 40, 126); x.lineTo(64 + sx * 48, 108); x.lineTo(64 + sx * 30, 118); x.closePath(); x.fill(); }
+    x.fillStyle = 'rgba(140,40,40,0.6)'; x.beginPath(); x.moveTo(20, 84); x.quadraticCurveTo(64, 70, 108, 84); x.lineTo(104, 100); x.quadraticCurveTo(64, 86, 24, 100); x.closePath(); x.fill();
+    x.fillStyle = 'rgba(30,48,60,0.6)'; for (const [sx, sy] of [[24, 30], [104, 40], [100, 160]]) { x.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, r = k % 2 ? 4 : 9; x.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); } x.fill(); }
+    const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
+
 // A phone screen in the middle of an emergency call: dark background, the number, a call timer and the red end-call button.
 export function phoneCallScreen() {
   return make('phoneCall', () => {
