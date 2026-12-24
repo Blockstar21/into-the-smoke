@@ -10,7 +10,7 @@ const PUBLIC_URL = 'https://blockstar21.github.io/into-the-smoke/';
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'into-the-smoke:save';
 const SAVE_VERSION = 1;
-const BUILD = 'Update 238';
+const BUILD = 'Update 239';
 
 // ------------------------------------------------------------ saves (never lose progress across updates)
 function blankSave() {

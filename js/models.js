@@ -1724,6 +1724,8 @@ export function pose(person, name, t = 0) {
       else { p.L.sh.rotation.set(-0.9, 0, 0.5); p.L.el.rotation.x = -1.7; p.head.rotation.x = 0.25; p.head.rotation.y = 0.35; }
     }
     if (name === 'arms_folded') { p.L.sh.rotation.set(-0.5, 0, 0.35 + br * 0.02); p.L.el.rotation.set(-1.9, 0, 0); p.R.sh.rotation.set(-0.5, 0, -0.35 - br * 0.02); p.R.el.rotation.set(-1.9, 0, 0); }
+    // anxious bystanders with folded arms tap one foot in bursts: the heel stays down and the toe lifts and drops quickly
+    if (name === 'arms_folded' && person.casual && p.RL && p.RL.an) { const cyc = (tt + seed * 9) % 7, on = cyc < 2.2 ? 1 : 0; p.RL.an.rotation.x = on ? -Math.max(0, Math.sin(tt * 9)) * 0.28 : 0; }
     if (name === 'frantic') {
       // a scared parent: hands to the head, then pointing at the house, pacing on the spot
       const cyc = (tt * 0.35) % 1;
