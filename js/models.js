@@ -2610,7 +2610,7 @@ export function makeTraumaBag() {
 
 // A neighbour's dog: a medium short-haired mutt built from smooth shapes (deep chest, tucked waist, long snout,
 // soft drop ears, a curled tail). update(t) wags the tail, pants, and turns the head to watch the fire.
-export function makeDog(coat = '#7a5230') {
+export function makeDog(coat = '#7a5230', opt = {}) {
   const g = new THREE.Group();
   const fur = mat(coat, 0.85, 0, { physical: true, sheen: 0.7, sheenColor: new THREE.Color(coat).lerp(new THREE.Color('#ffffff'), 0.4) });
   const light = mat(new THREE.Color(coat).lerp(new THREE.Color('#f2e6d4'), 0.65).getStyle(), 0.85, 0, { physical: true, sheen: 0.5 });
@@ -2636,7 +2636,10 @@ export function makeDog(coat = '#7a5230') {
   const tongue = capsule(0.016, 0.04, mat('#d0606a', 0.35, 0, { physical: true, clearcoat: 0.6 }), 8); tongue.rotation.x = Math.PI / 2 + 0.5; tongue.scale.set(1.2, 1, 0.35); tongue.position.set(0, -0.012, 0.1); jaw.add(tongue);
   for (const sx of [-1, 1]) {
     const eye = sphere(0.011, mat('#1a120c', 0.1, 0, { physical: true, clearcoat: 1 }), 10, 8); eye.position.set(sx * 0.036, 0.018, 0.058); head.add(eye);
-    const ear = mesh(lathe([[0, 0], [0.03, 0.01], [0.034, 0.05], [0.02, 0.08], [0, 0.085]], 10), fur); ear.scale.set(1, 1, 0.25); ear.position.set(sx * 0.055, 0.04, -0.01); ear.rotation.set(0, sx * 0.3, sx * (Math.PI - 0.5)); head.add(ear);
+    const ear = mesh(lathe([[0, 0], [0.03, 0.01], [0.034, 0.05], [0.02, 0.08], [0, 0.085]], 10), fur); ear.scale.set(1, 1, 0.25);
+    if (opt.ears === 'up') { ear.scale.set(0.8, 1.05, 0.25); ear.position.set(sx * 0.042, 0.05, -0.012); ear.rotation.set(-0.15, sx * 0.25, -sx * 0.35); const inner = mesh(lathe([[0, 0], [0.018, 0.01], [0.02, 0.04], [0.01, 0.065], [0, 0.07]], 8), mat('#e0b8a0', 0.9)); inner.scale.set(0.8, 1, 0.2); inner.position.set(sx * 0.042, 0.054, -0.006); inner.rotation.copy(ear.rotation); head.add(inner); }
+    else { ear.position.set(sx * 0.055, 0.04, -0.01); ear.rotation.set(0, sx * 0.3, sx * (Math.PI - 0.5)); }
+    head.add(ear);
   }
   const collar = mesh(new THREE.TorusGeometry(0.058, 0.009, 6, 18), mat('#b0281e', 0.5)); collar.rotation.x = Math.PI / 2 - 0.7; collar.position.set(0, 0.0, 0.02); neck.add(collar);
   const tag = mesh(new THREE.CircleGeometry(0.01, 10), mat('#d8c060', 0.3, 1, { side: THREE.DoubleSide })); tag.position.set(0, -0.06, 0.07); neck.add(tag);

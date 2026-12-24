@@ -7,8 +7,8 @@ import { SURF } from './world.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // A neighbour's dog on a leash beside its owner: the leash sags between the owner's hand and the collar.
-function addDog(G, owner, dx, dz, coat) {
-  const W = G.W, d = MD.makeDog(coat), o = owner.group.position, ry = owner.group.rotation.y;
+function addDog(G, owner, dx, dz, coat, opt) {
+  const W = G.W, d = MD.makeDog(coat, opt), o = owner.group.position, ry = owner.group.rotation.y;
   W.add(d.group, o.x + dx, 0, o.z + dz, ry + 0.4); d.group.userData.dynamic = true;
   W.collider(o.x + dx - 0.3, o.x + dx + 0.3, o.z + dz - 0.3, o.z + dz + 0.3, 'npc');
   const N = 14, lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
@@ -1004,7 +1004,7 @@ const L6 = {
     const daughter = G.npc({ name: 'Daughter', outfit: 'casual', skin: '#d8a888', hair: '#5a3a24', shirt: '#7a8a9a', pants: '#2f4a6e', female: true, height: 1.68, phone: false }, -6.5, 8.6, 0.4, 'frantic');
     G.label(daughter, 'Daughter');
     const dogOwner = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#3a3a3a', pants: '#2b2f3a', height: 1.82, phone: false, cup: false }, 9, 9.4, -2.6, 'stand');
-    addDog(G, dogOwner, 0.6, 0.5, '#c8a878');
+    addDog(G, dogOwner, 0.6, 0.5, '#c8a878', { ears: 'up' });
     const hoseAt = sceneCrew(G, { capt: [-4.8, 11.6, 0.4], medic: [3.4, 8.8, -0.4], stretcher: [2.2, 8.8], amb: [10, 13.2, Math.PI], engine: [-3, 14.2] });
 
     const walter = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1, balding: true, glasses: true, hearingAid: true });
