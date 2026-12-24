@@ -424,7 +424,16 @@ export function makePerson(opts = {}) {
       const dial = mesh(new THREE.CircleGeometry(0.0085, 14), mat('#101418', 0.15, 0.2, { physical: true, clearcoat: 1 }), false); dial.position.set(0, 0.012, -0.0232); dial.rotation.y = Math.PI; wr.add(dial);
       if (hsh > 0.3) { const ring = mesh(new THREE.TorusGeometry(0.0085, 0.0018, 5, 14), mat('#d8b450', 0.2, 1)); ring.rotation.x = Math.PI / 2; ring.position.y = -0.012; fingers[2].base.add(ring); }
     }
-    if (o.outfit === 'turnout') { const g2 = mesh(lathe([[0.03, 0], [0.042, 0.04], [0.044, 0.06]], 14), M.leather); g2.position.y = 0.02; wr.add(g2); }
+    if (o.outfit === 'turnout') {
+      // structural glove gauntlet: a flared leather cuff pulled over the coat sleeve, reflective band, pull tab,
+      // a knit wristlet peeking out, and a padded knuckle guard across the back of the hand
+      const gM = M.leather.clone(); gM.side = THREE.DoubleSide;
+      const g2 = mesh(lathe([[0.029, -0.004], [0.034, 0.02], [0.043, 0.05], [0.049, 0.075], [0.05, 0.082]], 16), gM); g2.scale.z = 0.86; wr.add(g2);
+      const band = mesh(new THREE.CylinderGeometry(0.0462, 0.0442, 0.011, 16, 1, true), M.reflect); band.position.y = 0.052; band.scale.z = 0.87; wr.add(band);
+      const knit = mesh(new THREE.TorusGeometry(0.031, 0.005, 6, 16), mat('#1c1a18', 0.95)); knit.rotation.x = Math.PI / 2; knit.position.y = 0.088; wr.add(knit);
+      const tabG = mesh(new THREE.CapsuleGeometry(0.004, 0.018, 3, 6), gM); tabG.position.set(0, 0.09, -0.044); tabG.rotation.x = 0.3; wr.add(tabG);
+      const kp = sphere(0.03, mat('#3a2a1c', 0.8), 12, 8); kp.scale.set(1.15, 0.45, 0.28); kp.position.set(0, -0.058, -0.012); wr.add(kp);
+    }
     return { sh, el, wr };
   };
   const L = arm(-1), R = arm(1);
