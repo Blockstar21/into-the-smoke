@@ -468,7 +468,7 @@ export function makePerson(opts = {}) {
     const badgeC = mesh(new THREE.CircleGeometry(0.013, 6), mat('#d8c060', 0.3, 1), false); badgeC.position.set(0, 0.045, 0.118); badgeC.rotation.x = -0.2; cap.add(badgeC);
     cap.position.set(0, 0.06 + 0.06, -0.005); head.add(cap);
     // a long black flashlight hangs head-down in a ring holder on the left side of the duty belt
-    { const fl = new THREE.Group(); fl.position.set(-0.165 * bulk, -0.06, 0.03); hips.add(fl);
+    { const fl = new THREE.Group(); fl.position.set(-0.165 * bulk, 0.085, 0.03); hips.add(fl);
       const ring = mesh(new THREE.TorusGeometry(0.022, 0.005, 5, 14), mat('#101010', 0.4)); ring.rotation.x = Math.PI / 2; fl.add(ring);
       const tube = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 12), mat('#141414', 0.35, 0.5)); tube.position.y = -0.08; fl.add(tube);
       const headF = mesh(new THREE.CylinderGeometry(0.019, 0.016, 0.05, 14), mat('#1a1a1a', 0.3, 0.6)); headF.position.y = -0.215; fl.add(headF);
@@ -566,6 +566,11 @@ export function makePerson(opts = {}) {
     // wrist bone bump on the outer edge
     if (handM === skin) { const ub = sphere(0.01, skin, 8, 6); ub.position.set(-side * 0.026, 0.004, -0.008); wr.add(ub); }
     wr.userData.fingers = fingers; wr.userData.thumb = thumbG; wr.userData.side = side;
+    // the oldest people have a few soft brown age spots scattered over the back of the hands
+    if (handM === skin && (o.age ?? 1) >= 3 && !o.dummy) {
+      const spotM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.skin || '#d8b098').lerp(new THREE.Color('#6a4428'), 0.35), roughness: 0.6, transparent: true, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2 });
+      for (const [sx, sy, r] of [[0.008, -0.022, 0.0042], [-0.012, -0.034, 0.003], [0.016, -0.048, 0.0034], [-0.004, -0.055, 0.0026], [0.002, -0.012, 0.0024]]) { const sp = mesh(new THREE.CircleGeometry(r, 10), spotM, false); sp.rotation.y = Math.PI; sp.position.set(sx * side, sy, -0.0163); wr.add(sp); }
+    }
     // grown-ups' bare hands show a few soft veins and tendons across the back, more raised on older hands
     if (handM === skin && o.height >= 1.4 && DETAIL.v >= 1 && !o.dummy) {
       const vr = (o.balding || (o.age ?? 1) >= 2 || (o.gray ?? 0) > 0.3) ? 0.0016 : 0.0011, veinM = mat(new THREE.Color(o.skin).lerp(new THREE.Color('#7a8aa8'), 0.18).getStyle(), 0.55, 0, { physical: true, sheen: 0.3 });
