@@ -501,6 +501,14 @@ export function makePerson(opts = {}) {
     const dbelt = mesh(new THREE.CylinderGeometry(0.162 * bulk, 0.162 * bulk, 0.05, 26, 1, true), mat('#0c0c0c', 0.35, 0, { physical: true, clearcoat: 0.6 })); dbelt.position.y = 0.09; dbelt.scale.z = 0.74; hips.add(dbelt);
     for (const a2 of [-1.0, -0.4, 0.5, 1.3, 2.4]) { const pouch = rbox(0.04, 0.05, 0.03, 0.008, mat('#101010', 0.4)); pouch.position.set(Math.sin(a2) * 0.168 * bulk, 0.085, Math.cos(a2) * 0.124 * bulk); pouch.rotation.y = a2; hips.add(pouch); }
   }
+  if (o.bucketHat && !capParts) {
+      // a toddler's sun hat: a soft cotton bucket hat with a rounded crown, a stitched band and a wide floppy brim angled down all round
+      const bh = mat(typeof o.bucketHat === 'string' ? o.bucketHat : '#f0d880', 0.9, 0, { physical: true, sheen: 0.6, side: THREE.DoubleSide });
+      const crownB = mesh(lathe([[0.112, 0], [0.11, 0.04], [0.098, 0.075], [0.06, 0.098], [0, 0.104]], 22), bh); crownB.position.y = 0.055;
+      const brimB = mesh(new THREE.CylinderGeometry(0.112, 0.17, 0.045, 26, 1, true), bh); brimB.position.y = 0.04;
+      const bandB = mesh(new THREE.CylinderGeometry(0.1125, 0.1125, 0.014, 22, 1, true), mat('#e07a5a', 0.8)); bandB.position.y = 0.062;
+      capParts = [crownB, brimB, bandB];
+    }
   if (capParts) { const cg = new THREE.Group(); capParts.forEach(c2 => cg.add(c2)); cg.position.y = face.position.y; if (o.capBack) cg.rotation.y = Math.PI; head.add(cg); }
 
   // arms: tapered, muscled limbs that hang from each shoulder
