@@ -464,6 +464,12 @@ export function makePerson(opts = {}) {
     robe.scale.set(bulk * 1.03, 1, 0.66 * bulk); robe.material.side = THREE.DoubleSide; spine.add(robe);
     const belt = mesh(new THREE.TorusGeometry(0.152 * bulk, 0.012, 6, 28), rm); belt.rotation.x = Math.PI / 2; belt.scale.set(1.03, 0.66, 1); belt.position.y = 0.06; spine.add(belt);
     const knot = sphere(0.022, rm, 8, 6); at(knot, 0.03, 0.05, 0.105 * bulk); spine.add(knot);
+    // the robe wraps over itself: a soft rolled front edge runs from the lapel down across the body to the hem, so it reads as a wrapped robe and not a tube
+    { const prof = [[0.155, 0.45], [0.16, 0.3], [0.15, 0.1], [0.19, -0.1], [0.22, -0.45], [0.23, -0.55]];
+      const rr = y => { for (let k = 0; k < prof.length - 1; k++) { const [r0, y0] = prof[k], [r1, y1] = prof[k + 1]; if (y <= y0 && y >= y1) return r0 + (r1 - r0) * (y0 - y) / (y0 - y1); } return 0.2; };
+      const pts = []; for (let k = 0; k <= 16; k++) { const y = 0.42 - k * (0.96 / 16), a2 = 0.05 + k * 0.012, r = rr(y) + 0.006; pts.push(new THREE.Vector3(Math.sin(a2) * r * bulk * 1.03, y, Math.cos(a2) * r * 0.66 * bulk)); }
+      const edgeM = mat(new THREE.Color(o.robe).multiplyScalar(0.82).getStyle(), 0.95, 0, { physical: true, sheen: 0.5 });
+      spine.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.009, 6), edgeM)); }
     // the belt's two loose ends hanging from the knot, and patch pockets on the front with a turned edge
     for (const [dx, len, rz] of [[0.022, 0.2, 0.12], [0.04, 0.16, -0.08]]) { const tail = capsule(0.011, len, rm, 6); tail.scale.set(1.3, 1, 0.45); tail.position.set(dx, 0.05 - len / 2 - 0.02, 0.11 * bulk); tail.rotation.z = rz; spine.add(tail); }
     for (const sx of [-1, 1]) {
