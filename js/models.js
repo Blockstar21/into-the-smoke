@@ -355,6 +355,13 @@ export function makePerson(opts = {}) {
       const rim2 = mesh(new THREE.TorusGeometry(0.1, 0.011, 6, 22, Math.PI * 1.2), hm2); rim2.rotation.set(0, 0, -Math.PI * 0.1); rim2.position.set(0, -0.005, 0.085); rim2.scale.set(0.95, 1.2, 1);
       capParts = [hoodUp, rim2];
     }
+    // plain tees and sweatshirts sometimes carry a faded print on the chest
+    if (style === 'plain' && hsh % 0.1 < 0.07) {
+      const words = [['CITY RUN', '5K'], ['LAKE', 'CAMP'], ['VARSITY', 'TRACK'], ['RIVER', 'VALLEY'], ['FAMILY', 'REUNION']][Math.floor(hsh * 113) % 5];
+      const pt2 = TX.label(words, { w: 256, h: 160, fg: new THREE.Color(o.shirt || '#555').getHSL({}).l > 0.5 ? '#2a2a2a' : '#e8e2d4', bg: 'rgba(0,0,0,0)', weight: 800 });
+      const pr2 = mesh(new THREE.CylinderGeometry(0.166 * bulk, 0.166 * bulk, 0.1, 10, 1, true, -0.42, 0.84), new THREE.MeshStandardMaterial({ map: pt2, transparent: true, roughness: 0.9, opacity: 0.85 }), false);
+      pr2.scale.z = 0.665; pr2.position.y = 0.33; spine.add(pr2);
+    }
     // on a cold night some people pulled on a knit beanie (ribbed cuff, sometimes a pom-pom) or wrapped a scarf
     const wool = ['#7a1e22', '#2a3a5a', '#4a4a46', '#b8a888', '#2e4a34'][Math.floor(hsh * 71) % 5];
     if (!o.day && !capParts && ((hsh > 0.15 && hsh < 0.35) || o.beanie)) {
