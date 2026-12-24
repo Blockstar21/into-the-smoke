@@ -776,6 +776,21 @@ export function makeHead(o, skin) {
     // eyelids: an upper shell that closes over the ball
     const lid = mesh(new THREE.SphereGeometry(0.0145, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), skinM); lid.rotation.x = 0.25; eye.add(lid); lids.push(lid);
     const lower = mesh(new THREE.SphereGeometry(0.0143, 16, 8, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.2), skinM); eye.add(lower);
+    // eyelashes: a curled fringe along the edge of the upper lid (moving with every blink) and a sparse lower row
+    {
+      const lashM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.hair || '#2b1d14').multiplyScalar(0.45), roughness: 0.6 });
+      const up = [], lo = [], tmpO = new THREE.Object3D(), lenU = o.female ? 0.0042 : 0.003;
+      for (const [arr, theta, rr0, n, len, tilt] of [[up, Math.PI * 0.42, 0.0146, 18, lenU, -0.9], [lo, Math.PI * 0.68, 0.0144, 9, lenU * 0.5, 0.9]]) {
+        for (let k = 0; k < n; k++) {
+          const ph = Math.PI * (0.2 + 0.6 * k / (n - 1)), st = Math.sin(theta);
+          const pos = new THREE.Vector3(-rr0 * Math.cos(ph) * st, rr0 * Math.cos(theta), rr0 * Math.sin(ph) * st);
+          const out = pos.clone().normalize(); const dir = out.clone().add(new THREE.Vector3(0, -tilt * 0.6, 0)).normalize();
+          tmpO.position.copy(pos).addScaledVector(dir, len * 0.5); tmpO.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); tmpO.updateMatrix();
+          const cg = new THREE.CapsuleGeometry(0.00028, len * (0.75 + 0.5 * Math.sin(k * 2.1) ** 2), 1, 3); cg.applyMatrix4(tmpO.matrix); arr.push(cg);
+        }
+      }
+      lid.add(new THREE.Mesh(mergeGeometries(up), lashM)); eye.add(new THREE.Mesh(mergeGeometries(lo), lashM));
+    }
     // the fold of skin above the upper lid, and a soft bag under the eye that deepens with age
     const crease = mesh(new THREE.TorusGeometry(0.0158, 0.0011, 5, 18, Math.PI * 0.78), skinM); crease.rotation.z = Math.PI * 0.11; crease.position.set(0, 0.0012, 0.0075); crease.scale.set(1.05, 0.8, 1); eye.add(crease);
     const ageN = o.age ?? (o.outfit === 'turnout' || o.outfit === 'instructor' ? 2 : 1);
