@@ -1084,7 +1084,9 @@ export function pose(person, name, t = 0) {
       const one = x => x < 0 || x > 0.16 ? 0 : Math.sin(x / 0.16 * Math.PI);
       blink = Math.max(one(ph), dbl ? one(ph - 0.22) : 0);
     }
-    lids.forEach(l => { l.rotation.x = 0.25 + blink * 1.0; });
+    // in bright daylight people squint a little; older people's upper lids sit a touch lower
+    const base = 0.25 + (person.night === false ? 0.16 : 0) + (person.elder ? 0.1 : 0);
+    lids.forEach(l => { l.rotation.x = base + blink * (1.25 - base); });
   }
   // the face: mouth opens and closes while talking, eyes dart and settle on the player, brows lift when scared
   const fd = p.head.userData.face && p.head.userData.face.userData;
