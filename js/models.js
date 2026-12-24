@@ -120,6 +120,9 @@ export function makePerson(opts = {}) {
   const hips = new THREE.Group(); hips.position.y = 0.95 * s; root.add(hips);
   // body build varies person to person (slim to heavy), from their look so it stays the same each load
   const hsh = [...(o.skin + o.hair + o.shirt + o.pants + o.height)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7) / 9973;
+  // some people who came out at night threw on grey joggers: soft knit trousers gathered into ribbed cuffs at the ankle, with a drawstring at the waist
+  const joggers = o.outfit === 'casual' && o.height >= 1.4 && (o.joggers ?? (!o.day && (hsh * 13) % 1 < 0.3));
+  if (joggers) pantsM = cloth(['#7a7a7e', '#4a4a52', '#2a2e3a'][Math.floor(hsh * 37) % 3], 'knit', 71);
   const build = o.build ?? (o.height < 1.4 ? 0.95 : 0.9 + hsh * 0.24);
   const bulk = (o.outfit === 'turnout' ? 1.22 : 1) * build;
   const shoulderW = o.female ? 0.92 : 1.04;
@@ -790,6 +793,11 @@ export function makePerson(opts = {}) {
   };
   const sh_noop = () => {};
   const LL = leg(-1), RL = leg(1);
+  if (joggers) {
+    for (const lg of [LL, RL]) { const cf = mesh(new THREE.CylinderGeometry(0.041 * bulk, 0.039 * bulk, 0.05, 16, 1, true), pantsM); cf.position.y = -0.37; lg.kn.add(cf); for (let k = 0; k < 5; k++) { const rb = mesh(new THREE.TorusGeometry(0.0405 * bulk, 0.0016, 3, 16), pantsM); rb.rotation.x = Math.PI / 2; rb.position.y = -0.35 - k * 0.01; lg.kn.add(rb); } }
+    const dsM = mat('#e8e4dc', 0.7);
+    for (const [dx, len] of [[-0.018, 0.12], [0.016, 0.1]]) { const ds = capsule(0.0025, len, dsM, 4); ds.position.set(dx, 0.06 - len / 2, 0.152 * bulk * 0.66 + 0.022); hips.add(ds); }
+  }
   // turnout trousers carry big bellows cargo pockets on the outside of each thigh: a padded pocket, a flap with a hook-and-loop seam and a reflective stripe below
   if (o.outfit === 'turnout') {
     for (const [lg, sd] of [[LL, -1], [RL, 1]]) {
@@ -898,7 +906,7 @@ export function makePerson(opts = {}) {
     const band = mesh(new THREE.CylinderGeometry(0.152 * bulk, 0.152 * bulk, 0.03, 22, 1, true), o.outfit === 'instructor' ? mat('#1a1a1a', 0.5) : pantsM); band.position.y = 0.09; band.scale.z = 0.72; hips.add(band);
     if (o.outfit === 'instructor') { const buckle = mesh(new THREE.TorusGeometry(0.015, 0.0045, 6, 4), mat('#c0c4c8', 0.2, 1)); buckle.scale.set(1.3, 0.95, 1); buckle.rotation.z = Math.PI / 4; buckle.position.set(0, 0.09, 0.112); hips.add(buckle); }
     // jeans and trousers: belt loops, a leather belt with a buckle on grown-ups, front pocket openings and back pockets with stitching
-    if (o.outfit === 'casual' && o.height >= 1.4) {
+    if (o.outfit === 'casual' && o.height >= 1.4 && !joggers) {
       const beltM = mat(hsh > 0.5 ? '#3a2416' : '#141414', 0.55, 0, { physical: true, clearcoat: 0.3 });
       const belt = mesh(new THREE.CylinderGeometry(0.1535 * bulk, 0.1535 * bulk, 0.022, 26, 1, true), beltM); belt.position.y = 0.09; belt.scale.z = 0.73; hips.add(belt);
       const bk = mesh(new THREE.TorusGeometry(0.014, 0.0028, 6, 16), mat('#b8b0a0', 0.25, 1)); bk.scale.set(1.25, 1, 1); bk.position.set(0, 0.09, 0.113 * bulk); hips.add(bk);
