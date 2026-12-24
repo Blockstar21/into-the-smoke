@@ -2841,6 +2841,11 @@ export function makeDog(coat = '#7a5230', opt = {}) {
     neck.rotation.y = glance * 0.5; head.rotation.y = glance * 0.5; head.rotation.z = Math.sin(tt * 0.23) * 0.15;
     legs[0].rotation.x = Math.sin(tt * 0.5) * 0.03; legs[3].rotation.x = -Math.sin(tt * 0.5) * 0.03;
   };
+  if (opt.cat) {
+    // a cat: smaller and lighter, short muzzle, no collar tag jingling, and the tail held up in a curve
+    g.scale.setScalar(0.48); snout.scale.set(0.9, 0.9, 0.45); nose.position.z = 0.1; jaw.visible = false; collar.visible = false; tag.visible = false;
+    body.scale.set(0.7, 1, 0.9); tail.scale.set(0.7, 2.0, 0.7); tail.rotation.x = 0.3;
+  }
   return { group: g, update, collarPt };
 }
 
