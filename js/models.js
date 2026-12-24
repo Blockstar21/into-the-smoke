@@ -2332,6 +2332,54 @@ export function makeTraumaBag() {
   return g;
 }
 
+// A neighbour's dog: a medium short-haired mutt built from smooth shapes (deep chest, tucked waist, long snout,
+// soft drop ears, a curled tail). update(t) wags the tail, pants, and turns the head to watch the fire.
+export function makeDog(coat = '#7a5230') {
+  const g = new THREE.Group();
+  const fur = mat(coat, 0.85, 0, { physical: true, sheen: 0.7, sheenColor: new THREE.Color(coat).lerp(new THREE.Color('#ffffff'), 0.4) });
+  const light = mat(new THREE.Color(coat).lerp(new THREE.Color('#f2e6d4'), 0.65).getStyle(), 0.85, 0, { physical: true, sheen: 0.5 });
+  const body = mesh(lathe([[0, -0.3], [0.06, -0.29], [0.1, -0.24], [0.115, -0.12], [0.12, 0.02], [0.14, 0.14], [0.13, 0.24], [0.08, 0.3], [0, 0.31]], 20), fur);
+  body.rotation.x = Math.PI / 2; body.scale.set(0.85, 1, 1.05); body.position.y = 0.46; g.add(body);
+  const chest = sphere(0.1, light, 14, 10); chest.scale.set(0.8, 1, 0.7); chest.position.set(0, 0.42, 0.24); g.add(chest);
+  const legs = [];
+  for (const [x, z] of [[-0.06, 0.2], [0.06, 0.2], [-0.065, -0.2], [0.065, -0.2]]) {
+    const hip = new THREE.Group(); hip.position.set(x, 0.44, z); g.add(hip);
+    const up = capsule(0.032, 0.16, fur, 8); up.position.y = -0.1; up.scale.set(1, 1, 1.25); hip.add(up);
+    const low = capsule(0.022, 0.16, z > 0 ? light : fur, 8); low.position.set(0, -0.28, z > 0 ? 0.01 : -0.02); hip.add(low);
+    const paw = sphere(0.028, light, 10, 8); paw.scale.set(1, 0.6, 1.4); paw.position.set(0, -0.385, 0.015); hip.add(paw);
+    legs.push(hip);
+  }
+  const neck = new THREE.Group(); neck.position.set(0, 0.55, 0.26); g.add(neck);
+  const nk = capsule(0.055, 0.1, fur, 10); nk.rotation.x = -0.7; nk.position.set(0, 0.04, 0.03); neck.add(nk);
+  const head = new THREE.Group(); head.position.set(0, 0.11, 0.07); neck.add(head);
+  const skull = sphere(0.075, fur, 16, 12); skull.scale.set(0.9, 0.85, 1); head.add(skull);
+  const snout = mesh(lathe([[0, 0], [0.04, 0.004], [0.042, 0.05], [0.032, 0.1], [0.02, 0.115], [0, 0.118]], 14), light); snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.025, 0.04); snout.scale.set(1, 1, 0.8); head.add(snout);
+  const nose = sphere(0.016, mat('#141010', 0.25, 0, { physical: true, clearcoat: 1 }), 10, 8); nose.scale.set(1.2, 0.8, 0.9); nose.position.set(0, -0.012, 0.158); head.add(nose);
+  const jaw = new THREE.Group(); jaw.position.set(0, -0.05, 0.05); head.add(jaw);
+  const jw = capsule(0.022, 0.07, light, 8); jw.rotation.x = Math.PI / 2; jw.position.z = 0.05; jw.scale.set(1.2, 0.7, 1); jaw.add(jw);
+  const tongue = capsule(0.016, 0.04, mat('#d0606a', 0.35, 0, { physical: true, clearcoat: 0.6 }), 8); tongue.rotation.x = Math.PI / 2 + 0.5; tongue.scale.set(1.2, 1, 0.35); tongue.position.set(0, -0.012, 0.1); jaw.add(tongue);
+  for (const sx of [-1, 1]) {
+    const eye = sphere(0.011, mat('#1a120c', 0.1, 0, { physical: true, clearcoat: 1 }), 10, 8); eye.position.set(sx * 0.036, 0.018, 0.058); head.add(eye);
+    const ear = mesh(lathe([[0, 0], [0.03, 0.01], [0.034, 0.05], [0.02, 0.08], [0, 0.085]], 10), fur); ear.scale.set(1, 1, 0.25); ear.position.set(sx * 0.055, 0.04, -0.01); ear.rotation.set(0, sx * 0.3, sx * (Math.PI - 0.5)); head.add(ear);
+  }
+  const collar = mesh(new THREE.TorusGeometry(0.058, 0.009, 6, 18), mat('#b0281e', 0.5)); collar.rotation.x = Math.PI / 2 - 0.7; collar.position.set(0, 0.0, 0.02); neck.add(collar);
+  const tag = mesh(new THREE.CircleGeometry(0.01, 10), mat('#d8c060', 0.3, 1, { side: THREE.DoubleSide })); tag.position.set(0, -0.06, 0.07); neck.add(tag);
+  const tail = new THREE.Group(); tail.position.set(0, 0.5, -0.29); g.add(tail);
+  const tseg = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.06, -0.08), new THREE.Vector3(0, 0.16, -0.12), new THREE.Vector3(0, 0.22, -0.08)]), 12, 0.018, 6), fur); tail.add(tseg);
+  const collarPt = new THREE.Object3D(); collarPt.position.set(0, -0.05, 0.06); neck.add(collarPt);
+  const seed = Math.random() * 10;
+  const update = (t) => {
+    const tt = t + seed;
+    tail.rotation.y = Math.sin(tt * 11) * 0.5; tail.rotation.x = -0.1 + Math.sin(tt * 0.7) * 0.05;
+    const pant = Math.max(0, Math.sin(tt * 7));
+    jaw.rotation.x = 0.12 + pant * 0.18; body.scale.x = 0.85 + pant * 0.02;
+    const glance = Math.sin(tt * 0.35) * 0.5 + (Math.sin(tt * 1.7) > 0.95 ? 0.3 : 0);
+    neck.rotation.y = glance * 0.5; head.rotation.y = glance * 0.5; head.rotation.z = Math.sin(tt * 0.23) * 0.15;
+    legs[0].rotation.x = Math.sin(tt * 0.5) * 0.03; legs[3].rotation.x = -Math.sin(tt * 0.5) * 0.03;
+  };
+  return { group: g, update, collarPt };
+}
+
 // A wool blanket tucked over a patient lying on the stretcher: draped over chest and legs, rising over the feet,
 // hanging down at the sides in soft folds, with a stitched border.
 export function addBlanket(person, color = '#9a2e2a') {

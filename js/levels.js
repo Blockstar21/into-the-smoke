@@ -6,6 +6,25 @@ import { SURF } from './world.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+// A neighbour's dog on a leash beside its owner: the leash sags between the owner's hand and the collar.
+function addDog(G, owner, dx, dz, coat) {
+  const W = G.W, d = MD.makeDog(coat), o = owner.group.position, ry = owner.group.rotation.y;
+  W.add(d.group, o.x + dx, 0, o.z + dz, ry + 0.4); d.group.userData.dynamic = true;
+  W.collider(o.x + dx - 0.3, o.x + dx + 0.3, o.z + dz - 0.3, o.z + dz + 0.3, 'npc');
+  const N = 14, lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  const leash = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: '#1a2a5a' })); leash.frustumCulled = false; leash.userData.dynamic = true; W.root.add(leash);
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  W.on(() => {
+    d.update(G.time || 0);
+    owner.parts.L.wr.getWorldPosition(a); a.y -= 0.06; d.collarPt.getWorldPosition(b);
+    W.root.worldToLocal(a); W.root.worldToLocal(b);
+    const pa = lg.attributes.position, sag = 0.08 + Math.max(0, 1.4 - a.distanceTo(b)) * 0.25;
+    for (let i = 0; i < N; i++) { const t = i / (N - 1); pa.setXYZ(i, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - Math.sin(t * Math.PI) * sag, a.z + (b.z - a.z) * t); }
+    pa.needsUpdate = true;
+  });
+  return d;
+}
+
 // ------------------------------------------------------------ shared builders
 function roofGable(G, x1, x2, z1, z2, wallH, rise, overhang = 0.5) {
   const W = G.W;
@@ -508,7 +527,8 @@ const L4 = {
     G.car = car;
     const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', gray: 0.45, helmet: '#f2f2f0' }, -8.5, 5.2, -1.2, 'point');
     G.label(capt, 'Captain Hale');
-    const n1 = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#7a2a24', pants: '#2b2f3a' }, 14, 7.2, -2.6, 'stand');
+    const n1 = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#7a2a24', pants: '#2b2f3a', phone: false, cup: false, bag: false }, 14, 7.2, -2.6, 'stand');
+    addDog(G, n1, 0.55, 0.55, '#6e4a2a');
     const n2 = G.npc({ outfit: 'casual', skin: '#e2b896', hair: '#a87a3a', shirt: '#3b6a4a', pants: '#3a3a3a', female: true, height: 1.66 }, 15.2, 7.5, -2.8, 'arms_folded');
     G.spawn(-9.5, 0.4, -Math.PI / 2 - 0.25);
     G.P.masked = true; G.P.onAir = true; G.P.tools = ['axe'];
@@ -983,7 +1003,8 @@ const L6 = {
 
     const daughter = G.npc({ name: 'Daughter', outfit: 'casual', skin: '#d8a888', hair: '#5a3a24', shirt: '#7a8a9a', pants: '#2f4a6e', female: true, height: 1.68, phone: false }, -6.5, 8.6, 0.4, 'frantic');
     G.label(daughter, 'Daughter');
-    G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#3a3a3a', pants: '#2b2f3a', height: 1.82 }, 9, 9.4, -2.6, 'stand');
+    const dogOwner = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#3a3a3a', pants: '#2b2f3a', height: 1.82, phone: false, cup: false }, 9, 9.4, -2.6, 'stand');
+    addDog(G, dogOwner, 0.6, 0.5, '#c8a878');
     const hoseAt = sceneCrew(G, { capt: [-4.8, 11.6, 0.4], medic: [3.4, 8.8, -0.4], stretcher: [2.2, 8.8], amb: [10, 13.2, Math.PI], engine: [-3, 14.2] });
 
     const walter = MD.makePerson({ outfit: 'pajamas', skin: '#e0b8a0', hair: '#c8c4bc', shirt: '#8a9aa8', pants: '#4a4a52', height: 1.74, age: 3, build: 1.1, stubble: true, soot: 1, balding: true, glasses: true, hearingAid: true });
