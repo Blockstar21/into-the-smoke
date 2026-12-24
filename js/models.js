@@ -1570,7 +1570,11 @@ export function pose(person, name, t = 0) {
       if (s2 > 0.5) p.head.rotation.x = -0.12 * s2;
     } else if (name === 'stand' && talk < 0.3 && person.group && !person.kid) {
       const v = Math.floor(seed * 7) % 4;
-      if (v === 1) { // hands on hips
+      if (v === 0 && person.casual) {
+        // a bystander caught by the sight of it: now and then a hand comes up over the mouth for a couple of seconds, head drawn back a little
+        const cyc = (tt + seed * 13) % 15, e = cyc < 2.6 ? Math.sin(Math.min(1, cyc / 2.6) * Math.PI) : 0;
+        if (e > 0) { const k = Math.min(1, e * 1.6); p.R.sh.rotation.set(-1.15 * k, 0, -0.32 * k); p.R.el.rotation.set(-2.15 * k, 0, 0); p.R.wr.rotation.set(0.25 * k, 0, 0.2 * k); p.head.rotation.x -= 0.08 * k; p.spine.rotation.x -= 0.03 * k; }
+      } else if (v === 1) { // hands on hips
         for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(0.15, 0, sgn * 0.55); S.el.rotation.set(-1.5, 0, 0); S.wr.rotation.set(-0.3, 0, sgn * 0.3); }
         p.spine.rotation.x -= 0.03;
       } else if (v === 2) { // hands clasped behind the back
