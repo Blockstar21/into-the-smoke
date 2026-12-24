@@ -605,6 +605,15 @@ export function makePerson(opts = {}) {
     for (let k = 0; k < 5; k++) { const b = mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.003, 12), btnM); b.rotation.x = Math.PI / 2; b.position.set(0, 0.44 - k * 0.09, 0.111 * bulk + 0.002); spine.add(b); }
     for (const sx of [-1, 1]) { const cl = mesh(new THREE.TorusGeometry(0.06, 0.006, 4, 12, Math.PI * 0.4), pipe); cl.position.set(sx * 0.03, 0.47, 0.075); cl.rotation.set(0.5, 0, sx > 0 ? -1.4 : 1.4 + Math.PI * 0.6); spine.add(cl); }
   }
+  // a blanket wrapped round the shoulders of someone who got out in their nightclothes
+  if (o.shawl) {
+    const sm2 = mat(o.shawl, 0.97, 0, { physical: true, sheen: 0.7, sheenColor: new THREE.Color(o.shawl).lerp(new THREE.Color('#ffffff'), 0.5), side: THREE.DoubleSide });
+    const sg = new THREE.SphereGeometry(0.235 * bulk, 30, 14, Math.PI * 0.5 + 0.5, Math.PI * 2 - 1.0, Math.PI * 0.12, Math.PI * 0.6);
+    const sp = sg.attributes.position; for (let i = 0; i < sp.count; i++) { const y = sp.getY(i), x = sp.getX(i), z = sp.getZ(i); const k = y < 0 ? 1 - y * 0.25 : 1; sp.setXYZ(i, x * k, y * 1.6, z * k * 0.72 + Math.sin(x * 40 + y * 25) * 0.004); }
+    sg.computeVertexNormals();
+    const shawl = mesh(sg, sm2); shawl.position.y = 0.34; spine.add(shawl);
+    const edge = mesh(new THREE.TorusGeometry(0.2 * bulk, 0.012, 6, 24, Math.PI * 1.1), sm2); edge.rotation.set(Math.PI / 2, 0, Math.PI * 0.95); edge.scale.set(1, 0.72, 1); edge.position.y = 0.5; spine.add(edge);
+  }
   // collar and waistband details
   if (o.outfit !== 'turnout') {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
