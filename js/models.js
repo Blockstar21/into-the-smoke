@@ -295,6 +295,12 @@ export function makePerson(opts = {}) {
     }
   } else if (o.outfit === 'recruit') {
     // academy recruit: navy t-shirt lettered ACADEMY on the back, red suspenders holding up turnout pants
+    // hard drills show: darker sweat patches soaking through the tee down the chest, between the shoulder blades and under the arms
+    { const sw = new THREE.MeshStandardMaterial({ color: '#0e1624', roughness: 0.45, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+      const front = mesh(new THREE.CylinderGeometry(0.1705 * bulk, 0.1695 * bulk, 0.16, 12, 1, true, -0.28, 0.56), sw, false); front.scale.set(1, 1, 0.665); front.position.y = 0.3; spine.add(front);
+      const backS = mesh(new THREE.CylinderGeometry(0.1705 * bulk, 0.1695 * bulk, 0.2, 12, 1, true, Math.PI - 0.32, 0.64), sw, false); backS.scale.set(1, 1, 0.665); backS.position.y = 0.36; spine.add(backS);
+      for (const sx of [-1, 1]) { const pit = mesh(new THREE.CylinderGeometry(0.171 * bulk, 0.17 * bulk, 0.08, 8, 1, true, sx * Math.PI / 2 - 0.22, 0.44), sw, false); pit.scale.set(1, 1, 0.665); pit.position.y = 0.38; spine.add(pit); }
+    }
     const at2 = TX.label(['ACADEMY'], { w: 256, h: 64, fg: '#e8e2d0', bg: '#20304a', weight: 800 });
     const back = mesh(new THREE.CylinderGeometry(0.168 * bulk, 0.17 * bulk, 0.08, 18, 1, true, Math.PI - 0.6, 1.2), new THREE.MeshStandardMaterial({ map: at2, roughness: 0.85 })); back.scale.z = 0.62; back.position.y = 0.38; spine.add(back);
     const susM = mat('#a8201a', 0.7);
