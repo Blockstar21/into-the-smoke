@@ -1158,7 +1158,7 @@ export function pose(person, name, t = 0) {
     (fd.globes || []).forEach(gl => { gl.rotation.y += (gx - gl.rotation.y) * 0.35; gl.rotation.x += (-gy - gl.rotation.x) * 0.35; });
     const lift = name === 'frantic' ? 0.005 : talk > 0 ? talk * Math.max(0, Math.sin(tt * 2.3)) * 0.002 : 0;
     // worry pulls the inner ends of the brows up and together (scared, waving for help, or comforting someone)
-    const worry = name === 'distress' ? 0.9 : name === 'frantic' ? 1 : name === 'comfort' ? 0.75 : name === 'wave' ? 0.5 : (person.worry || 0);
+    const worry = name === 'sit_curb' ? 0.8 : name === 'distress' ? 0.9 : name === 'frantic' ? 1 : name === 'comfort' ? 0.75 : name === 'wave' ? 0.5 : (person.worry || 0);
     const bw = (fd._bw ?? 0) + (worry - (fd._bw ?? 0)) * 0.08; fd._bw = bw;
     (fd.brows || []).forEach(b => { b.position.y = b.userData.y0 + lift; b.rotation.z = -(b.userData.sx || 1) * bw * 0.22; });
     if (fd.tears) { const cry = bw > 0.6 && !person.noTears; fd.tears.forEach(tr => { tr.visible = cry; }); }
@@ -1403,6 +1403,13 @@ export function pose(person, name, t = 0) {
       p.spine.rotation.x += 0.12; p.neck.rotation.x = (p.neck.rotation.x || 0) + 0.1; p.head.rotation.x -= 0.12;
       p.LL.kn.rotation.x += 0.08; p.RL.kn.rotation.x += 0.08; p.hips.position.y -= 0.012;
     }
+  } else if (name === 'sit_curb') {
+    // sitting on the kerb, knees up, elbows on knees and face in the hands, shoulders rising with each slow breath
+    p.hips.position.y = 0.2; p.spine.rotation.x = 0.55 + br * 0.02; p.neck.rotation.y = 0;
+    p.LL.hp.rotation.set(-1.45, 0, 0.12); p.RL.hp.rotation.set(-1.45, 0, -0.12); p.LL.kn.rotation.x = 1.6; p.RL.kn.rotation.x = 1.6; p.LL.an.rotation.x = -0.1; p.RL.an.rotation.x = -0.1;
+    p.L.sh.rotation.set(-1.05, 0, -0.12); p.L.el.rotation.set(-2.05, 0, 0); p.L.wr.rotation.set(0.3, 0, 0.2);
+    p.R.sh.rotation.set(-1.05, 0, 0.12); p.R.el.rotation.set(-2.05, 0, 0); p.R.wr.rotation.set(0.3, 0, -0.2);
+    p.head.rotation.x = 0.55 + Math.sin(tt * 0.6) * 0.04; p.head.rotation.y = 0;
   } else if (name === 'held') {
     // a toddler carried on a parent's hip: legs straddling, one arm round the parent's neck, head turned to watch
     p.hips.position.y = 0.0; p.hips.rotation.y = -0.4;

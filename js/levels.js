@@ -1297,6 +1297,8 @@ const L8 = {
     for (const [x, z, sh, f] of [[-20, 8.6, '#7a3a2a', false], [-21, 7.6, '#3a5a7a', true], [-19.2, 9.4, '#4a4a4a', false]]) G.npc({ outfit: 'casual', skin: f ? '#e2b896' : '#8d5a3b', hair: f ? '#a87a3a' : '#111', shirt: sh, pants: '#2b2f3a', female: f, height: f ? 1.62 : 1.8 }, x, z, 0.6, 'stand');
     // a police officer holding the tenants back from the building, arms out
     G.npc({ name: 'Officer', outfit: 'instructor', police: true, skin: '#e2b896', hair: '#6b4a2a', female: true, height: 1.72, stopwatch: false, glasses: false, hairStyle: 'bun' }, -19.2, 7.4, -1.3, 'hold_back');
+    // a tenant who lost everything sitting on the kerb with her face in her hands
+    { const sitter = G.npc({ outfit: 'pajamas', skin: '#e6c4b0', hair: '#7a4a2a', shirt: '#6a8a7a', pants: '#3a4a4a', female: true, height: 1.66, shawl: '#4a5a7a', hairStyle: 'loose' }, -22.8, 10.8, -1.4, 'sit_curb'); sitter.noTears = true; }
     // a tenant pacing up and down the pavement on a phone call
     { const pacer = G.npc({ outfit: 'casual', skin: '#c58c66', hair: '#2a1a12', shirt: '#4a5a6a', pants: '#2b2f3a', height: 1.8, phone: true, cup: false, style: 'hoodie' }, -17.6, 9.0, 0, 'pace');
       { const c = G.W.colliders[G.W.colliders.length - 1]; if (c && c.tag === 'npc') c.active = false; }
