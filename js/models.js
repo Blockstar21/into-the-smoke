@@ -765,12 +765,19 @@ export function makeHead(o, skin) {
     const em = mat(((o.skin || '').charCodeAt(3) % 2) ? '#e0c060' : '#d8dce0', 0.15, 1);
     for (const sx of [-1, 1]) { const st = sphere(0.0032, em, 8, 6); st.position.set(sx * 0.0905, -0.012, -0.002); g.add(st); }
   }
-  if (o.glasses) {
-    const wire = mat(o.glasses === true ? '#8a7a5a' : o.glasses, 0.3, 0.8), lensM = new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0.02, clearcoat: 1 });
+  // some adults wear glasses: thin metal or thicker dark frames; on sunny calls a few wear sunglasses instead
+  const gh = ((o.hair || '').charCodeAt(4) + (o.skin || '').charCodeAt(6) + (o.shirt || '').charCodeAt(2) + (o.height * 100 | 0)) % 7;
+  const casualAdult = (o.outfit === 'casual' || o.outfit === 'instructor') && o.height >= 1.4 && !o.vest;
+  const glassesKind = o.glasses ? 'clear' : (casualAdult && o.glasses !== false) ? (o.day && gh === 1 ? 'sun' : gh === 0 || gh === 4 ? 'clear' : null) : null;
+  if (glassesKind) {
+    const thick = !o.glasses && gh === 4;
+    const wire = mat(o.glasses && o.glasses !== true ? o.glasses : glassesKind === 'sun' ? '#141414' : thick ? '#2a1e18' : '#8a7a5a', thick || glassesKind === 'sun' ? 0.45 : 0.3, thick || glassesKind === 'sun' ? 0 : 0.8);
+    const lensM = glassesKind === 'sun' ? new THREE.MeshPhysicalMaterial({ color: '#101418', transparent: true, opacity: 0.88, roughness: 0.05, metalness: 0.4, clearcoat: 1 }) : new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0.02, clearcoat: 1 });
+    const rimT = thick || glassesKind === 'sun' ? 0.0026 : 0.0012;
     for (const sx of [-1, 1]) {
-      const rim = mesh(new THREE.TorusGeometry(0.0155, 0.0012, 5, 22), wire); rim.scale.set(1.15, 0.85, 1); rim.position.set(sx * 0.031, 0.016, 0.098); g.add(rim);
+      const rim = mesh(new THREE.TorusGeometry(0.0155, rimT, 5, 22), wire); rim.scale.set(1.15, 0.85, 1); rim.position.set(sx * 0.031, 0.016, 0.098); g.add(rim);
       const lens = mesh(new THREE.CircleGeometry(0.0152, 18), lensM, false); lens.scale.set(1.15, 0.85, 1); lens.position.set(sx * 0.031, 0.016, 0.0985); g.add(lens);
-      const arm = mesh(new THREE.CylinderGeometry(0.0009, 0.0009, 0.1, 4), wire); arm.rotation.x = Math.PI / 2; arm.position.set(sx * 0.0505, 0.018, 0.05); arm.rotation.z = sx * 0.06; g.add(arm);
+      const arm = mesh(new THREE.CylinderGeometry(rimT * 0.75, rimT * 0.75, 0.1, 4), wire); arm.rotation.x = Math.PI / 2; arm.position.set(sx * 0.0505, 0.018, 0.05); arm.rotation.z = sx * 0.06; g.add(arm);
     }
     const br = mesh(new THREE.TorusGeometry(0.008, 0.001, 4, 10, Math.PI), wire); br.position.set(0, 0.018, 0.1); g.add(br);
   }
