@@ -160,7 +160,14 @@ export function makePerson(opts = {}) {
       const strap = mesh(new THREE.TorusGeometry(0.15, 0.016, 6, 24, Math.PI), M.black);
       strap.rotation.set(0, Math.PI / 2, 0); strap.scale.set(1, 1.3, 0.9); at(strap, sx, 0.32, -0.02); strap.rotation.y = Math.PI / 2; spine.add(strap);
     }
-    const collar = mesh(lathe([[0.1, 0], [0.11, 0.05], [0.09, 0.1]], 20), M.turnout); at(collar, 0, 0.5, 0); collar.scale.z = 0.8; spine.add(collar);
+    // tall stand-up storm collar, open at the throat, dark lining inside, and a throat tab buckled across the gap
+    const colPts = [[0.1, 0], [0.109, 0.035], [0.108, 0.085], [0.103, 0.13], [0.099, 0.135]].map(([r, y]) => new THREE.Vector2(r, y));
+    const colG = new THREE.LatheGeometry(colPts, 26, 0.42, Math.PI * 2 - 0.84);
+    const cM = M.turnout.clone(); cM.side = THREE.DoubleSide;
+    const collar = mesh(colG, cM); at(collar, 0, 0.49, 0); collar.scale.z = 0.8; spine.add(collar);
+    const lin = mesh(new THREE.LatheGeometry(colPts.map(v => new THREE.Vector2(v.x - 0.004, v.y)), 26, 0.42, Math.PI * 2 - 0.84), mat('#1c1a18', 0.95, 0, { side: THREE.BackSide })); at(lin, 0, 0.49, 0); lin.scale.z = 0.8; spine.add(lin);
+    const tab = mesh(new THREE.CylinderGeometry(0.106, 0.106, 0.034, 14, 1, true, -0.5, 1.0), cM); at(tab, 0, 0.555, 0.004); tab.scale.z = 0.82; spine.add(tab);
+    const tabEnd = mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.026, 6, 1, true, 0.18, 0.3), mat('#2a2826', 0.9, 0, { side: THREE.DoubleSide })); at(tabEnd, 0, 0.555, 0.004); tabEnd.scale.z = 0.82; spine.add(tabEnd);
     // coat skirt that hangs over the hips, with its own band at the hem
     const skirt = mesh(lathe([[0.2, -0.3], [0.196, -0.2], [0.186, -0.08], [0.172, 0.02]], 26), M.turnout); skirt.scale.set(bulk * 0.98, 1, 0.66 * bulk); spine.add(skirt);
     skirt.material = skirt.material.clone(); skirt.material.side = THREE.DoubleSide;
