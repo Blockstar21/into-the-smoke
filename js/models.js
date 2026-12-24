@@ -910,6 +910,18 @@ export function makePerson(opts = {}) {
     const pouch = sphere(0.075, bagM, 18, 12); pouch.scale.set(1.0, 0.8, 0.38); pouch.position.set(-0.165, 0.06, 0.07); pouch.rotation.y = -0.6; parts.spine.add(pouch);
     const zip = mesh(new THREE.TorusGeometry(0.07, 0.0016, 3, 20, Math.PI * 0.8), mat('#b8b8b0', 0.3, 0.9)); zip.rotation.set(0, -0.6, Math.PI * 0.1); zip.position.set(-0.165, 0.065, 0.074); zip.scale.set(1, 0.55, 1); parts.spine.add(zip);
   }
+  // a parent out with a toddler has the nappy bag slung across: a big quilted pastel bag at the hip on a wide strap, with a zip pocket and a bottle poking out of the side pouch
+  if (o.diaperBag) {
+    const dm = mat(typeof o.diaperBag === 'string' ? o.diaperBag : '#9ab8c8', 0.85, 0, { physical: true, sheen: 0.6 });
+    const sg = new THREE.TorusGeometry(1, 0.012, 4, 40); sg.scale(0.25, 0.14, 1); sg.rotateX(Math.PI / 2); const strapD = mesh(sg, dm); strapD.rotation.z = 0.72; strapD.position.set(0, 0.25, 0.006); parts.spine.add(strapD);
+    const bagG = new THREE.Group(); bagG.position.set(-0.19 * bulk, 0.0, 0.04); bagG.rotation.y = -0.9; parts.spine.add(bagG);
+    const body = mesh(new THREE.CapsuleGeometry(0.075, 0.1, 6, 14), dm); body.rotation.z = Math.PI / 2; body.scale.set(1, 1, 0.55); bagG.add(body);
+    const qm = mat(new THREE.Color(dm.color).multiplyScalar(0.8).getStyle(), 0.9);
+    for (let k = -2; k <= 2; k++) { const q = mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.13, 3), qm); q.position.set(k * 0.035, 0, 0.042); q.rotation.z = 0.7; bagG.add(q); const q2 = q.clone(); q2.rotation.z = -0.7; bagG.add(q2); }
+    const zipD = mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.2, 4), mat('#b8b8b0', 0.3, 0.9)); zipD.rotation.z = Math.PI / 2; zipD.position.set(0, 0.07, 0.01); bagG.add(zipD);
+    const bot = mesh(lathe([[0, 0], [0.022, 0], [0.022, 0.07], [0.015, 0.085], [0.008, 0.1], [0, 0.105]], 12), new THREE.MeshPhysicalMaterial({ color: '#f4f4f8', roughness: 0.2, transparent: true, opacity: 0.85 })); bot.position.set(0.12, 0.0, 0.0); bagG.add(bot);
+    const teat = mesh(new THREE.SphereGeometry(0.009, 8, 6), mat('#e0c090', 0.4)); teat.position.set(0.12, 0.108, 0); bagG.add(teat);
+  }
   // a firefighter in rehab with a squeeze bottle of water, helmet off, catching their breath
   let bottle = null;
   // a firefighter on a rest break carries the helmet in the other hand, hanging by the brim, eye shields up and the chin strap dangling
