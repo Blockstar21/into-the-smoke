@@ -815,6 +815,12 @@ export function makePerson(opts = {}) {
     const tip = mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.035, 10), mat('#1a1a1a', 0.9)); tip.position.y = -0.85; cg.add(tip);
     cg.position.set(0, -0.06, 0.01); parts.R.wr.add(cg); g.userData.cane = cg;
   }
+  // a neighbour who tried to put the fire out before you came: a small used extinguisher hanging from one hand, a dusting of powder on the trousers
+  if (o.extinguisher) {
+    const ex = makeExtinguisher(); ex.scale.setScalar(0.62); ex.position.set(0, -0.4, 0.0); parts.L.wr.add(ex);
+    const dust = mat('#f2efe6', 0.95, 0, { transparent: true, opacity: 0.55, depthWrite: false });
+    for (let k = 0; k < 8; k++) { const lg = k % 2 ? LL : RL, yy = -0.1 - (k % 4) * 0.07; const d = mesh(new THREE.CircleGeometry(0.01 + (k % 3) * 0.005, 8), dust, false); d.position.set(((k * 37) % 5 - 2) * 0.008, yy, (0.071 - (-yy) * 0.04) * bulk + 0.003); lg.hp.add(d); }
+  }
   // academy instructors carry a stopwatch for timing drills: chrome case, crown button and a white dial
   let stopwatch = null;
   if (o.outfit === 'instructor' && !o.vest && o.stopwatch !== false) {

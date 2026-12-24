@@ -533,7 +533,7 @@ const L4 = {
     G.car = car;
     const capt = G.npc({ name: 'Hale', outfit: 'turnout', skin: '#d7a67f', hair: '#6b4a2a', gray: 0.45, helmet: '#f2f2f0' }, -8.5, 5.2, -1.2, 'point');
     G.label(capt, 'Captain Hale');
-    const n1 = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#7a2a24', pants: '#2b2f3a', phone: false, cup: false, bag: false }, 14, 7.2, -2.6, 'stand');
+    const n1 = G.npc({ outfit: 'casual', skin: '#6a442c', hair: '#111', shirt: '#7a2a24', pants: '#2b2f3a', phone: false, cup: false, bag: false, extinguisher: true }, 14, 7.2, -2.6, 'stand');
     addDog(G, n1, 0.55, 0.55, '#6e4a2a');
     // a father carrying his toddler on his hip to see the fire engine
     { const dad = G.npc({ outfit: 'casual', skin: '#8d5a3b', hair: '#111', shirt: '#5a4a3a', pants: '#2b2f3a', height: 1.83, phone: false, cup: false, bag: false, style: 'jacket' }, 15.8, 6.6, -2.4, 'hip_carry');
