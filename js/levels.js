@@ -355,6 +355,8 @@ const L2 = {
     for (const [a, b, c, d] of [[-60, 60, 26, 45], [-60, 60, -45, -22], [-50, -30, -22, 26], [34, 55, -22, 26]]) W.root.add(MD.makeGrassField(a, b, c, d, 700, [], a + c));
     W.floor(-30, -22, 34, 26, SURF.concrete(150, 33), 0, 4);
     const eng = MD.makeEngine(); W.add(eng, -14, 0, 0, 0); G.engine = eng;
+    // a second training officer by the engine with the drill sheet on a clipboard
+    G.npc({ name: 'Dawson', outfit: 'instructor', skin: '#e0b898', hair: '#8a7a6a', gray: 0.5, height: 1.8, board: true, stopwatch: false, beard: 'mustache' }, -11.2, 2.6, -2.6, 'stand');
     W.collider(-19.2, -8.7, -1.3, 1.3, 'truck');
     const pallets = MD.makePallets(7); W.add(pallets, 4, 0, -6, 0.3);
     const pan = MD.makeBurnPan(); W.add(pan, 4, 0, -6);
