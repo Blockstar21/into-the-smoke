@@ -637,6 +637,20 @@ export function makeHead(o, skin) {
     const tragus = sphere(0.0035, skinM, 8, 6); tragus.position.set(sx * 0.087, -0.001, 0.003); g.add(tragus);
 
   }
+  // sweat on working firefighters: small glossy beads across the forehead and down the temples
+  if (o.outfit === 'turnout' || o.sweat) {
+    const bead = [], seed0 = (o.skin || '').charCodeAt(1) || 7;
+    for (let k = 0; k < 16; k++) {
+      const r1 = Math.sin((k + 1) * 12.9898 + seed0) * 43758.5453, r2 = Math.sin((k + 1) * 78.233 + seed0) * 12345.678;
+      const u = r1 - Math.floor(r1), v = r2 - Math.floor(r2);
+      const temple = k >= 11, sx2 = k % 2 ? 1 : -1;
+      const d = temple ? new THREE.Vector3(sx2 * (0.72 + u * 0.12), 0.05 + v * 0.3, 0.6) : new THREE.Vector3((u - 0.5) * 1.1, 0.42 + v * 0.22, 0.88);
+      d.normalize().multiplyScalar(0.0955);
+      const bg = new THREE.SphereGeometry(0.0011 + v * 0.0011, 6, 5); bg.scale(1, 1.35, 0.6);
+      const mm = new THREE.Matrix4().lookAt(new THREE.Vector3(), d, new THREE.Vector3(0, 1, 0)); mm.setPosition(d); bg.applyMatrix4(mm); bead.push(bg);
+    }
+    const bm = new THREE.Mesh(mergeGeometries(bead), mat('#ffffff', 0.05, 0, { physical: true, clearcoat: 1, opacity: 0.5, transparent: true, depthWrite: false })); g.add(bm);
+  }
   // the mouth opening: a dark inside that shows between the lips when they part, with the upper front teeth under the top lip
   const bendZ = (gg, k) => { const pp = gg.attributes.position; for (let q = 0; q < pp.count; q++) { const xx = pp.getX(q); pp.setZ(q, pp.getZ(q) - xx * xx * k); } gg.computeVertexNormals(); return gg; };
   const gapG = bendZ(new THREE.CircleGeometry(1, 24).scale(0.0165, 1, 1), 18);
