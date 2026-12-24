@@ -793,6 +793,11 @@ export function makePerson(opts = {}) {
   }
   // a firefighter in rehab with a squeeze bottle of water, helmet off, catching their breath
   let bottle = null;
+  // a firefighter on a rest break carries the helmet in the other hand, hanging by the brim, eye shields up and the chin strap dangling
+  if (o.outfit === 'turnout' && o.helmetOff) {
+    const hh = makeHelmet(o.helmet, o.shield || '3', false); hh.scale.setScalar(0.96);
+    hh.rotation.set(Math.PI * 0.5, 0, Math.PI * 0.08); hh.position.set(0.01, -0.13, -0.02); parts.L.wr.add(hh);
+  }
   if (o.bottle) {
     bottle = new THREE.Group();
     const bb = mesh(lathe([[0, 0], [0.032, 0.004], [0.034, 0.02], [0.033, 0.16], [0.03, 0.175], [0.012, 0.19], [0, 0.19]], 18), new THREE.MeshPhysicalMaterial({ color: '#cfe4f4', transparent: true, opacity: 0.55, roughness: 0.15, clearcoat: 1 }), false); bottle.add(bb);
