@@ -1475,6 +1475,13 @@ export function makeHead(o, skin) {
       const arm = mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.1, 4), fr); arm.rotation.x = Math.PI / 2; arm.position.set(sx * 0.056, 0, -0.05); arm.rotation.z = sx * 0.12; sg.add(arm); }
     const br = mesh(new THREE.TorusGeometry(0.008, 0.002, 4, 10, Math.PI), fr); br.position.y = 0.004; sg.add(br);
   }
+  // medics on the radio wear a clear acoustic earpiece in the right ear, its coiled tube curling down behind the ear toward the collar
+  if (o.vest) {
+    const clearM = new THREE.MeshPhysicalMaterial({ color: '#d8e4ec', roughness: 0.1, transparent: true, opacity: 0.55, clearcoat: 1 });
+    const bud = mesh(new THREE.SphereGeometry(0.0055, 10, 8), clearM); bud.position.set(0.088, 0.0, 0.002); g.add(bud);
+    const pts = []; for (let k = 0; k <= 50; k++) { const u = k / 50, an = u * Math.PI * 14; pts.push(new THREE.Vector3(0.094 + Math.cos(an) * 0.005 * (u > 0.15 ? 1 : 0) - u * 0.01, -0.005 - u * 0.15, -0.01 - u * 0.04 + Math.sin(an) * 0.005 * (u > 0.15 ? 1 : 0))); }
+    g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.0016, 4), clearM));
+  }
   // a hearing aid tucked behind one ear
   if (o.hearingAid) { const ha = capsule(0.004, 0.012, mat('#d8b8a0', 0.4), 6); ha.position.set(0.09, 0.008, -0.016); ha.rotation.x = 0.4; g.add(ha); }
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
