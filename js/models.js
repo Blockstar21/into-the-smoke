@@ -1161,7 +1161,7 @@ export function pose(person, name, t = 0) {
   if (p.spine.userData.passLed) p.spine.userData.passLed.emissiveIntensity = ((tt * 0.55) % 1) < 0.08 ? 2.6 : 0.15;
   // the air mask hanging at a firefighter's chest swings a little as they breathe and move
   if (p.spine.userData.mask) { const mk = p.spine.userData.mask; mk.rotation.z = 0.12 + Math.sin(tt * 1.1) * 0.05 + (p.spine.rotation.z || 0) * -1.2; mk.rotation.x = -0.25 + Math.sin(tt * 1.6) * 0.03; }
-  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump' || name === 'comfort' || name === 'tend' || name === 'distress' || name === 'pace' || name === 'hip_carry';
+  const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump' || name === 'comfort' || name === 'tend' || name === 'distress' || name === 'pace' || name === 'hip_carry' || name === 'hold_back';
   if (upright) {
     // weight on one leg: hips slide and tilt, the other knee softens
     p.hips.position.x = sway * 0.025; p.hips.rotation.z = -sway * 0.035;
@@ -1251,6 +1251,13 @@ export function pose(person, name, t = 0) {
       p.head.rotation.x = 0.35 + sob * 0.05; p.head.rotation.y = 0; p.neck.rotation.y = 0;
       p.LL.kn.rotation.x += 0.12; p.RL.kn.rotation.x += 0.12; p.hips.position.y -= 0.03;
     }
+    if (name === 'hold_back') {
+      // keeping people back: both arms out in front, palms open and facing out, easing them back now and then
+      const push = Math.max(0, Math.sin(tt * 0.9)) * 0.15;
+      p.L.sh.rotation.set(-1.25 - push, 0, 0.25); p.L.el.rotation.set(-0.35, 0, 0); p.L.wr.rotation.set(-1.2, 0, 0);
+      p.R.sh.rotation.set(-1.25 - push, 0, -0.25); p.R.el.rotation.set(-0.35, 0, 0); p.R.wr.rotation.set(-1.2, 0, 0);
+      p.head.rotation.y = Math.sin(tt * 0.5) * 0.35; p.spine.rotation.x = 0.03 + push * 0.2;
+    }
     if (name === 'hip_carry') {
       // a parent with a toddler on the hip: hip pushed out under the child, one arm hooked under its seat, the other across its back
       p.hips.position.x = 0.05; p.hips.rotation.z = -0.08; p.spine.rotation.z = 0.1; p.spine.rotation.x = -0.04;
@@ -1307,6 +1314,7 @@ export function pose(person, name, t = 0) {
     if (name === 'wave') handPose(p.R.wr, [0.05, 0.05, 0.08, 0.1], 0.1);
     if (name === 'pump') handPose(p.R.wr, [0.85, 0.9, 0.9, 0.85], 0.6);
     if (name === 'tend') handPose(p.R.wr, [0.05, 0.08, 0.7, 0.8], 0.2);
+    if (name === 'hold_back') { handPose(p.L.wr, [0.02, 0.02, 0.04, 0.05], 0.05); handPose(p.R.wr, [0.02, 0.02, 0.04, 0.05], 0.05); }
     if (name === 'comfort') { handPose(p.R.wr, [0.15, 0.18, 0.2, 0.25], 0.15); handPose(p.L.wr, [0.55, 0.6, 0.65, 0.7], 0.4); }
     if (talk > 0.1 && name !== 'arms_folded' && name !== 'frantic') { const g = (Math.sin(tt * 3.3) * 0.5 + 0.5) * 0.25; handPose(p.L.wr, [0.1 + g, 0.15 + g, 0.2 + g, 0.25 + g], 0.2); if (name !== 'point') handPose(p.R.wr, [0.12 + g, 0.15 + g, 0.2 + g, 0.25 + g], 0.2); }
     // a firefighter talking on the radio keys the lapel mic on their chest, chin tucked toward it
