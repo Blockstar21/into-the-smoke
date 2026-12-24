@@ -764,7 +764,7 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
-  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, stopwatch, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
+  return { group: root, parts, kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, stopwatch, hugsToy: !!o.toy, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
 }
 
 // Sculpted head: a dense sphere pushed and pulled into a face (brow, eye sockets, cheekbones, nose, lips, jaw, chin).
@@ -1412,6 +1412,8 @@ export function pose(person, name, t = 0) {
     p.R.wr.rotation.x = c * 0.3; p.L.el.rotation.x = -0.2 - c * 0.15;
     p.LL.hp.rotation.x = -0.1; p.LL.kn.rotation.x = 0.35; p.RL.hp.rotation.set(0.05, 0, -0.08);
     p.LL.an.rotation.x = 0.5; p.RL.an.rotation.x = 0.6;
+    // a child lying with a teddy keeps it hugged to the chest, both arms wrapped round it
+    if (person.kid && person.hugsToy) { p.R.sh.rotation.set(-0.55, 0, 0.55); p.R.el.rotation.set(-1.95, 0, 0); p.R.wr.rotation.set(0.2, 0, 0); p.L.sh.rotation.set(-0.45, 0, -0.5); p.L.el.rotation.set(-1.9, 0, 0); }
   } else if (name === 'drag') {
     handPose(p.L.wr, [0.15, 0.2, 0.25, 0.3], 0.1); handPose(p.R.wr, [0.15, 0.2, 0.25, 0.3], 0.1);
     // pulled by the collar: arms trail up over the head, legs and head sway with each step
