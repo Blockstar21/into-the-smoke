@@ -659,6 +659,16 @@ export function makePerson(opts = {}) {
   };
   const sh_noop = () => {};
   const LL = leg(-1), RL = leg(1);
+  // turnout trousers carry big bellows cargo pockets on the outside of each thigh: a padded pocket, a flap with a hook-and-loop seam and a reflective stripe below
+  if (o.outfit === 'turnout') {
+    for (const [lg, sd] of [[LL, -1], [RL, 1]]) {
+      const pg = new THREE.Group(); pg.position.set(sd * 0.064 * bulk, -0.2, 0.012); pg.rotation.y = sd * Math.PI / 2; lg.hp.add(pg);
+      const bag = mesh(new THREE.CapsuleGeometry(0.03, 0.06, 4, 10), pantsM); bag.scale.set(1.25, 1, 0.32); pg.add(bag);
+      const flap = mesh(new THREE.CapsuleGeometry(0.031, 0.04, 3, 10, 1), pantsM); flap.scale.set(1.3, 0.42, 0.36); flap.position.set(0, 0.052, 0.006); pg.add(flap);
+      const seam = mesh(new THREE.CapsuleGeometry(0.003, 0.05, 2, 6), mat('#2a261e', 0.9)); seam.rotation.z = Math.PI / 2; seam.position.set(0, 0.04, 0.016); pg.add(seam);
+      const strip = mesh(new THREE.CapsuleGeometry(0.006, 0.06, 2, 8), M.reflect); strip.rotation.z = Math.PI / 2; strip.scale.z = 0.3; strip.position.set(0, -0.055, 0.011); pg.add(strip);
+    }
+  }
   // button-up pyjama tops on grown-ups: a placket down the front with pearly buttons and a piped notch collar
   if (o.outfit === 'pajamas' && o.height >= 1.4 && !o.robe) {
     const btnM = mat('#ece6da', 0.25, 0, { physical: true, clearcoat: 0.8 }), pipe = mat(new THREE.Color(o.shirt || '#8a9aa8').multiplyScalar(0.6).getStyle(), 0.8);
