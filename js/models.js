@@ -2189,7 +2189,7 @@ export function makeViewModel() {
     const stud = sphere(0.009, M.rubber, 8, 6); const a = (i / 12) * Math.PI * 2;
     stud.position.set(Math.cos(a) * 0.056, Math.sin(a) * 0.056, -0.29); ringG.add(stud);
   }
-  for (let i = 0; i < 6; i++) { const rib = rbox(0.006, 0.006, 0.06, 0.002, M.chrome); const a = i / 6 * Math.PI * 2; rib.position.set(Math.cos(a) * 0.0465, Math.sin(a) * 0.0465, -0.235); rib.rotation.z = a; ringG.add(rib); }
+  for (let i = 0; i < 6; i++) { const rib = mesh(new THREE.CapsuleGeometry(0.0035, 0.053, 3, 6), M.chrome); rib.geometry.rotateX(Math.PI / 2); const a = i / 6 * Math.PI * 2; rib.position.set(Math.cos(a) * 0.0465, Math.sin(a) * 0.0465, -0.235); rib.rotation.z = a; ringG.add(rib); }
   const mouth = mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.01, 20), mat('#0c0c0c', 0.4, 0.4)); mouth.rotation.x = Math.PI / 2; mouth.position.z = -0.296; nozzle.add(mouth);
   const marks = mesh(new THREE.CylinderGeometry(0.0455, 0.0455, 0.008, 28, 1, true), mat('#c9a22a', 0.5, 0.6)); marks.rotation.x = Math.PI / 2; marks.position.z = -0.24; nozzle.add(marks);
   // bale handle: a bent tube that swings back to open
@@ -2204,7 +2204,7 @@ export function makeViewModel() {
   // swivel coupling with rocker lugs
   const brass = mat('#a88a4a', 0.3, 0.9);
   const coupling = mesh(lathe([[0.034, 0], [0.043, 0.008], [0.043, 0.05], [0.036, 0.058]], 24), brass); coupling.rotation.x = -Math.PI / 2; coupling.position.z = 0.065; nozzle.add(coupling);
-  for (let i = 0; i < 3; i++) { const a = i * 2.094; const lug = rbox(0.012, 0.02, 0.04, 0.005, brass); lug.position.set(Math.cos(a) * 0.048, Math.sin(a) * 0.048, 0.04); lug.rotation.z = a; nozzle.add(lug); }
+  for (let i = 0; i < 3; i++) { const a = i * 2.094; const lug = mesh(new THREE.CapsuleGeometry(0.0075, 0.026, 4, 8), brass); lug.geometry.rotateX(Math.PI / 2); lug.scale.x = 0.8; lug.position.set(Math.cos(a) * 0.048, Math.sin(a) * 0.048, 0.04); lug.rotation.z = a; nozzle.add(lug); }
   const hj = TX.hoseJacket();
   const hoseM = mat('#ffffff', 0.85, 0, { map: hj.map, normalMap: hj.normalMap });
   hoseM.map.repeat.set(1, 14);
