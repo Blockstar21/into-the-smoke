@@ -295,7 +295,16 @@ export function makePerson(opts = {}) {
     const vest = mesh(lathe([[0.158, 0.02], [0.156, 0.14], [0.17, 0.3], [0.19, 0.42], [0.14, 0.49]], 28, 0, Math.PI * 2), vm);
     vest.scale.set(bulk * 1.02, 1, 0.64 * bulk); vest.material.side = THREE.DoubleSide; spine.add(vest);
     for (const y of [0.1, 0.24]) { const b = mesh(new THREE.TorusGeometry(0.163 * bulk, 0.011, 4, 30), M.silverTape); b.rotation.x = Math.PI / 2; b.scale.set(1.02, 0.66, 1); b.position.y = y; spine.add(b); }
-    const lbl = rbox(0.2, 0.05, 0.006, 0.004, mat('#1a1a1a', 0.6)); at(lbl, 0, 0.36, -0.12 * bulk); spine.add(lbl);
+    // reflective PARAMEDIC panel across the back, an EMS tag and a blue six-armed star emblem on the chest
+    const backT = TX.label(['PARAMEDIC'], { w: 512, h: 96, fg: '#e8ecee', bg: '#1a1e24', weight: 800 });
+    const backP = mesh(new THREE.CylinderGeometry(0.1915 * bulk, 0.1915 * bulk, 0.055, 16, 1, true, Math.PI - 0.62, 1.24), new THREE.MeshStandardMaterial({ map: backT, roughness: 0.6, side: THREE.DoubleSide }), false);
+    backP.scale.z = 0.645; backP.position.y = 0.36; spine.add(backP);
+    const starC = document.createElement('canvas'); starC.width = starC.height = 64; const sx2 = starC.getContext && starC.getContext('2d');
+    if (sx2) { sx2.fillStyle = '#1a4aa8'; sx2.translate(32, 32); for (let k = 0; k < 3; k++) { sx2.save(); sx2.rotate(k * Math.PI / 3); sx2.fillRect(-7, -29, 14, 58); sx2.restore(); } sx2.fillStyle = '#ffffff'; sx2.fillRect(-1.5, -16, 3, 32); sx2.beginPath(); sx2.arc(0, -16, 3, 0, Math.PI * 2); sx2.fill(); }
+    const starT = new THREE.CanvasTexture(starC); starT.colorSpace = THREE.SRGBColorSpace;
+    const star = mesh(new THREE.CircleGeometry(0.026, 20), new THREE.MeshStandardMaterial({ map: starT, transparent: true, roughness: 0.6 }), false); star.position.set(0.075, 0.36, 0.127 * bulk); star.rotation.y = 0.3; spine.add(star);
+    const emsT = TX.label(['EMS'], { w: 128, h: 48, fg: '#e8ecee', bg: '#1a1e24', weight: 800 });
+    const ems = mesh(new THREE.PlaneGeometry(0.06, 0.022), new THREE.MeshStandardMaterial({ map: emsT, roughness: 0.6 }), false); ems.position.set(-0.07, 0.37, 0.126 * bulk); ems.rotation.y = -0.3; spine.add(ems);
   }
   // bystanders dressed for a night outside: a hoodie, an open jacket, or a ball cap, picked from their look
   if (o.outfit === 'casual' && o.height >= 1.4) {
