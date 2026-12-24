@@ -692,7 +692,7 @@ export function skin(tone = '#c58c66') {
 // Face skin painted in the head's own UV layout (front of the face is u 0.25): blush on the cheeks
 // and nose, tinted lips, soft shadow under the eyes, painted brows, stubble for men, and age lines.
 export function face(tone = '#c58c66', o = {}) {
-  const key = 'face' + tone + (o.male ? 'm' : 'f') + (o.stubble ? 's' : '') + (o.age || 0) + (o.hair || '') + (o.soot || 0) + (o.maskLine ? 'M' : '') + (o.freckles ? 'k' : '') + (o.kid ? 'c' : '');
+  const key = 'face' + tone + (o.male ? 'm' : 'f') + (o.stubble ? 's' : '') + (o.age || 0) + (o.hair || '') + (o.soot || 0) + (o.maskLine ? 'M' : '') + (o.mole ? 'o' + o.mole : '') + (o.freckles ? 'k' : '') + (o.kid ? 'c' : '');
   return make(key, () => {
     const S = 512, r = rng(131 + (o.age || 0) * 7), c = canvas(S, S), x = c.getContext('2d');
     const P = (u, v) => [u * S, (1 - v) * S];
@@ -736,6 +736,8 @@ export function face(tone = '#c58c66', o = {}) {
       x.strokeStyle = 'rgba(200,160,130,0.18)'; x.lineWidth = 2;
       for (let i = 0; i < 4 * soot; i++) { const [a, b] = P(0.16 + r() * 0.18, 0.62); x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + (r() - 0.5) * 8, b + 30, a + (r() - 0.5) * 10, b + 60); x.stroke(); }
     }
+    // a small mole or beauty mark on some faces: on a cheek, above the lip or near the jaw
+    if (o.mole) { const [mu, mv] = [[0.3, 0.46], [0.215, 0.42], [0.31, 0.38], [0.2, 0.5]][(o.mole - 1) % 4]; spot(mu, mv, 0.0045, 0.0045, 'rgba(70,40,28,A)', 0.85); spot(mu, mv, 0.008, 0.008, 'rgba(90,55,38,A)', 0.25); }
     // a firefighter who has just taken the mask off: grime round the hairline, temples and jaw, with a clean oval where the facepiece sealed
     if (o.maskLine) {
       const [cx, cy] = P(0.25, 0.44); x.save(); x.translate(cx, cy); x.scale(0.115 * S, 0.165 * S);
