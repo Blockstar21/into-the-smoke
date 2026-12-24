@@ -684,7 +684,7 @@ export function makePerson(opts = {}) {
   }
   // a captain carries a command board: a clipboard with the crew roster and a grease-pencil sketch of the building
   let board = null;
-  if (o.outfit === 'turnout' && o.helmet === '#f2f2f0') {
+  if ((o.outfit === 'turnout' && o.helmet === '#f2f2f0') || o.board) {
     board = new THREE.Group();
     const bs = new THREE.Shape(), bw = 0.12, bh = 0.16, br = 0.012;
     bs.moveTo(-bw + br, -bh); bs.lineTo(bw - br, -bh); bs.quadraticCurveTo(bw, -bh, bw, -bh + br); bs.lineTo(bw, bh - br); bs.quadraticCurveTo(bw, bh, bw - br, bh); bs.lineTo(-bw + br, bh); bs.quadraticCurveTo(-bw, bh, -bw, bh - br); bs.lineTo(-bw, -bh + br); bs.quadraticCurveTo(-bw, -bh, -bw + br, -bh);
