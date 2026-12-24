@@ -1805,6 +1805,8 @@ export function pose(person, name, t = 0) {
       if (cyc < 0.3) { p.L.sh.rotation.set(-0.9, 0, 0.55); p.L.el.rotation.x = -1.9; p.head.rotation.y = 0.25; }
       else { p.L.sh.rotation.set(-0.3, 0, 0.15); p.L.el.rotation.x = -0.6; }
       p.head.rotation.x = -0.18 + Math.sin(tt * 0.4) * 0.08; p.neck.rotation.y = 0; p.spine.rotation.x += 0.05;
+      // now and then the pump operator turns to look back over the shoulder at the line and the building, checking the stream, then back to the gauges
+      if (cyc > 0.58 && cyc < 0.72) { const e = Math.sin((cyc - 0.58) / 0.14 * Math.PI); p.neck.rotation.y = -0.6 * e; p.head.rotation.y = -0.55 * e; p.spine.rotation.y -= 0.25 * e; p.head.rotation.x += 0.15 * e; }
     }
     if (name === 'comfort') {
       // at the stretcher: leaning in, one hand resting on their loved one, the other at the mouth, breathing shakily
