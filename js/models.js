@@ -3011,6 +3011,18 @@ export function makeDog(coat = '#7a5230', opt = {}) {
   const tail = new THREE.Group(); tail.position.set(0, 0.5, -0.29); g.add(tail);
   const tseg = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.06, -0.08), new THREE.Vector3(0, 0.16, -0.12), new THREE.Vector3(0, 0.22, -0.08)]), 12, 0.018, 6), fur); tail.add(tseg);
   const collarPt = new THREE.Object3D(); collarPt.position.set(0, -0.05, 0.06); neck.add(collarPt);
+  // a dog in a neckerchief: a soft triangle of patterned cotton tied under the collar, point hanging down the chest, with the knot at the back of the neck
+  if (opt && opt.bandana) {
+    const bc = typeof opt.bandana === 'string' ? opt.bandana : '#b0281e';
+    const sh = new THREE.Shape(); sh.moveTo(-0.065, 0); sh.quadraticCurveTo(0, 0.008, 0.065, 0); sh.quadraticCurveTo(0.02, -0.05, 0, -0.095); sh.quadraticCurveTo(-0.02, -0.05, -0.065, 0);
+    const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 10 });
+    const bp = bg.attributes.position; for (let k = 0; k < bp.count; k++) { const xx = bp.getX(k); bp.setZ(k, bp.getZ(k) - xx * xx * 6); } bg.computeVertexNormals();
+    const bm = mesh(bg, mat(bc, 0.9, 0, { physical: true, sheen: 0.5 })); bm.position.set(0, -0.025, 0.07); bm.rotation.x = 0.55; neck.add(bm);
+    const dotM = mat('#f2ece0', 0.9);
+    for (const [dx, dy] of [[-0.03, -0.012], [0.03, -0.012], [0, -0.03], [-0.012, -0.055], [0.012, -0.055], [0, -0.075]]) { const dt = mesh(new THREE.CircleGeometry(0.0045, 8), dotM, false); dt.position.set(dx, dy, 0.0055 - dx * dx * 6); bm.add(dt); }
+    const knot = sphere(0.014, mat(bc, 0.9), 8, 6); knot.position.set(0, 0.045, -0.045); neck.add(knot);
+    for (const sx of [-1, 1]) { const end = capsule(0.008, 0.025, mat(bc, 0.9), 6); end.position.set(sx * 0.014, 0.035, -0.06); end.rotation.set(0.8, 0, sx * 0.6); neck.add(end); }
+  }
   const ds = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#000000', map: TX.glow(), transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   ds.rotation.x = -Math.PI / 2; ds.position.y = 0.012; ds.scale.set(0.42, 0.95, 1); g.add(ds);
   const seed = Math.random() * 10;
