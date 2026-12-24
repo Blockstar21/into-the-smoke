@@ -756,6 +756,8 @@ export function makePerson(opts = {}) {
         const out = soleMesh(0.255, 0.1, -0.064, 0.008, mat('#3a3a3a', 0.85), 0.003); out.position.y = -0.044; shoe.add(out);
         // kids' trainers with light-up soles: a strip round the sole that flashes through the colours
         if (o.height < 1.4 && o.outfit === 'casual') {
+          // little kids' trainers close with two hook-and-loop straps across the top instead of laces
+          for (let k = 0; k < 2; k++) { const st = mesh(new THREE.CapsuleGeometry(0.012, 0.06, 3, 8), mat(['#e05a8a', '#5a9ad8', '#f0c040'][((o.shirt || '').charCodeAt(1) || 0) % 3], 0.6)); st.rotation.z = Math.PI / 2; st.scale.set(1, 1, 0.35); st.position.set(0, 0.048 - k * 0.012, 0.03 + k * 0.035); st.rotation.x = -0.5; shoe.add(st); }
           if (!soleGlow) soleGlow = new THREE.MeshStandardMaterial({ color: '#202020', emissive: new THREE.Color('#ff3a6a'), emissiveIntensity: 0.8, roughness: 0.4 });
           const strip = soleMesh(0.258, 0.104, -0.065, 0.006, soleGlow, 0.002); strip.position.y = -0.034; shoe.add(strip);
         }
