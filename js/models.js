@@ -1019,7 +1019,17 @@ export function pose(person, name, t = 0) {
   const sway = Math.sin(tt * 0.31) * 0.5 + Math.sin(tt * 0.13) * 0.5; // slow weight shift
   const talk = Math.min(1, person.talk || 0);
   const lids = p.head.userData.lids;
-  if (lids) { const blink = name === 'lie' || name === 'drag' ? 1 : (((tt * 1.0) % 4.2) < 0.13 ? 1 : 0); lids.forEach(l => { l.rotation.x = 0.25 + blink * 1.0; }); }
+  // blinking: each person keeps their own rhythm, sometimes a quick double blink; scared people blink more,
+  // and the lids close smoothly rather than snapping shut
+  if (lids) {
+    let blink = 1;
+    if (name !== 'lie' && name !== 'drag') {
+      const per = (name === 'frantic' ? 2.2 : 3.4) + (seed % 1.7), ph = tt % per, dbl = Math.floor(tt / per) % 3 === 0;
+      const one = x => x < 0 || x > 0.16 ? 0 : Math.sin(x / 0.16 * Math.PI);
+      blink = Math.max(one(ph), dbl ? one(ph - 0.22) : 0);
+    }
+    lids.forEach(l => { l.rotation.x = 0.25 + blink * 1.0; });
+  }
   // the face: mouth opens and closes while talking, eyes dart and settle on the player, brows lift when scared
   const fd = p.head.userData.face && p.head.userData.face.userData;
   if (fd && fd.mouth) {
