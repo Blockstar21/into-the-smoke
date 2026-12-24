@@ -736,6 +736,16 @@ export function makePerson(opts = {}) {
     const br = mesh(new THREE.TorusGeometry(0.007, 0.0016, 4, 10, Math.PI), frame); br.position.set(0, 0.008, 0); sg.add(br);
     const arm = capsule(0.0015, 0.05, frame, 4); arm.position.set(-0.012, 0.03, -0.004); arm.rotation.z = 0.2; sg.add(arm);
   }
+  // a tenant who ran out of the shower: a bath towel slung round the neck with both ends hanging down the chest, a woven stripe near each end, and wet, darker hair
+  if (o.towel) {
+    const tc = typeof o.towel === 'string' ? o.towel : '#e8e2d6';
+    const tm = mat(tc, 0.98, 0, { physical: true, sheen: 1, sheenRoughness: 0.9, sheenColor: new THREE.Color('#ffffff') });
+    const wrap = mesh(new THREE.TorusGeometry(0.078, 0.026, 8, 22, Math.PI * 1.5), tm); wrap.rotation.set(Math.PI / 2 - 0.15, 0, Math.PI * 0.25); wrap.position.set(0, 0.51, -0.005); wrap.scale.set(1, 0.85, 1); spine.add(wrap);
+    for (const [x, len, rz] of [[-0.058, 0.3, 0.06], [0.058, 0.26, -0.05]]) {
+      const tl = capsule(0.034, len, tm, 10); tl.scale.set(1, 1, 0.3); tl.position.set(x, 0.49 - len / 2, 0.12 * bulk + 0.012); tl.rotation.z = rz; spine.add(tl);
+      const stripe = mesh(new THREE.CylinderGeometry(0.0345, 0.0345, 0.02, 12, 1, true), mat(o.towelStripe || '#3a6a9a', 0.95)); stripe.scale.z = 0.31; stripe.position.set(x - rz * 0.1, 0.49 - len + 0.03, 0.12 * bulk + 0.012); stripe.rotation.z = rz; spine.add(stripe);
+    }
+  }
   // collar and waistband details
   if (o.outfit !== 'turnout') {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
@@ -1184,6 +1194,7 @@ export function makeHead(o, skin) {
 }
 
 function makeHair(o) {
+  if (o.towel && !o._wet) o = { ...o, _wet: true, hair: new THREE.Color(o.hair || '#2a1a12').multiplyScalar(0.7).getStyle() };
   const g = new THREE.Group();
   const ht = TX.hair(o.hair || '#2b1d14');
   const hm = mat('#ffffff', 0.55, 0, { physical: true, map: ht.map, normalMap: ht.normalMap, sheen: 0.8, sheenColor: new THREE.Color('#ffffff'), color: new THREE.Color(o.hair || '#2b1d14').lerp(new THREE.Color('#ffffff'), 0.25) });
