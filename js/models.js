@@ -828,6 +828,15 @@ export function makePerson(opts = {}) {
     body.position.z = -0.003; phone.add(body);
     const scr = mesh(new THREE.PlaneGeometry(pw * 1.8, ph * 1.86), new THREE.MeshStandardMaterial({ color: '#000000', emissive: '#ffffff', emissiveMap: o.onCall ? TX.phoneCallScreen() : TX.phoneScreen(!!o.day), emissiveIntensity: 1.1, roughness: 0.1 })); scr.position.z = 0.0052; phone.add(scr);
     const cam = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 12), mat('#111', 0.2, 0.5)); cam.rotation.x = Math.PI / 2; cam.position.set(-pw * 0.5, ph * 0.72, -0.0055); phone.add(cam);
+    // a second lens and the flash beside the camera; at night people filming switch the phone light on, so the flash glows and throws a soft beam ahead
+    const lens2 = mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.003, 12), mat('#111', 0.2, 0.5)); lens2.rotation.x = Math.PI / 2; lens2.position.set(-pw * 0.5, ph * 0.72 - 0.014, -0.0055); phone.add(lens2);
+    const lit = !o.day && !o.onCall;
+    const flash = mesh(new THREE.CircleGeometry(0.0028, 10), lit ? new THREE.MeshBasicMaterial({ color: '#fffbe8' }) : mat('#d8c890', 0.3), false); flash.rotation.y = Math.PI; flash.position.set(-pw * 0.5 + 0.012, ph * 0.72, -0.0072); phone.add(flash);
+    if (lit) {
+      const glow = mesh(new THREE.PlaneGeometry(0.05, 0.05), new THREE.MeshBasicMaterial({ map: TX.glow(), color: '#fff4d8', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }), false); glow.rotation.y = Math.PI; glow.position.copy(flash.position); glow.position.z -= 0.001; phone.add(glow);
+      const beamP = mesh(new THREE.ConeGeometry(0.35, 1.6, 18, 1, true), new THREE.MeshBasicMaterial({ color: '#fff4d8', transparent: true, opacity: 0.045, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), false);
+      beamP.rotation.x = Math.PI / 2; beamP.position.set(flash.position.x, flash.position.y, -0.81); phone.add(beamP);
+    }
     phone.position.set(0, -0.09, 0.03); phone.rotation.set(-1.5, 0, 0); phone.visible = false; parts.R.wr.add(phone);
   }
   // a captain carries a command board: a clipboard with the crew roster and a grease-pencil sketch of the building
