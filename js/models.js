@@ -609,6 +609,13 @@ export function makePerson(opts = {}) {
         const lm = mat('#f2f0ea', 0.7);
         for (let k = 0; k < 4; k++) { const lx = mesh(new THREE.TorusGeometry(0.017, 0.0022, 4, 10, Math.PI), lm); lx.position.set(0, 0.03 - k * 0.006, 0.02 + k * 0.022); lx.rotation.x = -0.9; shoe.add(lx); }
       }
+      // on cold nights some women wear warm pull-on winter boots: a soft suede shaft to mid-calf with a fleece cuff
+      if (o.outfit === 'casual' && o.female && !o.day && o.height >= 1.4 && (o.winterBoots ?? (hsh > 0.3 && hsh < 0.62))) {
+        const sued = mat(hsh > 0.45 ? '#8a6a48' : '#3a2e28', 0.95, 0, { physical: true, sheen: 0.5 });
+        const shaft = mesh(lathe([[0.05, 0.0], [0.052, 0.04], [0.049, 0.1], [0.052, 0.17], [0.054, 0.2]], 18), sued); shaft.position.set(0, 0.0, -0.005); shaft.scale.z = 1.05; shoe.add(shaft);
+        const foot2 = mesh(lathe([[0, 0], [0.04, 0.01], [0.05, 0.06], [0.048, 0.14], [0.04, 0.2], [0, 0.22]], 16), sued); foot2.rotation.x = Math.PI / 2; foot2.position.set(0, -0.02, -0.065); foot2.scale.set(1, 1, 0.62); shoe.add(foot2);
+        const cuffF = mesh(new THREE.TorusGeometry(0.056, 0.014, 6, 18), mat('#e8e0d0', 0.98, 0, { physical: true, sheen: 1 })); cuffF.rotation.x = Math.PI / 2; cuffF.position.y = 0.2; shoe.add(cuffF);
+      }
       shoe.position.set(0, -0.04, 0);
     }
     an.add(shoe);
