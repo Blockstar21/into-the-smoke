@@ -671,6 +671,17 @@ export function makePerson(opts = {}) {
     const grab = mesh(new THREE.TorusGeometry(0.04, 0.01, 5, 14), web); grab.position.set(0, 0.52, -0.1); grab.rotation.x = 0.4; spine.add(grab);
     const bk = mesh(new THREE.TorusGeometry(0.016, 0.004, 5, 12), mat('#2a2a2a', 0.4, 0.6)); bk.position.set(0, 0.3, 0.124 * bulk); spine.add(bk);
   }
+  // someone who was cooking when the fire started still has an apron on: a bib over the chest, a strap round the neck, waist ties and a front pocket
+  if (o.apron) {
+    const am = mat(o.apron, 0.85, 0, { physical: true, sheen: 0.5, side: THREE.DoubleSide });
+    const bib = mesh(new THREE.CylinderGeometry(0.178 * bulk, 0.18 * bulk, 0.24, 14, 1, true, -0.55, 1.1), am); bib.scale.z = 0.74; bib.position.y = 0.29; spine.add(bib);
+    const strap = mesh(new THREE.TorusGeometry(0.075, 0.008, 4, 18, Math.PI * 1.2), am); strap.rotation.set(-1.25, 0, Math.PI * 1.4); strap.position.set(0, 0.46, 0.02); spine.add(strap);
+    const skirt = mesh(new THREE.CylinderGeometry(0.182 * bulk, 0.215 * bulk, 0.5, 18, 1, true, -0.85, 1.7), am); skirt.scale.z = 0.8; skirt.position.y = -0.17; hips.add(skirt);
+    const tieM = mat(o.apron, 0.85); const tie = mesh(new THREE.TorusGeometry(0.168 * bulk, 0.006, 4, 30, Math.PI * 1.6), tieM); tie.rotation.set(Math.PI / 2, 0, Math.PI * 0.7); tie.scale.y = 0.78; tie.position.y = 0.07; hips.add(tie);
+    for (const sx of [-1, 1]) { const lp = mesh(new THREE.CapsuleGeometry(0.01, 0.05, 3, 6), tieM); lp.rotation.z = sx * 0.9; lp.position.set(sx * 0.03, 0.06, -0.15 * bulk); hips.add(lp); }
+    const pk = mesh(new THREE.PlaneGeometry(0.16, 0.08), mat(o.apron, 0.92, 0, { physical: true, sheen: 0.6, side: THREE.DoubleSide })); pk.position.set(0, -0.12, 0.172 * bulk); hips.add(pk);
+    const stitch = mesh(new THREE.PlaneGeometry(0.162, 0.004), new THREE.MeshBasicMaterial({ color: '#f0e8dc' }), false); stitch.position.set(0, -0.08, 0.1735 * bulk); hips.add(stitch);
+  }
   // collar and waistband details
   if (o.outfit !== 'turnout') {
     const collar = mesh(new THREE.TorusGeometry(0.056, 0.01, 6, 20), shirtM); collar.rotation.x = Math.PI / 2; collar.position.y = 0.52; collar.scale.y = 0.8; spine.add(collar);
