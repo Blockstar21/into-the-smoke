@@ -644,8 +644,9 @@ export class Game {
     }
     if (this.puddles) for (const q of this.puddles) { const f = q.material.userData.fresh; if (f && f.value > 0) f.value = Math.max(0, f.value - dt * 0.35); }
     // a level with a street outside at night keeps the mirror image on for the wet road; otherwise it runs only once there are puddles
-    if (this._streetW !== this.W) { this._streetW = this.W; let st = false; this.W.root.traverse(o => { if (o.material && o.material.userData && o.material.userData.gfx === 5) st = true; }); this._street = st; }
-    const reflWant = (this.puddles && this.puddles.length) || (this._street && this.night && !this.indoor);
+    if (this._streetW !== this.W) { this._streetW = this.W; let st = false, gl = false; this.W.root.traverse(o => { const g = o.material && o.material.userData && o.material.userData.gfx; if (g === 5) st = true; if (g === 6) gl = true; }); this._street = st; this._glossy = gl; }
+    // varnished wood floors mirror the flames too, so the pass also runs while a fire burns in a level with them
+    const reflWant = (this.puddles && this.puddles.length) || (this._street && this.night && !this.indoor) || (this._glossy && burning > 0.2);
     const useRefl = this.refl && !GFX.broken && reflWant && this.quality >= 1 && !this.xr.session && !this.postSlow && !this.ticOn && !this.preview;
     if (useRefl) {
       try { this.refl.update(this.renderer, this.scene, this.camera, [this.vm.root, this.beam, this.streamMesh, ...(this.puddles || [])]); }

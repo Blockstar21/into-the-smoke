@@ -195,7 +195,7 @@ export const SURF = {
   drywall: (c = '#d9d3c7') => surfaceMat(TX.drywall(c), '#ffffff', 1),
   siding: (c = '#b9c4c0') => surfaceMat(TX.siding(c), '#ffffff', 0.6),
   brick: () => surfaceMat(TX.brick(), '#ffffff', 1),
-  wood: () => surfaceMat(TX.woodFloor(), '#ffffff', 0.7),
+  wood: () => streetMaterial(surfaceMat(TX.woodFloor(), '#ffffff', 0.7), 0.45, 6),
   carpet: (c) => surfaceMat(TX.carpet(c), '#ffffff', 1),
   concrete: (t = 150, s = 5) => surfaceMat(TX.concrete(t, s), '#ffffff', 0.92),
   asphalt: () => streetMaterial(surfaceMat(TX.asphalt(), '#ffffff', 0.9)),

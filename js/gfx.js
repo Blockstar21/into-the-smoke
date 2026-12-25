@@ -276,7 +276,7 @@ export function streamMaterial(m) {
 // lights, the engine and people reflect in them at a low angle, fading out where the road is rough and dry.
 const STREET_F_HEAD = /* glsl */`
 #ifdef GFX_REFLECT
-uniform sampler2D gfxReflTex; uniform mat4 gfxReflMat; uniform float gfxReflOn;
+uniform sampler2D gfxReflTex; uniform mat4 gfxReflMat; uniform float gfxReflOn; uniform float gfxReflK;
 varying vec3 vGfxWorld;
 #endif
 `;
@@ -289,16 +289,17 @@ const STREET_F = /* glsl */`
   vec4 rc = gfxReflMat * vec4( vGfxWorld, 1.0 );
   vec2 ruv = rc.xy / max( rc.w, 0.0001 ) + ( normal.xy ) * 0.02;
   vec3 refl = texture2D( gfxReflTex, ruv ).rgb;
-  outgoingLight = mix( outgoingLight, refl, clamp( fr * 1.2, 0.0, 0.7 ) * wet * gfxReflOn );
+  outgoingLight = mix( outgoingLight, refl, clamp( fr * 1.2, 0.0, 0.7 ) * wet * gfxReflOn * gfxReflK );
 }
 #endif
 `;
-export function streetMaterial(m) {
+// k: how strongly the surface mirrors (wet road 1, varnished wood floor less)
+export function streetMaterial(m, k = 1, kind = 5) {
   if (GFX.broken || MOBILE || !m.roughnessMap) return m;
-  m.userData.gfx = 5; m.defines = Object.assign({}, m.defines, { GFX_REFLECT: '' });
+  m.userData.gfx = kind; const K = { value: k }; m.defines = Object.assign({}, m.defines, { GFX_REFLECT: '' });
   m.onBeforeCompile = (sh) => {
     if (sh.fragmentShader.indexOf('#include <opaque_fragment>') < 0 || sh.vertexShader.indexOf('#include <project_vertex>') < 0) return;
-    sh.uniforms.gfxReflTex = GFX.reflTex; sh.uniforms.gfxReflMat = GFX.reflMat; sh.uniforms.gfxReflOn = GFX.reflOn;
+    sh.uniforms.gfxReflTex = GFX.reflTex; sh.uniforms.gfxReflMat = GFX.reflMat; sh.uniforms.gfxReflOn = GFX.reflOn; sh.uniforms.gfxReflK = K;
     sh.vertexShader = 'varying vec3 vGfxWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGfxWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
     sh.fragmentShader = STREET_F_HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', STREET_F + '\n#include <opaque_fragment>');
   };
