@@ -1091,7 +1091,7 @@ export function makePerson(opts = {}) {
     const shaft = mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.82, 10), wood); shaft.position.y = -0.43; cg.add(shaft);
     const crook = mesh(new THREE.TorusGeometry(0.04, 0.012, 8, 16, Math.PI), wood); crook.position.set(0.04, -0.02, 0); cg.add(crook);
     const tip = mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.035, 10), mat('#1a1a1a', 0.9)); tip.position.y = -0.85; cg.add(tip);
-    cg.position.set(0, -0.06, 0.01); parts.R.wr.add(cg); g.userData.cane = cg;
+    cg.position.set(0, -0.06, 0.01); parts.R.wr.add(cg); root.userData.cane = cg;
   }
   // a neighbour who tried to put the fire out before you came: a small used extinguisher hanging from one hand, a dusting of powder on the trousers
   if (o.extinguisher) {
