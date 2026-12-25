@@ -98,6 +98,27 @@ export function gfxPatch(m, skin = false) {
   return m;
 }
 
+// ---------------------------------------------------------------- leaves
+// Leaves are thin: when the sun or a fire is behind them, light comes through and they glow a warmer, yellower green.
+const LEAF = /* glsl */`
+{
+  vec3 gfxV = normalize( vViewPosition ); vec3 gfxT = vec3( 0.0 );
+  #if NUM_DIR_LIGHTS > 0
+  for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) gfxT += directionalLights[ i ].color * ( pow( clamp( dot( gfxV, - directionalLights[ i ].direction ), 0.0, 1.0 ), 3.0 ) * 0.8 + max( - dot( normal, directionalLights[ i ].direction ), 0.0 ) * 0.25 );
+  #endif
+  #if NUM_POINT_LIGHTS > 0
+  for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) { vec3 lv = pointLights[ i ].position + vViewPosition; float d = length( lv ); vec3 l = lv / max( d, 0.0001 );
+    gfxT += pointLights[ i ].color * getDistanceAttenuation( d, pointLights[ i ].distance, pointLights[ i ].decay ) * pow( clamp( dot( gfxV, - l ), 0.0, 1.0 ), 3.0 ) * 0.8; }
+  #endif
+  outgoingLight += gfxT * diffuseColor.rgb * vec3( 1.1, 1.15, 0.55 ) * 0.45 * gfxSss;
+}
+`;
+export function foliageFrag(sh) {
+  if (GFX.broken || sh.fragmentShader.indexOf('#include <opaque_fragment>') < 0) return;
+  sh.uniforms.gfxSss = GFX.sss;
+  sh.fragmentShader = 'uniform float gfxSss;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', LEAF + '\n#include <opaque_fragment>');
+}
+
 // ---------------------------------------------------------------- puddles
 const PUDDLE_V_HEAD = 'varying vec3 vGfxWorld; varying vec2 vGfxLocal; varying vec3 vGfxCenter;\n';
 const PUDDLE_F_HEAD = /* glsl */`

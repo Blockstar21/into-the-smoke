@@ -1,7 +1,7 @@
 // Model builders: people, first-person gear, fire engine, car, furniture and props.
 // Everything is built from rounded, lathed and extruded shapes so nothing reads as a box.
 import * as THREE from 'three';
-import { gfxPatch } from './gfx.js';
+import { gfxPatch, foliageFrag } from './gfx.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
@@ -3349,8 +3349,9 @@ function windy(material, strength = 0.06) {
       float sway = sin(windTime * 1.7 + wp.x * 0.7 + wp.z * 0.5) * 0.6 + sin(windTime * 3.1 + wp.y * 2.0) * 0.4;
       transformed.x += sway * ${strength.toFixed(3)} * max(0.0, uv.y);
       transformed.z += cos(windTime * 1.3 + wp.x * 0.4) * ${(strength * 0.6).toFixed(3)} * max(0.0, uv.y);`);
+    foliageFrag(sh);
   };
-  material.customProgramCacheKey = () => 'windy' + strength;
+  material.customProgramCacheKey = () => 'windy' + strength + 'L';
   return material;
 }
 const leafMats = {};
