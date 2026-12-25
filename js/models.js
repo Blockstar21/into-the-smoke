@@ -18,7 +18,9 @@ export function mat(color, rough = 0.7, metal = 0, extra = {}) {
     delete o.physical;
     // rim light on everything made here; skin also gets the light subsurface scattering pass
     const sc = extra.sheenColor && extra.sheenColor.isColor ? extra.sheenColor.getHexString() : '';
-    matCache.set(key, gfxPatch(new M(o), sc === 'ffc0a8' || sc === 'ffb59a'));
+    // reflective trim (the yellow and silver bands on turnout gear, vests and helmets) gets the retroreflective pass
+    const retro = (color === '#d9e04a' || color === '#cfd3d6') && extra.emissive !== undefined;
+    matCache.set(key, gfxPatch(new M(o), sc === 'ffc0a8' || sc === 'ffb59a', retro));
   }
   return matCache.get(key);
 }

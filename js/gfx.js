@@ -79,21 +79,36 @@ const RIM = /* glsl */`
   #endif
   outgoingLight += gfxS * diffuseColor.rgb * vec3( 1.0, 0.42, 0.28 ) * 0.38 * gfxSss;
 #endif
+#ifdef GFX_RETRO
+  // retroreflective trim sends light straight back where it came from: it blazes when your helmet light or a
+  // headlight shines along your line of sight, and stays dull from other angles
+  vec3 gfxR = vec3( 0.0 );
+  #if NUM_SPOT_LIGHTS > 0
+  for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) { vec3 lv = spotLights[ i ].position + vViewPosition; float d = length( lv ); vec3 l = lv / max( d, 0.0001 );
+    gfxR += spotLights[ i ].color * getSpotAttenuation( spotLights[ i ].coneCos, spotLights[ i ].penumbraCos, dot( l, spotLights[ i ].direction ) )
+      * getDistanceAttenuation( d, spotLights[ i ].distance, spotLights[ i ].decay ) * pow( clamp( dot( l, gfxV ), 0.0, 1.0 ), 12.0 ) * clamp( dot( normal, l ) * 2.0, 0.0, 1.0 ); }
+  #endif
+  #if NUM_POINT_LIGHTS > 0
+  for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) { vec3 lv = pointLights[ i ].position + vViewPosition; float d = length( lv ); vec3 l = lv / max( d, 0.0001 );
+    gfxR += pointLights[ i ].color * getDistanceAttenuation( d, pointLights[ i ].distance, pointLights[ i ].decay ) * pow( clamp( dot( l, gfxV ), 0.0, 1.0 ), 12.0 ) * 0.5; }
+  #endif
+  outgoingLight += min( gfxR, vec3( 4.0 ) ) * diffuseColor.rgb * 3.0;
+#endif
 }
 `;
 const HEAD = 'uniform float gfxRim; uniform vec3 gfxRimColor; uniform float gfxSss;\n';
 const patched = new Set();
 // Adds rim light (and skin scattering) to a standard or physical material. Safe to call more than once.
-export function gfxPatch(m, skin = false) {
+export function gfxPatch(m, skin = false, retro = false) {
   if (GFX.broken || !m || !(m.isMeshStandardMaterial) || m.userData.gfx) return m;
   if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) return m;
-  m.userData.gfx = skin ? 2 : 1;
+  m.userData.gfx = skin ? 2 : retro ? 4 : 1;
   m.onBeforeCompile = (sh) => {
     if (sh.fragmentShader.indexOf('#include <opaque_fragment>') < 0) return;
     sh.uniforms.gfxRim = GFX.rim; sh.uniforms.gfxRimColor = GFX.rimColor; sh.uniforms.gfxSss = GFX.sss;
-    sh.fragmentShader = (skin ? '#define GFX_SKIN\n' : '') + HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', RIM + '\n#include <opaque_fragment>');
+    sh.fragmentShader = (skin ? '#define GFX_SKIN\n' : '') + (retro ? '#define GFX_RETRO\n' : '') + HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', RIM + '\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => (skin ? 'gfxS' : 'gfxR');
+  m.customProgramCacheKey = () => (skin ? 'gfxS' : retro ? 'gfxT' : 'gfxR');
   patched.add(m);
   return m;
 }
