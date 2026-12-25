@@ -2075,6 +2075,11 @@ export function pose(person, name, t = 0) {
       p.hips.position.x += sw2 * 0.4; p.hips.rotation.z += sw2 * 0.5; p.spine.rotation.z -= sw2 * 0.6; p.hips.position.y += bob * 0.025;
       p.LL.an.rotation.x -= bob * 0.35; p.RL.an.rotation.x -= bob * 0.35;
       p.head.rotation.y += Math.sin(tt * 0.9) * 0.3; p.head.rotation.x += person.holdHand ? -0.25 : 0;
+      // when the engine's air horn or the saws get loud, a small child clamps both hands over the ears, shoulders hunched and eyes screwed up
+      if (!person.holdHand && !person.hugsToy && talk < 0.3) { const ec = (tt + seed * 31) % 18; if (ec < 2.6) { const e = Math.min(1, Math.sin(ec / 2.6 * Math.PI) * 2);
+        p.L.sh.rotation.set(-0.85 * e, 0, 0.15 + 1.05 * e); p.L.el.rotation.set(-2.35 * e, 0, 0); p.L.wr.rotation.set(0, 0.4 * e, 0.3 * e);
+        p.R.sh.rotation.set(-0.85 * e, 0, -0.15 - 1.05 * e); p.R.el.rotation.set(-2.35 * e, 0, 0); p.R.wr.rotation.set(0, -0.4 * e, -0.3 * e);
+        p.spine.rotation.x += 0.08 * e; p.head.rotation.x += 0.12 * e; p.head.rotation.y *= 1 - e; p.hips.position.y -= 0.015 * e; } }
     }
     // older people stand with a gentle stoop: upper back rounded, head carried forward, knees a little soft
     if (person.elder && (name === 'stand' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'comfort')) {
