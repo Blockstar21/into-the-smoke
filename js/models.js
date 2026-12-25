@@ -525,6 +525,7 @@ export function makePerson(opts = {}) {
   const head = new THREE.Group(); head.position.y = 0.11; neck.add(head);
   const face = makeHead(o, skin);
   face.position.y = 0.06; head.add(face);
+  head.userData.glasses = face.userData.glasses;
   if (o.outfit === 'turnout' && !o.helmetOff) {
     const helmet = makeHelmet(o.helmet, o.shield || (o.helmet === '#f2f2f0' ? 'CAPT' : '3'), o.helmetLight !== false, o.name); helmet.position.y = 0.11; head.add(helmet);
   }
@@ -1509,6 +1510,7 @@ export function makeHead(o, skin) {
   else if (o.stubble) { const st2 = mesh(headGeometry(false), mat(o.hair, 1, 0, { transparent: true, opacity: 0.25 })); st2.scale.setScalar(1.005); g.add(st2); }
   // a rescue manikin has a smooth moulded face: no painted features, eyes, brows, lips or lashes, just the canvas-covered head shape
   if (o.dummy) { g.children.forEach((c, i) => { if (i > 0) c.visible = false; }); if (g.children[0]) g.children[0].material = mat(o.skin || '#9b7b4e', 0.85, 0, { physical: true, sheen: 0.4 }); }
+  g.userData.glasses = glassesKind;
   return g;
 }
 
@@ -1945,9 +1947,16 @@ export function pose(person, name, t = 0) {
         p.L.sh.rotation.z += 0.25 * e; p.R.sh.rotation.z -= 0.25 * e; p.L.el.rotation.x += 0.25 * e; p.R.el.rotation.x += 0.25 * e;
         p.L.wr.rotation.z -= 0.9 * e; p.R.wr.rotation.z += 0.9 * e; p.head.rotation.z = 0.12 * e; p.spine.rotation.x -= 0.03 * e; } }
     }
+    // people in glasses now and then push them back up the nose with one fingertip, chin dipping as the hand comes up
+    let pushG = 0;
+    if (p.head.userData.glasses && p.head.userData.glasses !== 'sun' && name === 'stand' && talk < 0.3 && !(person.phone && person.phone.visible) && !person.cup && !person.cold) {
+      const gc = (tt + seed * 17) % 23; if (gc < 1.3) { pushG = Math.min(1, Math.sin(gc / 1.3 * Math.PI) * 1.7);
+        p.R.sh.rotation.set(-1.3 * pushG, 0.15 * pushG, -0.28 * pushG); p.R.el.rotation.set(-2.35 * pushG, 0, 0); p.R.wr.rotation.set(0.45 * pushG, 0, 0.25 * pushG);
+        p.head.rotation.x += 0.07 * pushG; p.head.rotation.y *= 1 - pushG; } }
     // hands: relaxed curl by default, a pointing finger, fists when arms are folded, open while talking
     const relax = [0.35, 0.42, 0.5, 0.56];
     handPose(p.L.wr, relax, 0.3); handPose(p.R.wr, relax, 0.3);
+    if (pushG > 0.3) handPose(p.R.wr, [0.05, 0.85, 0.95, 0.95], 0.75);
     if (name === 'point') { const pointing = ((tt * 0.12) % 1) < 0.6; if (pointing) handPose(p.R.wr, [0, 0.95, 1, 1], 0.9); else handPose(p.L.wr, [0.7, 0.75, 0.8, 0.85], 0.6); }
     if (name === 'arms_folded') { handPose(p.L.wr, [0.6, 0.65, 0.7, 0.75], 0.5); handPose(p.R.wr, [0.6, 0.65, 0.7, 0.75], 0.5); }
     if (name === 'frantic') { const o = Math.abs(Math.sin(tt * 3)) * 0.3; handPose(p.L.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); if (((tt * 0.35) % 1) >= 0.45) handPose(p.R.wr, [0, 0.9, 1, 1], 0.8); else handPose(p.R.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); }
