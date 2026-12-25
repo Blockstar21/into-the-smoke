@@ -396,6 +396,12 @@ export function puff() {
       g.addColorStop(1, 'rgba(120,120,120,0)');
       x.fillStyle = g; x.fillRect(0, 0, S, S);
     }
+    // wisps: eat small holes of varying size out of the cloud at three scales, so its edges fray into curls instead of
+    // ending in a smooth blob, and the inside has thinner and thicker parts
+    x.globalCompositeOperation = 'destination-out';
+    for (const [n, sz, al] of [[60, 10, 0.18], [160, 5, 0.14], [420, 2.2, 0.12]]) for (let i = 0; i < n; i++) {
+      const px = r() * S, py = r() * S, rr = sz * (0.5 + r()), g = x.createRadialGradient(px, py, 0, px, py, rr);
+      g.addColorStop(0, `rgba(0,0,0,${al})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - rr, py - rr, rr * 2, rr * 2); }
     // fade the square edges completely
     x.globalCompositeOperation = 'destination-in';
     const m = x.createRadialGradient(S / 2, S / 2, S * 0.2, S / 2, S / 2, S * 0.5);
@@ -406,7 +412,6 @@ export function puff() {
   });
 }
 
-// Generic soft glow for lights and lenses.
 // a fade from dark at the top edge to clear at the bottom, for the shading along the foot of walls
 export function cornerGradient() {
   return make('cornerGrad', () => {
@@ -435,6 +440,7 @@ export function contactShadow() {
     const t = toTex(c, [1, 1], false); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   });
 }
+// Generic soft glow for lights and lenses.
 export function glow() {
   return make('glow', () => {
     const s = 64, c = canvas(s, s), x = c.getContext('2d');
