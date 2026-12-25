@@ -368,7 +368,10 @@ export class FireSystem {
       if (f.scorch) { if (vis) f.burnT += dt * f.intensity; f.scorch.material.opacity = Math.min(0.85, f.burnT / 25); const sc = f.radius * (1.2 + Math.min(1, f.burnT / 40)); f.scorch.scale.set(sc, sc, sc); f.scorch.visible = f.pos.y < 1.3 && !f.noScorch;
         // the cracks glow as embers while the fire is on them and fade slowly after it's knocked down, flickering
         const want = f.out ? 0 : (f.intensity || 0) * Math.min(1, f.burnT / 12); f.scorchHeat = (f.scorchHeat || 0) + (want - (f.scorchHeat || 0)) * Math.min(1, dt * (want > (f.scorchHeat || 0) ? 0.6 : 0.06));
-        const m = f.scorch.material; if (m.emissiveMap) m.emissiveIntensity = f.scorchHeat * (1.6 + Math.sin(f.burnT * 9.1 + f.pos.x) * 0.35 + Math.sin(f.burnT * 4.3) * 0.25); }
+        const m = f.scorch.material; if (m.emissiveMap) m.emissiveIntensity = f.scorchHeat * (1.6 + Math.sin(f.burnT * 9.1 + f.pos.x) * 0.35 + Math.sin(f.burnT * 4.3) * 0.25);
+        // once the flames are knocked down, the still-hot char keeps letting a few sparks drift up off the floor
+        if (f.out && f.scorchHeat > 0.15 && f.scorch.visible && Math.random() < dt * f.scorchHeat * 4) { const rr = f.scorch.scale.x * 0.6, a = Math.random() * 6.283;
+          this.embers.spawn({ pos: new THREE.Vector3(f.pos.x + Math.cos(a) * rr * Math.random(), 0.05, f.pos.z + Math.sin(a) * rr * Math.random()), vel: new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.25 + Math.random() * 0.4, (Math.random() - 0.5) * 0.2), life: 0.8 + Math.random() * 1.2, size0: 0.02 + Math.random() * 0.02, size1: 0.006, alpha: 0.9, color: new THREE.Color('#ff7a26') }); } }
       if (f.vmark) f.vmark.material.opacity = Math.min(0.92, f.burnT / 28);
       if (f.burnMats) {
         const k = Math.min(1, f.burnT / 40);

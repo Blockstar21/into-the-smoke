@@ -689,7 +689,7 @@ export class Game {
       this.perfT = 0;
       const ds = this.dynScale || 1;
       if (this.ft > 0.04 && ds > 0.6) { this.dynScale = ds - 0.15; this.resize(); }
-      else if (this.ft > 0.045 && ds <= 0.6 && !this.postSlow && this.usePost()) { this.postSlow = true; console.info('Glow effects paused to keep the game smooth'); }
+      else if (this.ft > 0.045 && ds <= 0.6 && !this.postSlow && this.usePost()) { this.postSlow = true; GFX.sss.value = 0; console.info('Glow effects, reflections and skin scattering paused to keep the game smooth'); }
       else if (this.ft < 0.022 && ds < 1) { this.dynScale = Math.min(1, ds + 0.1); this.resize(); }
     }
   }
