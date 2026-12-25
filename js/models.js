@@ -1799,6 +1799,11 @@ export function pose(person, name, t = 0) {
         p.R.sh.rotation.set(0.1, 0, -0.42); p.R.el.rotation.set(-1.2, 0, 0); p.R.wr.rotation.set(-0.4, 0, 0);
         p.hips.position.x += 0.02; p.hips.rotation.z -= 0.03; p.spine.rotation.z += 0.03;
       }
+      // watching it go on and on, a worried bystander now and then reaches back to rub the back of the neck, head dropping a little as the fingers knead
+      if (v === 1 || v === 2 || v === 3) { const nc = (tt + seed * 11) % 19; if (nc < 3.4) { const e = Math.min(1, Math.sin(nc / 3.4 * Math.PI) * 1.8), kn = Math.sin(tt * 7.5) * 0.12 * e;
+        p.R.sh.rotation.set(-2.25 * e + 0.1 * (1 - e), 0.35 * e, -0.95 * e); p.R.el.rotation.set(-2.25 * e, 0, 0); p.R.wr.rotation.set(0.35 * e, kn, 0.2 * e);
+        p.head.rotation.x += 0.16 * e; p.head.rotation.z = (p.head.rotation.z || 0) - 0.06 * e + kn * 0.15; p.spine.rotation.x += 0.03 * e;
+        handPose(p.R.wr, [0.35 + kn, 0.4 + kn, 0.45 + kn, 0.5], 0.3); } }
     }
     if (name === 'point') {
       // pointing, then dropping the arm to check the radio now and then
