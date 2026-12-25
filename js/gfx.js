@@ -244,6 +244,33 @@ export function puddleMaterial(base) {
   return m;
 }
 
+// ---------------------------------------------------------------- the straight stream
+// A rope of water focuses light like a lens: bright streaks race along the jet, and its edges read brighter and denser
+// than its middle (fresnel), so it looks like moving glassy water rather than a pale tube.
+const STREAM_F = /* glsl */`
+{
+  vec3 gfxV = normalize( vViewPosition );
+  float fr = pow( 1.0 - clamp( abs( dot( normal, gfxV ) ), 0.0, 1.0 ), 2.5 );
+  float s1 = gfxSn( vec2( vGfxU.x * 46.0 - gfxTime * 32.0, vGfxU.y * 5.0 ) ), s2 = gfxSn( vec2( vGfxU.x * 19.0 - gfxTime * 21.0, vGfxU.y * 3.0 + 4.0 ) );
+  float streak = pow( s1 * s2, 3.0 ) * 6.0 * ( 1.0 - vGfxU.x * 0.6 );
+  outgoingLight += vec3( 0.85, 0.93, 1.0 ) * ( streak + fr * 0.35 );
+  diffuseColor.a = clamp( diffuseColor.a * ( 0.8 + fr * 1.2 ) + streak * 0.1, 0.0, 1.0 );
+}
+`;
+export function streamMaterial(m) {
+  if (GFX.broken) return m;
+  m.onBeforeCompile = (sh) => {
+    if (sh.fragmentShader.indexOf('#include <opaque_fragment>') < 0 || sh.vertexShader.indexOf('#include <project_vertex>') < 0) return;
+    sh.uniforms.gfxTime = GFX.time;
+    sh.vertexShader = 'varying vec2 vGfxU;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGfxU = uv;');
+    sh.fragmentShader = 'uniform float gfxTime; varying vec2 vGfxU;\nfloat gfxSh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat gfxSn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(gfxSh(i), gfxSh(i + vec2(1.0, 0.0)), u.x), mix(gfxSh(i + vec2(0.0, 1.0)), gfxSh(i + vec2(1.0, 1.0)), u.x), u.y); }\n'
+      + sh.fragmentShader.replace('#include <opaque_fragment>', STREAM_F + '\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'gfxStream';
+  patched.add(m);
+  return m;
+}
+
 // ---------------------------------------------------------------- wet street
 // The damp, smoother patches of the road (from its roughness map) pick up the same mirror image as the puddles:
 // lights, the engine and people reflect in them at a low angle, fading out where the road is rough and dry.

@@ -36,7 +36,7 @@ import * as TX from './textures.js';
 import { World } from './world.js';
 import { FireSystem, Stream } from './fx.js';
 import { LEVELS } from './levels.js';
-import { GFX, MOBILE, PlanarReflection, puddleMaterial, revertAll, wetWallMaterial } from './gfx.js';
+import { GFX, MOBILE, PlanarReflection, puddleMaterial, revertAll, wetWallMaterial, streamMaterial } from './gfx.js';
 
 const $ = id => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -988,7 +988,7 @@ export class Game {
   // The solid rope of water for a straight stream, and the cone of mist for fog.
   streamVisual(tip, dir, pattern) {
     if (!this.streamMesh) {
-      this.streamMat = new THREE.MeshStandardMaterial({ color: '#dceaf3', roughness: 0.15, metalness: 0, transparent: true, opacity: 0.42, emissive: '#22303a', depthWrite: false });
+      this.streamMat = streamMaterial(new THREE.MeshStandardMaterial({ color: '#dceaf3', roughness: 0.15, metalness: 0, transparent: true, opacity: 0.42, emissive: '#22303a', depthWrite: false }));
       this.streamMesh = new THREE.Mesh(new THREE.BufferGeometry(), this.streamMat); this.streamMesh.frustumCulled = false; this.streamMesh.renderOrder = 4;
       this.fogCone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 32, 1, true), new THREE.ShaderMaterial({
         uniforms: { time: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
