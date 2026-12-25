@@ -622,9 +622,12 @@ export class Game {
     if (this._rimHex !== want) { this._rimHex = want; this._rimTo = new THREE.Color(want); }
     if (this._rimTo) GFX.rimColor.value.lerp(this._rimTo, Math.min(1, dt * 1.5));
     if (this.puddles) for (const q of this.puddles) { const f = q.material.userData.fresh; if (f && f.value > 0) f.value = Math.max(0, f.value - dt * 0.35); }
-    const useRefl = this.refl && !GFX.broken && this.puddles && this.puddles.length && this.quality >= 1 && !this.xr.session && !this.postSlow && !this.ticOn && !this.preview;
+    // a level with a street outside at night keeps the mirror image on for the wet road; otherwise it runs only once there are puddles
+    if (this._streetW !== this.W) { this._streetW = this.W; let st = false; this.W.root.traverse(o => { if (o.material && o.material.userData && o.material.userData.gfx === 5) st = true; }); this._street = st; }
+    const reflWant = (this.puddles && this.puddles.length) || (this._street && this.night && !this.indoor);
+    const useRefl = this.refl && !GFX.broken && reflWant && this.quality >= 1 && !this.xr.session && !this.postSlow && !this.ticOn && !this.preview;
     if (useRefl) {
-      try { this.refl.update(this.renderer, this.scene, this.camera, [this.vm.root, this.beam, this.streamMesh, ...this.puddles]); }
+      try { this.refl.update(this.renderer, this.scene, this.camera, [this.vm.root, this.beam, this.streamMesh, ...(this.puddles || [])]); }
       catch (e) { console.warn('puddle reflections off', e); this.refl = null; GFX.reflOn.value = 0; }
     } else GFX.reflOn.value = 0;
   }

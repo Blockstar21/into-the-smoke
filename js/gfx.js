@@ -244,6 +244,42 @@ export function puddleMaterial(base) {
   return m;
 }
 
+// ---------------------------------------------------------------- wet street
+// The damp, smoother patches of the road (from its roughness map) pick up the same mirror image as the puddles:
+// lights, the engine and people reflect in them at a low angle, fading out where the road is rough and dry.
+const STREET_F_HEAD = /* glsl */`
+#ifdef GFX_REFLECT
+uniform sampler2D gfxReflTex; uniform mat4 gfxReflMat; uniform float gfxReflOn;
+varying vec3 vGfxWorld;
+#endif
+`;
+const STREET_F = /* glsl */`
+#ifdef GFX_REFLECT
+{
+  vec3 gfxV = normalize( vViewPosition );
+  float fr = 0.04 + 0.96 * pow( 1.0 - clamp( dot( normal, gfxV ), 0.0, 1.0 ), 5.0 );
+  float wet = clamp( ( 0.55 - roughnessFactor ) / 0.35, 0.0, 1.0 );
+  vec4 rc = gfxReflMat * vec4( vGfxWorld, 1.0 );
+  vec2 ruv = rc.xy / max( rc.w, 0.0001 ) + ( normal.xy ) * 0.02;
+  vec3 refl = texture2D( gfxReflTex, ruv ).rgb;
+  outgoingLight = mix( outgoingLight, refl, clamp( fr * 1.2, 0.0, 0.7 ) * wet * gfxReflOn );
+}
+#endif
+`;
+export function streetMaterial(m) {
+  if (GFX.broken || MOBILE || !m.roughnessMap) return m;
+  m.userData.gfx = 5; m.defines = Object.assign({}, m.defines, { GFX_REFLECT: '' });
+  m.onBeforeCompile = (sh) => {
+    if (sh.fragmentShader.indexOf('#include <opaque_fragment>') < 0 || sh.vertexShader.indexOf('#include <project_vertex>') < 0) return;
+    sh.uniforms.gfxReflTex = GFX.reflTex; sh.uniforms.gfxReflMat = GFX.reflMat; sh.uniforms.gfxReflOn = GFX.reflOn;
+    sh.vertexShader = 'varying vec3 vGfxWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGfxWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    sh.fragmentShader = STREET_F_HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', STREET_F + '\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'gfxStreet';
+  patched.add(m);
+  return m;
+}
+
 // ---------------------------------------------------------------- planar reflection for the puddles
 // One low-resolution mirror image of the scene about the floor plane, shared by every puddle (same idea as three.js's Reflector).
 export class PlanarReflection {

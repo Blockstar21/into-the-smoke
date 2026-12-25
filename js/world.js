@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as MD from './models.js';
 import * as TX from './textures.js';
+import { streetMaterial } from './gfx.js';
 import { smokeLayerMaterial } from './fx.js';
 
 function scaleUV(geo, su, sv) {
@@ -192,7 +193,7 @@ export const SURF = {
   wood: () => surfaceMat(TX.woodFloor(), '#ffffff', 0.7),
   carpet: (c) => surfaceMat(TX.carpet(c), '#ffffff', 1),
   concrete: (t = 150, s = 5) => surfaceMat(TX.concrete(t, s), '#ffffff', 0.92),
-  asphalt: () => surfaceMat(TX.asphalt(), '#ffffff', 0.9),
+  asphalt: () => streetMaterial(surfaceMat(TX.asphalt(), '#ffffff', 0.9)),
   grass: () => surfaceMat(TX.grass(), '#ffffff', 1),
   roof: () => surfaceMat(TX.roofShingles(), '#ffffff', 0.85),
   ceiling: () => surfaceMat(TX.ceilingKnock('#eeeae2'), '#ffffff', 0.95),
