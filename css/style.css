@@ -49,6 +49,7 @@ h2,h3,.mbtn,#gauges,#toolBox,#prompt,.tb,.chap{font-family:Oswald,Impact,sans-se
 .set{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px}
 .set input[type=range]{width:55%;accent-color:var(--fire)}
 .set select{font-size:16px;background:#2a211d;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.setnote{font-size:13px;line-height:1.35;opacity:.72;margin:-4px 0 6px}
 .set.chk{justify-content:flex-start}.set.chk input{width:22px;height:22px;accent-color:var(--fire)}
 .howGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .howGrid div{background:rgba(255,255,255,.05);border-radius:12px;padding:12px}
