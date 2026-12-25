@@ -6,9 +6,9 @@ import * as TX from './textures.js';
 // Camera-facing quads drawn in one instanced call.
 const PV = `
 attribute vec3 offset; attribute vec4 pdata; attribute vec3 tint;
-varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vDepth;
+varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vDepth; varying vec3 vW;
 void main(){
-  vUv = uv; vA = pdata.y; vTint = tint;
+  vUv = uv; vA = pdata.y; vTint = tint; vW = offset;
   vec4 mv = modelViewMatrix * vec4(offset, 1.0);
   float c = cos(pdata.z), s = sin(pdata.z);
   vec2 p = vec2(c*position.x - s*position.y, s*position.x + c*position.y) * pdata.x;
@@ -18,14 +18,21 @@ void main(){
   gl_Position = projectionMatrix * mv;
 }`;
 const PF = `
-uniform sampler2D map; uniform float nearFade;
-varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vDepth;
+uniform sampler2D map; uniform float nearFade; uniform vec4 fireL[4]; uniform float lit; uniform float boost;
+varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vDepth; varying vec3 vW;
 void main(){
   vec4 t = texture2D(map, vUv);
   float a = t.a * vA * smoothstep(0.05, nearFade, vDepth);
   if (a < 0.003) discard;
-  gl_FragColor = vec4(vTint * t.rgb, a);
+  // smoke and steam are lit from inside by the flames nearby: an orange glow that falls off with distance from each fire
+  vec3 glow = vec3(0.0);
+  if (lit > 0.0) { float g = 0.0; for (int i = 0; i < 4; i++) { vec3 d = fireL[i].xyz - vW; g += fireL[i].w / (1.0 + dot(d, d) * 0.35); } glow = vec3(1.0, 0.45, 0.15) * min(g * 0.06, 1.5) * lit; }
+  // embers and flame tongues run brighter than white so they bloom
+  gl_FragColor = vec4(vTint * t.rgb * boost + t.rgb * glow, a);
 }`;
+
+// the four strongest fires (position and light intensity), shared by every particle layer
+export const FIRE_L = { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] };
 
 export class ParticleLayer {
   constructor(max, opts = {}) {
@@ -40,7 +47,7 @@ export class ParticleLayer {
     g.instanceCount = 0;
     this.geo = g;
     const m = new THREE.ShaderMaterial({
-      uniforms: { map: { value: opts.map || TX.puff() }, nearFade: { value: opts.nearFade ?? 0.6 } },
+      uniforms: { map: { value: opts.map || TX.puff() }, nearFade: { value: opts.nearFade ?? 0.6 }, fireL: FIRE_L, lit: { value: opts.lit || 0 }, boost: { value: opts.boost || 1 } },
       vertexShader: PV, fragmentShader: PF, transparent: true, depthWrite: false,
       blending: opts.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
@@ -168,13 +175,13 @@ export class FireSystem {
     this.scene = scene; this.audio = audio;
     this.fires = [];
     this.group = new THREE.Group(); scene.add(this.group);
-    this.smoke = new ParticleLayer(700, { nearFade: 0.9, order: 6 });
-    this.steam = new ParticleLayer(300, { nearFade: 0.5, order: 7 });
-    this.embers = new ParticleLayer(400, { map: TX.glow(), additive: true, nearFade: 0.1, order: 8 });
+    this.smoke = new ParticleLayer(700, { nearFade: 0.9, order: 6, lit: 1 });
+    this.steam = new ParticleLayer(300, { nearFade: 0.5, order: 7, lit: 0.6 });
+    this.embers = new ParticleLayer(400, { map: TX.glow(), additive: true, nearFade: 0.1, order: 8, boost: 2.2 });
     this.water = new ParticleLayer(700, { map: TX.glow(), nearFade: 0.05, order: 4 });
     this.burst = new ParticleLayer(260, { map: TX.puff(), additive: true, nearFade: 0.3, order: 9 });
     this.glass = new ParticleLayer(120, { map: TX.glow(), nearFade: 0.05, order: 4 });
-    this.licks = new ParticleLayer(260, { map: TX.flameTongue(), additive: true, nearFade: 0.2, order: 4 });
+    this.licks = new ParticleLayer(260, { map: TX.flameTongue(), additive: true, nearFade: 0.2, order: 4, boost: 1.4 });
     for (const l of [this.smoke, this.steam, this.embers, this.water, this.burst, this.glass, this.licks]) this.group.add(l.mesh);
     this.lights = [];
     for (let i = 0; i < 4; i++) {
@@ -425,6 +432,8 @@ export class FireSystem {
       l.intensity = (6 + e.f.radius * 10) * e.f.intensity * (0.8 + Math.sin(t * 13 + i) * 0.12 + Math.sin(t * 29 + i * 2) * 0.08) * (ctx.lightScale || 1);
       l.distance = 6 + e.f.radius * 8;
     });
+    // hand the same four fires to the smoke shader so the haze around them glows
+    this.lights.forEach((l, i) => { const v = FIRE_L.value[i]; v.set(l.position.x, l.position.y, l.position.z, l.intensity); });
     // smoke spreads under ceilings
     this.smoke.update(dt, (p, dt) => {
       if (p.ceiling && p.pos.y > p.ceiling - 0.4) { p.pos.y = p.ceiling - 0.4; p.vel.y = 0; p.vel.x += (Math.random() - 0.5) * 3 * dt; p.vel.z += (Math.random() - 0.5) * 3 * dt; }
