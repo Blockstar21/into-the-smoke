@@ -567,6 +567,18 @@ export function charCracks() {
   });
 }
 
+// Metallic flake paint under a clear coat: tiny flakes tilted at random angles (normal map) with slightly different
+// roughness, so the paint sparkles where light hits it while the clear coat on top stays glassy.
+export function paintFlake() {
+  return make('flake', () => {
+    const S = 256, r = rng(97), H = canvas(S, S), hx = H.getContext('2d'), R = canvas(S, S), rx = R.getContext('2d');
+    hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S); rx.fillStyle = '#9a9a9a'; rx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 9000; i++) { const x = r() * S, y = r() * S, v = 60 + r() * 140 | 0, w = 1 + r() * 1.5;
+      hx.fillStyle = `rgb(${v},${v},${v})`; hx.fillRect(x, y, w, w); const q = 70 + r() * 110 | 0; rx.fillStyle = `rgb(${q},${q},${q})`; rx.fillRect(x, y, w, w); }
+    return { normalMap: toTex(heightToNormal(H, 2.2), [10, 10], false), roughnessMap: toTex(R, [10, 10], false) };
+  });
+}
+
 // Glove leather: dark, creased, with a little sheen variation.
 export function leather() {
   return make('leather', () => {

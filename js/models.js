@@ -81,7 +81,7 @@ export const M = {
   get turnout() { const t = TX.turnoutShell(1); return mat('#ffffff', 0.92, 0, { physical: true, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, aoMap: t.aoMap, sheen: 0.25, sheenColor: new THREE.Color('#ffe8b8') }); },
   get turnoutWorn() { const t = TX.turnoutShell(2, 173); return mat('#ffffff', 0.94, 0, { physical: true, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, aoMap: t.aoMap, sheen: 0.2, sheenColor: new THREE.Color('#ffe8b8') }); },
   get turnoutDark() { const t = TX.fabric([60, 56, 50], 62); return mat('#ffffff', 0.9, 0, { map: t.map, normalMap: t.normalMap }); },
-  get engineRed() { return mat('#a50d12', 0.32, 0.25, { physical: true, clearcoat: 1, clearcoatRoughness: 0.08 }); },
+  get engineRed() { const fl = TX.paintFlake(); return mat('#a50d12', 0.32, 0.25, { physical: true, clearcoat: 1, clearcoatRoughness: 0.08, normalMap: fl.normalMap, normalScale: new THREE.Vector2(0.12, 0.12), roughnessMap: fl.roughnessMap }); },
   get wood() { return mat('#6e4a2e', 0.6, 0); },
 };
 
@@ -2641,7 +2641,8 @@ function sculptBody(geo, { yMid = 0.6, yTop = 0.95, tumble = 0.1, xFront = 2.3, 
 
 export function makeCar(color = '#4b5d6e') {
   const g = new THREE.Group();
-  const paint = new THREE.MeshPhysicalMaterial({ color, roughness: 0.28, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const fl = TX.paintFlake();
+  const paint = new THREE.MeshPhysicalMaterial({ color, roughness: 0.28, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.05, normalMap: fl.normalMap, normalScale: new THREE.Vector2(0.14, 0.14), roughnessMap: fl.roughnessMap });
   const trim = mat('#16181b', 0.55, 0.1);
   const chromeT = M.chrome;
   const side = new THREE.Shape();
@@ -2731,7 +2732,8 @@ export function makeCar(color = '#4b5d6e') {
 // Box ambulance: a van cab with a rounded patient module behind it, light bars, stripes and rear doors.
 export function makeAmbulance() {
   const g = new THREE.Group();
-  const white = new THREE.MeshPhysicalMaterial({ color: '#f4f4f2', roughness: 0.3, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const wfl = TX.paintFlake();
+  const white = new THREE.MeshPhysicalMaterial({ color: '#f4f4f2', roughness: 0.3, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, normalMap: wfl.normalMap, normalScale: new THREE.Vector2(0.08, 0.08), roughnessMap: wfl.roughnessMap });
   const red = mat('#c3141b', 0.35, 0.2);
   const trim = mat('#16181b', 0.55, 0.1);
   const glassM = new THREE.MeshPhysicalMaterial({ color: '#0e1419', roughness: 0.04, metalness: 0.3, clearcoat: 1 });
