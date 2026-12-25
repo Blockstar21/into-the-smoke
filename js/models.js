@@ -1997,7 +1997,12 @@ export function pose(person, name, t = 0) {
       // stiff from the job: now and then the head tips slowly to one side then the other to stretch the neck, and the shoulders roll back under the coat
       else { const nc = (tt + seed * 4) % 15; if (nc < 3.6) { const e = Math.sin(nc / 3.6 * Math.PI), side = Math.sin(nc / 3.6 * Math.PI * 2);
         p.head.rotation.z = side * 0.32 * e; p.head.rotation.x = 0.1 * e; p.neck.rotation.y = 0;
-        const roll = Math.sin(nc * 4.2) * 0.08 * e; p.L.sh.rotation.x += roll; p.R.sh.rotation.x += roll; p.L.sh.rotation.z += Math.abs(roll) * 0.6; p.R.sh.rotation.z -= Math.abs(roll) * 0.6; p.spine.rotation.x -= 0.03 * e; } }
+        const roll = Math.sin(nc * 4.2) * 0.08 * e; p.L.sh.rotation.x += roll; p.R.sh.rotation.x += roll; p.L.sh.rotation.z += Math.abs(roll) * 0.6; p.R.sh.rotation.z -= Math.abs(roll) * 0.6; p.spine.rotation.x -= 0.03 * e; }
+        // later in the cycle: hands on hips, head dropped, chest heaving as they get their breath back
+        else if (nc > 6 && nc < 11.5 && !person.bottle && !person.pike && !person.board) { const e = Math.min(1, Math.sin((nc - 6) / 5.5 * Math.PI) * 2), hv = Math.sin(tt * 3.4);
+          p.L.sh.rotation.set(-0.15 * e, 0, 0.15 + 0.55 * e); p.L.el.rotation.set(-1.5 * e, 0, 0); p.L.wr.rotation.set(0, 0, -0.5 * e);
+          p.R.sh.rotation.set(-0.15 * e, 0, -0.15 - 0.55 * e); p.R.el.rotation.set(-1.5 * e, 0, 0); p.R.wr.rotation.set(0, 0, 0.5 * e);
+          p.head.rotation.x = 0.35 * e - hv * 0.05 * e; p.spine.rotation.x += 0.08 * e + hv * 0.025 * e; p.spine.scale.set(1 + hv * 0.015 * e, 1, 1 + hv * 0.03 * e); } }
     }
     // a parent and child holding hands: the parent's arm angled down and out, the child's raised to meet it
     if (person.holdHand && (name === 'stand' || name === 'arms_folded')) {
