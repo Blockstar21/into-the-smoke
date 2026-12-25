@@ -2092,6 +2092,11 @@ export function pose(person, name, t = 0) {
       p.hips.position.x += sw2 * 0.4; p.hips.rotation.z += sw2 * 0.5; p.spine.rotation.z -= sw2 * 0.6; p.hips.position.y += bob * 0.025;
       p.LL.an.rotation.x -= bob * 0.35; p.RL.an.rotation.x -= bob * 0.35;
       p.head.rotation.y += Math.sin(tt * 0.9) * 0.3; p.head.rotation.x += person.holdHand ? -0.25 : 0;
+      // bored of standing: a small child twists from side to side at the waist, letting both arms fly out loose and slap back against the body
+      if (!person.holdHand && !person.hugsToy && talk < 0.3) { const wc = (tt + seed * 43) % 16; if (wc < 4) { const e = Math.min(1, Math.sin(wc / 4 * Math.PI) * 2), tw = Math.sin(tt * 4.2) * e, fl = Math.abs(tw);
+        p.spine.rotation.y += tw * 0.45; p.hips.rotation.y = (p.hips.rotation.y || 0) + tw * 0.15; p.head.rotation.y -= tw * 0.25;
+        p.L.sh.rotation.set(-0.1 * fl - tw * 0.4, 0, 0.12 + 0.75 * fl * Math.max(0, -tw / (fl || 1))); p.L.el.rotation.set(-0.15 - 0.2 * fl, 0, 0);
+        p.R.sh.rotation.set(-0.1 * fl + tw * 0.4, 0, -0.12 - 0.75 * fl * Math.max(0, tw / (fl || 1))); p.R.el.rotation.set(-0.15 - 0.2 * fl, 0, 0); } }
       // when the engine's air horn or the saws get loud, a small child clamps both hands over the ears, shoulders hunched and eyes screwed up
       if (!person.holdHand && !person.hugsToy && talk < 0.3) { const ec = (tt + seed * 31) % 18; if (ec < 2.6) { const e = Math.min(1, Math.sin(ec / 2.6 * Math.PI) * 2);
         p.L.sh.rotation.set(-0.85 * e, 0, 0.15 + 1.05 * e); p.L.el.rotation.set(-2.35 * e, 0, 0); p.L.wr.rotation.set(0, 0.4 * e, 0.3 * e);
