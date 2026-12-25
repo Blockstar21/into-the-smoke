@@ -1739,6 +1739,12 @@ export function pose(person, name, t = 0) {
       p.R.sh.rotation.set(-0.95 + drift * 0.3, 0, -0.18); p.R.el.rotation.set(-1.25, 0, 0); p.R.wr.rotation.set(0.15, 0, 0);
       p.L.sh.rotation.set(-0.85, 0, 0.32); p.L.el.rotation.set(-1.35, 0, 0); p.L.wr.rotation.set(0.1, 0, 0.3);
       p.head.rotation.x = 0.18; p.neck.rotation.y *= 0.3; p.head.rotation.y *= 0.3; p.spine.rotation.y = drift;
+      // now and then the phone comes up to eye height to film the fire, held out at arm's length with both hands, head lifted to watch over it; the thumb flicks while scrolling
+      if (name === 'stand') { const c = (tt + seed * 8) % 16; if (c < 4.5) { const e = Math.min(1, Math.sin(c / 4.5 * Math.PI) * 2.2);
+        p.R.sh.rotation.set(-0.95 * (1 - e) - 1.45 * e, 0, -0.18 + 0.05 * e); p.R.el.rotation.set(-1.25 * (1 - e) - 0.35 * e, 0, 0); p.R.wr.rotation.set(0.15 + 0.25 * e, 0, 0);
+        p.L.sh.rotation.set(-0.85 * (1 - e) - 1.4 * e, 0, 0.32 - 0.12 * e); p.L.el.rotation.set(-1.35 * (1 - e) - 0.45 * e, 0, 0);
+        p.head.rotation.x = 0.18 * (1 - e) - 0.08 * e; p.spine.rotation.x -= 0.04 * e; }
+        else p.R.wr.rotation.z = Math.max(0, Math.sin(tt * 3.4)) * 0.08; }
     } else if (person.cold && name === 'stand' && talk < 0.3 && !person.cup) {
       // out in the night in pyjamas: arms wrapped round themselves, shoulders up, a fine shiver
       const shv = Math.sin(tt * 31) * 0.012 + Math.sin(tt * 23) * 0.008;
