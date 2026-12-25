@@ -1800,6 +1800,10 @@ export function pose(person, name, t = 0) {
       } else if (v === 2 && person.hoodie) { // hands tucked into the hoodie's front pocket, elbows in, shoulders a little hunched
         for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(-0.28, 0, sgn * 0.12); S.el.rotation.set(-0.95, sgn * 0.55, 0); S.wr.rotation.set(0, 0, sgn * -0.4); }
         p.spine.rotation.x += 0.04; p.head.rotation.x += 0.03;
+        // on a cold night, hands jammed in the pocket: now and then a quick spell of bouncing on the spot on the balls of the feet to keep warm
+        if (person.night) { const bc2 = (tt + seed * 71) % 14; if (bc2 < 3.5) { const e = Math.min(1, Math.sin(bc2 / 3.5 * Math.PI) * 2), b = Math.abs(Math.sin(tt * 7.5)) * e;
+          p.hips.position.y += b * 0.022; p.LL.kn.rotation.x += (1 - b) * 0.12 * e; p.RL.kn.rotation.x += (1 - b) * 0.12 * e; p.LL.an.rotation.x -= b * 0.25; p.RL.an.rotation.x -= b * 0.25;
+          p.spine.rotation.x += 0.03 * e; p.L.sh.rotation.z += 0.05 * e; p.R.sh.rotation.z -= 0.05 * e; } }
       } else if (v === 2) { // hands clasped behind the back
         for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(0.45, 0, sgn * 0.12); S.el.rotation.set(-0.7, sgn * -0.5, 0); }
         p.spine.rotation.x -= 0.04; p.head.rotation.x -= 0.03;
