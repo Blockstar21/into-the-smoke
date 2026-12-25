@@ -2090,6 +2090,10 @@ export function pose(person, name, t = 0) {
     // a slow, self-soothing rock forward and back, and now and then the face lifts out of the hands to look at the building before sinking again
     const rock = Math.sin(tt * 0.95) * 0.05; p.spine.rotation.x += rock; p.hips.rotation.x = rock * 0.4;
     { const c = (tt + seed * 5) % 16; if (c < 3) { const e = Math.sin(c / 3 * Math.PI); p.head.rotation.x -= 0.75 * e; p.spine.rotation.x -= 0.25 * e; p.L.sh.rotation.x += 0.35 * e; p.R.sh.rotation.x += 0.35 * e; p.L.el.rotation.x += 0.5 * e; p.R.el.rotation.x += 0.5 * e; } }
+    // smoke-stung eyes: now and then, face still in the hands, the heels of the palms rub slow circles into the eyes
+    { const c2 = (tt + seed * 3) % 11; if (c2 > 4 && c2 < 6.4) { const e = Math.sin((c2 - 4) / 2.4 * Math.PI), a = tt * 8.5;
+      p.L.wr.rotation.z += Math.sin(a) * 0.14 * e; p.L.wr.rotation.x += Math.cos(a) * 0.09 * e; p.R.wr.rotation.z -= Math.sin(a + 0.6) * 0.14 * e; p.R.wr.rotation.x += Math.cos(a + 0.6) * 0.09 * e;
+      p.L.el.rotation.x -= 0.06 * e; p.R.el.rotation.x -= 0.06 * e; p.head.rotation.x += 0.06 * e; } }
   } else if (name === 'held') {
     // a toddler carried on a parent's hip: legs straddling, one arm round the parent's neck, head turned to watch
     p.hips.position.y = 0.0; p.hips.rotation.y = -0.4;
