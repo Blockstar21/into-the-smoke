@@ -119,6 +119,30 @@ export function foliageFrag(sh) {
   sh.fragmentShader = 'uniform float gfxSss;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', LEAF + '\n#include <opaque_fragment>');
 }
 
+// ---------------------------------------------------------------- wet walls
+// Water running down a wall you've hit with the hose: thin rivulets slide down through the wet patch at their own speeds.
+const DRIP = /* glsl */`
+{
+  vec2 u = vAlphaMapUv; float col = floor( u.x * 18.0 );
+  float sp = 0.18 + gfxDh( vec2( col, 3.1 ) ) * 0.45;
+  float y = fract( u.y * 1.4 + gfxTime * sp + gfxDh( vec2( col, 7.7 ) ) );
+  float drip = smoothstep( 0.0, 0.05, y ) * smoothstep( 0.4, 0.05, y ) * step( 0.5, gfxDh( vec2( col, 1.3 ) ) );
+  float w = smoothstep( 0.5, 0.12, abs( fract( u.x * 18.0 ) - 0.5 ) );
+  diffuseColor.a = clamp( diffuseColor.a + drip * w * opacity * 0.9, 0.0, 1.0 );
+}
+`;
+export function wetWallMaterial(m) {
+  if (GFX.broken || !m.alphaMap) return m;
+  m.onBeforeCompile = (sh) => {
+    if (sh.fragmentShader.indexOf('#include <alphamap_fragment>') < 0) return;
+    sh.uniforms.gfxTime = GFX.time;
+    sh.fragmentShader = 'uniform float gfxTime;\nfloat gfxDh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n' + DRIP);
+  };
+  m.customProgramCacheKey = () => 'gfxW';
+  patched.add(m);
+  return m;
+}
+
 // ---------------------------------------------------------------- puddles
 const PUDDLE_V_HEAD = 'varying vec3 vGfxWorld; varying vec2 vGfxLocal; varying vec3 vGfxCenter;\n';
 const PUDDLE_F_HEAD = /* glsl */`

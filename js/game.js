@@ -36,7 +36,7 @@ import * as TX from './textures.js';
 import { World } from './world.js';
 import { FireSystem, Stream } from './fx.js';
 import { LEVELS } from './levels.js';
-import { GFX, MOBILE, PlanarReflection, puddleMaterial, revertAll } from './gfx.js';
+import { GFX, MOBILE, PlanarReflection, puddleMaterial, revertAll, wetWallMaterial } from './gfx.js';
 
 const $ = id => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -948,7 +948,7 @@ export class Game {
       this.wetTex = new THREE.CanvasTexture(cv);
     }
     if (this.wetMarks.length > 48) { const old = this.wetMarks.shift(); this.W.root.remove(old); old.material.dispose(); }
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.8), new THREE.MeshPhysicalMaterial({ color: '#000000', roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.0, alphaMap: this.wetTex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.8), wetWallMaterial(new THREE.MeshPhysicalMaterial({ color: '#000000', roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.0, alphaMap: this.wetTex, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })));
     m.position.copy(at); m.position.y -= 0.15; m.lookAt(at.clone().add(n)); m.scale.set(0.5, 0.5, 1);
     m.userData = { n, wet: 0.3 }; m.renderOrder = 1;
     this.W.root.add(m); this.wetMarks.push(m);
