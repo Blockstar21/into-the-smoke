@@ -1745,6 +1745,10 @@ export function pose(person, name, t = 0) {
       p.L.sh.rotation.set(-0.55, 0.25, -0.45); p.L.el.rotation.set(-1.95, 0, 0); p.L.wr.rotation.set(0, 0, -0.3);
       p.R.sh.rotation.set(-0.5, -0.25, 0.45); p.R.el.rotation.set(-1.9, 0, 0); p.R.wr.rotation.set(0, 0, 0.3);
       p.spine.rotation.z += shv; p.spine.rotation.x += 0.06; p.head.rotation.x = 0.12 + shv * 0.5; p.head.rotation.z = shv;
+      // every so often they rub their upper arms hard for warmth and stamp from foot to foot
+      { const c = (tt + seed * 9) % 10; if (c < 2.8) { const e = Math.min(1, Math.sin(c / 2.8 * Math.PI) * 2), r = Math.sin(tt * 9) * 0.22 * e;
+        p.L.el.rotation.x += r; p.R.el.rotation.x -= r; p.L.sh.rotation.x += r * 0.4; p.R.sh.rotation.x -= r * 0.4;
+        const st = Math.sin(tt * 5.5); p.LL.hp.rotation.x = -Math.max(0, st) * 0.3 * e; p.LL.kn.rotation.x = Math.max(0, st) * 0.55 * e; p.RL.hp.rotation.x = -Math.max(0, -st) * 0.3 * e; p.RL.kn.rotation.x = Math.max(0, -st) * 0.55 * e; } }
     } else if (person.cup && name === 'stand') {
       // holding the coffee at the waist, lifting it for a sip now and then; the cup stays level
       const cyc = (tt % 11) / 11, s2 = cyc > 0.82 ? Math.sin((cyc - 0.82) / 0.18 * Math.PI) : 0;
