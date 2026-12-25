@@ -2052,6 +2052,11 @@ export function pose(person, name, t = 0) {
       const hc = ((tt + seed * 2) % 27) / 27, ht = hc > 0.93 ? Math.sin((hc - 0.93) / 0.07 * Math.PI) : 0;
       if (gt > 0) { p.L.sh.rotation.set(-0.7 * gt, 0, 0.15 - 0.5 * gt); p.L.el.rotation.set(-2.0 * gt, 0, 0); p.L.wr.rotation.set(0.3 * gt, 0, 0); p.head.rotation.x = 0.45 * gt; p.head.rotation.y = 0.35 * gt; p.neck.rotation.y = 0; }
       else if (ht > 0 && !person.bottle && !person.pike) { p.R.sh.rotation.set(-2.4 * ht, 0, -0.35 * ht); p.R.el.rotation.set(-1.6 * ht, 0, 0); p.R.wr.rotation.set(0.4 * ht, 0, 0); p.head.rotation.x = -0.08 * ht; }
+      // before going back in: both gloved hands grab the SCBA shoulder straps at the chest and give them two sharp tugs down to cinch the pack tight, shoulders hitching
+      else if (((tt + seed * 6) % 33) < 1.9 && !person.bottle && !person.pike && !person.board) { const sc = (tt + seed * 6) % 33, e = Math.min(1, Math.sin(sc / 1.9 * Math.PI) * 1.8), tug = Math.max(0, Math.sin(sc / 1.9 * Math.PI * 4)) * e;
+        p.L.sh.rotation.set(-0.75 * e + 0.12 * tug, 0, 0.12 + 0.08 * e); p.L.el.rotation.set(-1.9 * e + 0.35 * tug, 0, 0); p.L.wr.rotation.set(0.2 * e, 0, -0.2 * e);
+        p.R.sh.rotation.set(-0.75 * e + 0.12 * tug, 0, -0.12 - 0.08 * e); p.R.el.rotation.set(-1.9 * e + 0.35 * tug, 0, 0); p.R.wr.rotation.set(0.2 * e, 0, 0.2 * e);
+        p.spine.rotation.x += 0.03 * tug; p.head.rotation.x = 0.18 * e; p.neck.rotation.y = 0; p.hips.position.y -= 0.008 * tug; }
       // stiff from the job: now and then the head tips slowly to one side then the other to stretch the neck, and the shoulders roll back under the coat
       else { const nc = (tt + seed * 4) % 15; if (nc < 3.6) { const e = Math.sin(nc / 3.6 * Math.PI), side = Math.sin(nc / 3.6 * Math.PI * 2);
         p.head.rotation.z = side * 0.32 * e; p.head.rotation.x = 0.1 * e; p.neck.rotation.y = 0;
