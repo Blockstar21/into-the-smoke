@@ -1082,6 +1082,12 @@ export class Game {
       const heatGlow = Math.max(0, Math.min(1, (room.temp - 200) / 500));
       col.lerp(new THREE.Color('#5a2208'), heatGlow * 0.6);
     }
+    // open flames light up the smoke and haze around them: the fog takes on a flickering orange glow that grows as you get closer
+    if (this.fx && this.fx.fires) {
+      let glow = 0; const ep = this.camera.getWorldPosition(this._fogEye || (this._fogEye = new THREE.Vector3()));
+      for (const f of this.fx.fires) { if (f.out || f.hidden || !f.pos) continue; const d = ep.distanceTo(f.pos); if (d < 9) glow = Math.max(glow, (f.intensity || 0) * (1 - d / 9)); }
+      if (glow > 0.01) { const fl = 0.85 + Math.sin(this.time * 13.7) * 0.08 + Math.sin(this.time * 7.1) * 0.07; col.lerp(this._fireFog || (this._fireFog = new THREE.Color('#7a3410')), Math.min(0.55, glow * 0.6 * fl)); }
+    }
     this.fog.density += (target - this.fog.density) * Math.min(1, dt * 3);
     this.fog.color.lerp(col, Math.min(1, dt * 3));
     this.sky.visible = !(room && room.smoke > 0.3);
