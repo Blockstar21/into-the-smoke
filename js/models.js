@@ -1796,6 +1796,10 @@ export function pose(person, name, t = 0) {
       if (cyc < 0.6) { p.head.rotation.y = -0.25; p.neck.rotation.y = -0.1; const ch = (tt + seed * 2) % 4; if (ch < 0.8) { const e = Math.abs(Math.sin(ch / 0.8 * Math.PI * 2)); p.R.el.rotation.x -= 0.35 * e; p.R.sh.rotation.x += 0.12 * e; p.R.wr.rotation.z = -0.3 * e; } }
     }
     if (name === 'arms_folded') { p.L.sh.rotation.set(-0.5, 0, 0.35 + br * 0.02); p.L.el.rotation.set(-1.9, 0, 0); p.R.sh.rotation.set(-0.5, 0, -0.35 - br * 0.02); p.R.el.rotation.set(-1.9, 0, 0); }
+    // arms folded and waiting: every so often the left arm unfolds to check the watch, the head dips to read it and gives a small shake, then the arms fold again
+    if (name === 'arms_folded' && talk < 0.1 && !person.holdHand) { const c = (tt + seed * 11) % 18; if (c < 2.6) { const e = Math.min(1, Math.sin(c / 2.6 * Math.PI) * 2);
+      p.L.sh.rotation.set(-0.5 * (1 - e) - 0.85 * e, 0, (0.35 + br * 0.02) * (1 - e) + 0.4 * e); p.L.el.rotation.set(-1.9 * (1 - e) - 1.75 * e, 0, 0); p.L.wr.rotation.set(0, 0, -0.9 * e);
+      p.head.rotation.x += 0.3 * e; p.head.rotation.y = 0.25 * e + Math.sin(tt * 7) * 0.05 * e; } }
     // the oldest people's hands carry a faint, fast tremor, and their head nods very slightly with it
     if (person.elder && name !== 'lie' && name !== 'drag') { const tr = Math.sin(tt * 11.3) * 0.022 + Math.sin(tt * 17.1) * 0.01; p.L.wr.rotation.z += tr; p.R.wr.rotation.z -= tr * 0.8; p.L.wr.rotation.x += tr * 0.5; p.head.rotation.x += tr * 0.12; }
     // anxious bystanders with folded arms tap one foot in bursts: the heel stays down and the toe lifts and drops quickly
