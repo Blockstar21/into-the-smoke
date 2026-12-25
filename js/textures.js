@@ -545,6 +545,28 @@ export function char() {
   });
 }
 
+// Burnt floor where a fire sat: soot blotches over alligator-cracked char (the scaly blocks charred wood breaks into).
+// Cells from a seeded Voronoi pattern give the height for the normal map, the cracks stay glossy and glow as embers while hot.
+export function charCracks() {
+  return make('charCracks', () => {
+    const s = 256, r = rng(83), N = 70, pts = [];
+    for (let i = 0; i < N; i++) pts.push([r() * s, r() * s]);
+    const H = canvas(s, s), hx = H.getContext('2d'), E = canvas(s, s), ex = E.getContext('2d'), R = canvas(s, s), rx = R.getContext('2d');
+    const hi = hx.createImageData(s, s), ei = ex.createImageData(s, s), ri = rx.createImageData(s, s);
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+      let d1 = 1e9, d2 = 1e9;
+      for (const [px, py] of pts) { let dx = Math.abs(x - px), dy = Math.abs(y - py); dx = Math.min(dx, s - dx); dy = Math.min(dy, s - dy); const d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+      const edge = Math.sqrt(d2) - Math.sqrt(d1), crack = Math.max(0, 1 - edge / 2.6), dome = Math.min(1, edge / 9);
+      const i = (y * s + x) * 4, hv = (0.25 + dome * 0.75 - crack * 0.5) * 255;
+      hi.data[i] = hi.data[i + 1] = hi.data[i + 2] = hv; hi.data[i + 3] = 255;
+      const ev = Math.pow(crack, 1.5) * 255; ei.data[i] = ei.data[i + 1] = ei.data[i + 2] = ev; ei.data[i + 3] = 255;
+      const rv = (0.95 - crack * 0.55) * 255; ri.data[i] = ri.data[i + 1] = ri.data[i + 2] = rv; ri.data[i + 3] = 255;
+    }
+    hx.putImageData(hi, 0, 0); ex.putImageData(ei, 0, 0); rx.putImageData(ri, 0, 0);
+    return { normalMap: toTex(heightToNormal(H, 3), [1, 1], false), emissiveMap: toTex(E), roughnessMap: toTex(R, [1, 1], false) };
+  });
+}
+
 // Glove leather: dark, creased, with a little sheen variation.
 export function leather() {
   return make('leather', () => {

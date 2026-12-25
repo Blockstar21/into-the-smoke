@@ -203,7 +203,10 @@ export class FireSystem {
     fire.glow = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ map: TX.glow(), color: '#ff6a20', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
     fire.glow.rotation.x = -Math.PI / 2; fire.glow.position.y = 0.03 - fire.pos.y + 0.0; fire.glow.renderOrder = 1;
     fire.group.add(fire.glow);
-    fire.scorch = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ map: TX.char(), color: '#000000', transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    { // burnt floor: soot blotches over cracked char that keeps an ember glow in the cracks while it's hot
+      const cc = TX.charCracks();
+      fire.scorch = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshStandardMaterial({ map: TX.char(), color: '#1a1512', roughness: 0.95, roughnessMap: cc.roughnessMap, normalMap: cc.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), emissive: '#ff4a12', emissiveMap: cc.emissiveMap, emissiveIntensity: 0, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    }
     fire.scorch.rotation.x = -Math.PI / 2; fire.scorch.position.y = 0.025 - fire.pos.y; fire.scorch.renderOrder = 1;
     this.group.add(fire.scorch); fire.scorch.position.set(fire.pos.x, 0.025, fire.pos.z);
     fire.burnT = 0;
@@ -349,7 +352,10 @@ export class FireSystem {
       if (f.steamT > 0.25 && Math.random() < 0.6) { this.spawnSteam(f.pos, 0.8); f.steamT = 0; }
       const vis = !f.out && f.intensity > 0.01 && !f.hidden;
       f.group.visible = vis;
-      if (f.scorch) { if (vis) f.burnT += dt * f.intensity; f.scorch.material.opacity = Math.min(0.85, f.burnT / 25); const sc = f.radius * (1.2 + Math.min(1, f.burnT / 40)); f.scorch.scale.set(sc, sc, sc); f.scorch.visible = f.pos.y < 1.3 && !f.noScorch; }
+      if (f.scorch) { if (vis) f.burnT += dt * f.intensity; f.scorch.material.opacity = Math.min(0.85, f.burnT / 25); const sc = f.radius * (1.2 + Math.min(1, f.burnT / 40)); f.scorch.scale.set(sc, sc, sc); f.scorch.visible = f.pos.y < 1.3 && !f.noScorch;
+        // the cracks glow as embers while the fire is on them and fade slowly after it's knocked down, flickering
+        const want = f.out ? 0 : (f.intensity || 0) * Math.min(1, f.burnT / 12); f.scorchHeat = (f.scorchHeat || 0) + (want - (f.scorchHeat || 0)) * Math.min(1, dt * (want > (f.scorchHeat || 0) ? 0.6 : 0.06));
+        const m = f.scorch.material; if (m.emissiveMap) m.emissiveIntensity = f.scorchHeat * (1.6 + Math.sin(f.burnT * 9.1 + f.pos.x) * 0.35 + Math.sin(f.burnT * 4.3) * 0.25); }
       if (f.vmark) f.vmark.material.opacity = Math.min(0.92, f.burnT / 28);
       if (f.burnMats) {
         const k = Math.min(1, f.burnT / 40);
