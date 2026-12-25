@@ -1924,6 +1924,11 @@ export function pose(person, name, t = 0) {
       if (name !== 'arms_folded') { p.R.sh.rotation.x += (-0.25 + g2 * 0.1) * talk; p.R.el.rotation.x += (-0.8 + g1 * 0.3) * talk; }
       else { p.L.el.rotation.x += g1 * 0.15 * talk; }
       p.spine.rotation.y += g1 * 0.04 * talk;
+      // the head nods on the stressed words, and every few seconds both forearms open out, palms up, in a little shrug
+      p.head.rotation.x += Math.max(0, Math.sin(tt * 5.3)) * 0.06 * talk; p.head.rotation.y += g2 * 0.07 * talk;
+      { const c = (tt + seed * 3) % 7; if (c < 1.2 && name !== 'arms_folded' && name !== 'point') { const e = Math.sin(c / 1.2 * Math.PI) * talk;
+        p.L.sh.rotation.z += 0.25 * e; p.R.sh.rotation.z -= 0.25 * e; p.L.el.rotation.x += 0.25 * e; p.R.el.rotation.x += 0.25 * e;
+        p.L.wr.rotation.z -= 0.9 * e; p.R.wr.rotation.z += 0.9 * e; p.head.rotation.z = 0.12 * e; p.spine.rotation.x -= 0.03 * e; } }
     }
     // hands: relaxed curl by default, a pointing finger, fists when arms are folded, open while talking
     const relax = [0.35, 0.42, 0.5, 0.56];
