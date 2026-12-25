@@ -1977,6 +1977,8 @@ export function pose(person, name, t = 0) {
       p.R.sh.rotation.set(-0.35 - dr * 1.0, 0, -0.1 + dr * 0.35); p.R.el.rotation.set(-1.4 - dr * 0.7, 0, 0); p.R.wr.rotation.set(0, 0, 0);
       person.bottle.rotation.x = -Math.PI / 2 + 0.2 - dr * 1.1;
       p.head.rotation.x = -0.35 * dr + 0.08 * (1 - dr); p.spine.scale.set(1 + Math.abs(br) * 0.02, 1, 1 + Math.abs(br) * 0.03);
+      // right after each long drink, the back of the free hand wipes across the mouth and the shoulders drop with a breath out
+      if (dc < 0.1) { const e = Math.sin(dc / 0.1 * Math.PI); p.L.sh.rotation.set(-1.0 * e, 0, 0.12 + 0.5 * e); p.L.el.rotation.set(-2.2 * e, 0, 0); p.L.wr.rotation.set(0, 0.5 * e, -0.6 * e + Math.sin(dc * 80) * 0.25 * e); p.head.rotation.y = 0.1 * e; p.spine.rotation.x += 0.04 * e; }
     }
     // firefighters standing by now and then glance down at the air gauge on their shoulder strap, or reach up to settle the helmet
     if (p.spine.userData.mask && name === 'stand' && talk < 0.1) {
