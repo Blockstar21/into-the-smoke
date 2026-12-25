@@ -1955,9 +1955,15 @@ export function pose(person, name, t = 0) {
       const gc = (tt + seed * 17) % 23; if (gc < 1.3) { pushG = Math.min(1, Math.sin(gc / 1.3 * Math.PI) * 1.7);
         p.R.sh.rotation.set(-1.3 * pushG, 0.15 * pushG, -0.28 * pushG); p.R.el.rotation.set(-2.35 * pushG, 0, 0); p.R.wr.rotation.set(0.45 * pushG, 0, 0.25 * pushG);
         p.head.rotation.x += 0.07 * pushG; p.head.rotation.y *= 1 - pushG; } }
+    // it's late: now and then a bystander out in the night lets out a big yawn behind one hand, head tipping back and shoulders lifting, then settles again
+    let yawn = 0;
+    if (person.casual && person.night && pushG === 0 && name === 'stand' && talk < 0.3 && !(person.phone && person.phone.visible) && !person.cup && !person.cold && !person.holdHand) {
+      const yc = (tt + seed * 37) % 31; if (yc < 2.6) { yawn = Math.min(1, Math.sin(yc / 2.6 * Math.PI) * 1.6); const hb = Math.sin(Math.min(1, yc / 2.6) * Math.PI);
+        p.L.sh.rotation.set(-1.15 * yawn, 0, 0.3 * yawn + 0.06); p.L.el.rotation.set(-2.2 * yawn, 0, 0); p.L.wr.rotation.set(0.3 * yawn, 0, -0.25 * yawn);
+        p.head.rotation.x -= 0.22 * hb; p.spine.rotation.x -= 0.05 * hb; p.R.sh.rotation.z -= 0.08 * hb; p.spine.scale.set(1 + 0.02 * hb, 1, 1 + 0.035 * hb); } }
     // with loose hair falling forward, a woman now and then tucks a strand back behind her left ear with two fingers, head tipping slightly the other way
     let tuck = 0;
-    if (p.head.userData.hstyle === 'loose' && !person.kid && pushG === 0 && (name === 'stand' || name === 'arms_folded') && talk < 0.3 && !(person.phone && person.phone.visible) && !person.cup && !person.cold && !person.holdHand) {
+    if (p.head.userData.hstyle === 'loose' && !person.kid && pushG === 0 && yawn === 0 && (name === 'stand' || name === 'arms_folded') && talk < 0.3 && !(person.phone && person.phone.visible) && !person.cup && !person.cold && !person.holdHand) {
       const hc = (tt + seed * 19) % 17; if (hc < 1.6) { tuck = Math.min(1, Math.sin(hc / 1.6 * Math.PI) * 1.6); const sl = Math.min(1, hc / 1.6) * 0.25;
         p.L.sh.rotation.set(-1.25 * tuck, -0.1 * tuck, 0.5 * tuck + 0.1); p.L.el.rotation.set(-2.3 * tuck, 0, 0); p.L.wr.rotation.set(0.25 * tuck, 0, -0.35 * tuck - sl * tuck);
         p.head.rotation.z = (p.head.rotation.z || 0) - 0.09 * tuck; p.head.rotation.y *= 1 - tuck * 0.6; } }
@@ -1967,6 +1973,7 @@ export function pose(person, name, t = 0) {
     if (pushG > 0.3) handPose(p.R.wr, [0.05, 0.85, 0.95, 0.95], 0.75);
     if (person._clasp > 0.3 && name === 'stand') { handPose(p.L.wr, [0.7, 0.72, 0.75, 0.78], 0.5); handPose(p.R.wr, [0.7, 0.72, 0.75, 0.78], 0.5); }
     if (tuck > 0.3) handPose(p.L.wr, [0.1, 0.12, 0.8, 0.85], 0.4);
+    if (yawn > 0.3) handPose(p.L.wr, [0.15, 0.18, 0.22, 0.28], 0.25);
     if (name === 'point') { const pointing = ((tt * 0.12) % 1) < 0.6; if (pointing) handPose(p.R.wr, [0, 0.95, 1, 1], 0.9); else handPose(p.L.wr, [0.7, 0.75, 0.8, 0.85], 0.6); }
     if (name === 'arms_folded') { handPose(p.L.wr, [0.6, 0.65, 0.7, 0.75], 0.5); handPose(p.R.wr, [0.6, 0.65, 0.7, 0.75], 0.5); }
     // impatient or anxious with arms folded: now and then the fingers of the top hand drum on the sleeve, one after another from little finger to index
