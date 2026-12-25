@@ -627,6 +627,21 @@ export class Game {
     const want = burning > 0.2 ? '#ffa565' : this.night ? '#9cb3e0' : '#fff1dc';
     if (this._rimHex !== want) { this._rimHex = want; this._rimTo = new THREE.Color(want); }
     if (this._rimTo) GFX.rimColor.value.lerp(this._rimTo, Math.min(1, dt * 1.5));
+    // windows of a burning room glow orange from the fire inside and flicker; smoke inside darkens the glass first
+    if (this.W.windows && this.W.windows.length && this.fx && this.fx.fires) {
+      this._winT = (this._winT || 0) - dt;
+      if (this._winT <= 0) { this._winT = 0.25;
+        for (const w of this.W.windows) { const g = w.obj.userData.glass; if (!g || !g.material || !g.material.isMeshPhysicalMaterial) continue;
+          let heat = 0; for (const f of this.fx.fires) { if (f.out || !f.pos) continue; const d = f.pos.distanceTo(w.pos); if (d < 7) heat = Math.max(heat, (f.intensity || 0) * (1 - d / 7)); }
+          const rm = this.W.roomAt(w.pos.x - w.normal.x * 0.6, w.pos.z - w.normal.z * 0.6); w._heat = heat; w._smoke = rm ? rm.smoke || 0 : 0;
+          if (!g.userData.c0) g.userData.c0 = g.material.color.clone(); }
+      }
+      const tt = this.time || 0;
+      for (const w of this.W.windows) { const g = w.obj.userData.glass; if (!g || !g.material || !g.material.isMeshPhysicalMaterial || !g.userData.c0 || w.broken) continue;
+        const h = w._heat || 0, fl = 0.8 + Math.sin(tt * 11.3 + w.pos.x) * 0.12 + Math.sin(tt * 5.7 + w.pos.z) * 0.08;
+        g.material.emissive.setRGB(1, 0.42, 0.1); g.material.emissiveIntensity = h * 2.2 * fl;
+        g.material.color.copy(g.userData.c0).multiplyScalar(1 - Math.min(0.8, (w._smoke || 0) * 0.9)); }
+    }
     if (this.puddles) for (const q of this.puddles) { const f = q.material.userData.fresh; if (f && f.value > 0) f.value = Math.max(0, f.value - dt * 0.35); }
     // a level with a street outside at night keeps the mirror image on for the wet road; otherwise it runs only once there are puddles
     if (this._streetW !== this.W) { this._streetW = this.W; let st = false; this.W.root.traverse(o => { if (o.material && o.material.userData && o.material.userData.gfx === 5) st = true; }); this._street = st; }
