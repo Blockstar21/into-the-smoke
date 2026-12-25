@@ -2025,7 +2025,11 @@ export function pose(person, name, t = 0) {
         else if (nc > 6 && nc < 11.5 && !person.bottle && !person.pike && !person.board) { const e = Math.min(1, Math.sin((nc - 6) / 5.5 * Math.PI) * 2), hv = Math.sin(tt * 3.4);
           p.L.sh.rotation.set(-0.15 * e, 0, 0.15 + 0.55 * e); p.L.el.rotation.set(-1.5 * e, 0, 0); p.L.wr.rotation.set(0, 0, -0.5 * e);
           p.R.sh.rotation.set(-0.15 * e, 0, -0.15 - 0.55 * e); p.R.el.rotation.set(-1.5 * e, 0, 0); p.R.wr.rotation.set(0, 0, 0.5 * e);
-          p.head.rotation.x = 0.35 * e - hv * 0.05 * e; p.spine.rotation.x += 0.08 * e + hv * 0.025 * e; p.spine.scale.set(1 + hv * 0.015 * e, 1, 1 + hv * 0.03 * e); } }
+          p.head.rotation.x = 0.35 * e - hv * 0.05 * e; p.spine.rotation.x += 0.08 * e + hv * 0.025 * e; p.spine.scale.set(1 + hv * 0.015 * e, 1, 1 + hv * 0.03 * e); }
+        // hands cramped from gripping the nozzle: the arm drops loose and the gloved hand gets a quick shake out at the wrist, the head glancing down at it
+        else if (nc > 12.2 && nc < 14 && !person.bottle && !person.pike && !person.board) { const e = Math.sin((nc - 12.2) / 1.8 * Math.PI), f = Math.sin(tt * 15) * e;
+          p.R.sh.rotation.set(-0.25 * e, 0, -0.12 - 0.08 * e + f * 0.04); p.R.el.rotation.set(-0.55 * e + f * 0.18, 0, 0); p.R.wr.rotation.set(f * 0.55, 0, f * 0.15);
+          p.head.rotation.x = 0.22 * e; p.head.rotation.y = -0.2 * e; p.neck.rotation.y = 0; } }
     }
     // listening in a group: while someone else talks, the head turns toward them, gives slow nods now and then and tips a little to one side
     if (person.group && !person.kid && talk < 0.05 && (name === 'stand' || name === 'arms_folded')) {
