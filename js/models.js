@@ -3308,9 +3308,10 @@ export function makeStreetLight() {
   // faint cone of light through the air and a warm pool on the ground
   const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 6.2, 24, 1, true), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { color: { value: new THREE.Color('#ffcf86') } },
-    vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV; void main(){ vY = position.y; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'uniform vec3 color; varying float vY; varying vec3 vN; varying vec3 vV; void main(){ float t = clamp(vY / 6.2 + 0.5, 0.0, 1.0); float edge = pow(abs(dot(vN, vV)), 2.0); float a = 0.05 * t * t * edge; gl_FragColor = vec4(color * a, a); }',
+    uniforms: { color: { value: new THREE.Color('#ffcf86') }, time: WIND.time },
+    vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vY = position.y; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); vW = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * mv; }',
+    // the lit haze drifts: slow 3D noise moving with the breeze makes the cone thicken and thin like real night air
+    fragmentShader: 'uniform vec3 color; uniform float time; varying float vY; varying vec3 vN; varying vec3 vV; varying vec3 vW; float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float n3(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1.0,0.0,0.0)), f.x), mix(h3(i + vec3(0.0,1.0,0.0)), h3(i + vec3(1.0,1.0,0.0)), f.x), f.y), mix(mix(h3(i + vec3(0.0,0.0,1.0)), h3(i + vec3(1.0,0.0,1.0)), f.x), mix(h3(i + vec3(0.0,1.0,1.0)), h3(i + vec3(1.0,1.0,1.0)), f.x), f.y), f.z); } void main(){ float t = clamp(vY / 6.2 + 0.5, 0.0, 1.0); float edge = pow(abs(dot(vN, vV)), 2.0); vec3 q = vW * 0.7 + vec3(time * 0.18, -time * 0.05, time * 0.1); float d = 0.5 + 0.9 * (n3(q) * 0.65 + n3(q * 2.4) * 0.35); float a = 0.05 * t * t * edge * d; gl_FragColor = vec4(color * a, a); }',
   }));
   cone.position.set(0, 6.38 - 3.1, 1.78); g.add(cone);
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: GLOW_TEX(), color: '#ffcf86', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4 }));
