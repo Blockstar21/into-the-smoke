@@ -1991,6 +1991,11 @@ export function pose(person, name, t = 0) {
     if (person.holdHand && (name === 'stand' || name === 'arms_folded')) {
       if (person.holdHand === 'L') { p.L.sh.rotation.set(0.05, 0, 0.32); p.L.el.rotation.set(-0.25, 0, 0); p.L.wr.rotation.set(0, 0, 0.2); handPose(p.L.wr, [0.5, 0.55, 0.6, 0.6], 0.4); }
       else { p.R.sh.rotation.set(-0.15, 0, -0.75); p.R.el.rotation.set(-0.2, 0, 0); p.R.wr.rotation.set(0, 0, -0.3); handPose(p.R.wr, [0.5, 0.55, 0.6, 0.6], 0.4); p.head.rotation.y = 0.25; }
+      // a child holding a grown-up's hand points at the fire engine with the free arm every so often, leaning away and tugging on the held hand
+      if (person.kid) { const c = (tt + seed * 6) % 12; if (c < 3) { const e = Math.min(1, Math.sin(c / 3 * Math.PI) * 2), tug = Math.max(0, Math.sin(tt * 7)) * 0.12 * e;
+        if (person.holdHand === 'R') { p.L.sh.rotation.set(-1.5 * e, 0, 0.15 + 0.2 * e); p.L.el.rotation.set(-0.1, 0, 0); p.R.sh.rotation.z += tug; }
+        else { p.R.sh.rotation.set(-1.5 * e, 0, -0.15 - 0.2 * e); p.R.el.rotation.set(-0.1, 0, 0); p.L.sh.rotation.z -= tug; }
+        p.spine.rotation.z += (person.holdHand === 'R' ? 0.1 : -0.1) * e; p.head.rotation.x -= 0.15 * e; p.hips.position.y += Math.max(0, Math.sin(tt * 6)) * 0.02 * e; } }
     }
     // small children can't stand still: they sway side to side, bob up on their toes and look around quickly
     if (person.kid && name === 'stand') {
