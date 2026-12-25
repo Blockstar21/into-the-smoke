@@ -1415,7 +1415,8 @@ function makePersonMH(opts) {
     const ring = mesh(new THREE.CylinderGeometry(R, R, 0.045, 32, 1, true), M.reflect, false); ring.position.copy(c).sub(K); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); ring.name = 'shinTrim'; bone(knN).add(ring);
   }
   if (o.outfit === 'instructor' && o.name && !o.vest && !o.hiVis) nameTape(o, parts, B);
-  const props = addProps(o, parts, root, hsh, 1, sc);
+  // crossbody bag straps were sized for the old torsos and cut through the real ones, so they stay off for now
+  const props = addProps(Object.assign({}, o, { bag: false, diaperBag: false }), parts, root, hsh, 1, sc);
   // the props were placed for the old hands, whose palms faced forward; these palms face the thigh
   for (const [S, sg] of [[parts.L, 1], [parts.R, -1]]) for (const c of [...S.wr.children]) { if (c.isBone) continue; const g = new THREE.Group(); g.rotation.y = sg * Math.PI / 2; S.wr.remove(c); g.add(c); S.wr.add(g); }
   // a clipboard is carried down at the side, gripped by its top edge, sheet facing out
