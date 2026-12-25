@@ -2012,6 +2012,11 @@ export function pose(person, name, t = 0) {
           p.R.sh.rotation.set(-0.15 * e, 0, -0.15 - 0.55 * e); p.R.el.rotation.set(-1.5 * e, 0, 0); p.R.wr.rotation.set(0, 0, 0.5 * e);
           p.head.rotation.x = 0.35 * e - hv * 0.05 * e; p.spine.rotation.x += 0.08 * e + hv * 0.025 * e; p.spine.scale.set(1 + hv * 0.015 * e, 1, 1 + hv * 0.03 * e); } }
     }
+    // listening in a group: while someone else talks, the head turns toward them, gives slow nods now and then and tips a little to one side
+    if (person.group && !person.kid && talk < 0.05 && (name === 'stand' || name === 'arms_folded')) {
+      const lc = (tt + seed * 7) % 9, nod = lc < 1.6 ? Math.max(0, Math.sin(lc / 1.6 * Math.PI * 2)) * Math.sin(lc / 1.6 * Math.PI) : 0;
+      p.head.rotation.x += nod * 0.12; p.head.rotation.z = (p.head.rotation.z || 0) + Math.sin(tt * 0.27 + seed) * 0.06;
+    }
     // a parent and child holding hands: the parent's arm angled down and out, the child's raised to meet it
     if (person.holdHand && (name === 'stand' || name === 'arms_folded')) {
       if (person.holdHand === 'L') { p.L.sh.rotation.set(0.05, 0, 0.32); p.L.el.rotation.set(-0.25, 0, 0); p.L.wr.rotation.set(0, 0, 0.2); handPose(p.L.wr, [0.5, 0.55, 0.6, 0.6], 0.4); }
