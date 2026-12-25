@@ -1071,7 +1071,9 @@ export class Game {
       const u = r.layerMesh.material.uniforms;
       u.time.value = this.time; u.density.value = Math.min(0.96, 0.35 + r.smoke * 0.7);
       u.tint.value.set(r.training ? '#5e5b57' : '#1d1a17');
-      u.glow.value.setRGB(Math.min(0.6, Math.max(0, (r.temp - 250) / 600)), Math.min(0.2, Math.max(0, (r.temp - 250) / 1500)), 0);
+      // as the gas layer nears rollover it starts to glow brighter than white in rolling, flickering patches, so the warning blooms through the smoke
+      const roll = Math.max(0, Math.min(1, (r.temp - 450) / 300)), fl = 0.8 + Math.sin(this.time * 7.3 + r.ceiling * 3) * 0.12 + Math.sin(this.time * 12.9) * 0.08;
+      u.glow.value.setRGB(Math.min(0.6, Math.max(0, (r.temp - 250) / 600)) + roll * 1.6 * fl, Math.min(0.2, Math.max(0, (r.temp - 250) / 1500)) + roll * 0.5 * fl, roll * 0.04);
       if (r.layerMesh2) {
         const m2 = r.layerMesh2; m2.position.y = this.layerY(r) - 0.28;
         const u2 = m2.material.uniforms; u2.time.value = this.time * 1.3 + 7; u2.density.value = Math.min(0.6, r.smoke * 0.45);
