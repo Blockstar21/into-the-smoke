@@ -1982,6 +1982,12 @@ export function pose(person, name, t = 0) {
       const hc = (tt + seed * 19) % 17; if (hc < 1.6) { tuck = Math.min(1, Math.sin(hc / 1.6 * Math.PI) * 1.6); const sl = Math.min(1, hc / 1.6) * 0.25;
         p.L.sh.rotation.set(-1.25 * tuck, -0.1 * tuck, 0.5 * tuck + 0.1); p.L.el.rotation.set(-2.3 * tuck, 0, 0); p.L.wr.rotation.set(0.25 * tuck, 0, -0.35 * tuck - sl * tuck);
         p.head.rotation.z = (p.head.rotation.z || 0) - 0.09 * tuck; p.head.rotation.y *= 1 - tuck * 0.6; } }
+    // on a daytime call, standing in the heat coming off the fire, a bystander now and then fans their face with a flat hand, quick flaps at the wrist, chin lifted
+    let fan = 0;
+    if (person.casual && person.night === false && pushG === 0 && yawn === 0 && name === 'stand' && talk < 0.3 && !(person.phone && person.phone.visible) && !person.cup && !person.holdHand) {
+      const fc = (tt + seed * 73) % 18; if (fc < 3) { fan = Math.min(1, Math.sin(fc / 3 * Math.PI) * 2); const f = Math.sin(tt * 10.5) * fan;
+        p.R.sh.rotation.set(-1.25 * fan, 0.1 * fan, -0.4 * fan); p.R.el.rotation.set(-1.95 * fan, 0, 0); p.R.wr.rotation.set(0.15 * fan, f * 0.25, f * 0.55);
+        p.head.rotation.x -= 0.08 * fan; } }
     // a bystander hears another siren coming or a shout from behind and turns to look back over the shoulder down the street, body twisting with it, then turns back to the fire
     if (person.casual && !person.kid && pushG === 0 && yawn === 0 && tuck === 0 && name === 'stand' && talk < 0.3 && !(person.phone && person.phone.visible) && !person.holdHand) {
       const bc = (tt + seed * 41) % 27; if (bc < 2.8) { const e = Math.min(1, Math.sin(bc / 2.8 * Math.PI) * 1.7), dir = seed * 53 % 1 > 0.5 ? 1 : -1;
@@ -1994,6 +2000,7 @@ export function pose(person, name, t = 0) {
     if (person._clasp > 0.3 && name === 'stand') { handPose(p.L.wr, [0.7, 0.72, 0.75, 0.78], 0.5); handPose(p.R.wr, [0.7, 0.72, 0.75, 0.78], 0.5); }
     if (tuck > 0.3) handPose(p.L.wr, [0.1, 0.12, 0.8, 0.85], 0.4);
     if (yawn > 0.3) handPose(p.L.wr, [0.15, 0.18, 0.22, 0.28], 0.25);
+    if (fan > 0.3) handPose(p.R.wr, [0.03, 0.03, 0.05, 0.07], 0.08);
     if (name === 'point') { const pointing = ((tt * 0.12) % 1) < 0.6; if (pointing) handPose(p.R.wr, [0, 0.95, 1, 1], 0.9); else handPose(p.L.wr, [0.7, 0.75, 0.8, 0.85], 0.6); }
     if (name === 'arms_folded') { handPose(p.L.wr, [0.6, 0.65, 0.7, 0.75], 0.5); handPose(p.R.wr, [0.6, 0.65, 0.7, 0.75], 0.5); }
     // impatient or anxious with arms folded: now and then the fingers of the top hand drum on the sleeve, one after another from little finger to index
