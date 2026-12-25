@@ -2103,6 +2103,11 @@ export function pose(person, name, t = 0) {
       p.hips.position.x += sw2 * 0.4; p.hips.rotation.z += sw2 * 0.5; p.spine.rotation.z -= sw2 * 0.6; p.hips.position.y += bob * 0.025;
       p.LL.an.rotation.x -= bob * 0.35; p.RL.an.rotation.x -= bob * 0.35;
       p.head.rotation.y += Math.sin(tt * 0.9) * 0.3; p.head.rotation.x += person.holdHand ? -0.25 : 0;
+      // up long past bedtime on a night call: a small child rubs one eye with a balled-up fist, head drooping toward it
+      if (person.night && !person.hugsToy && talk < 0.3) { const sc2 = (tt + seed * 67) % 19; if (sc2 < 2.2) { const e = Math.min(1, Math.sin(sc2 / 2.2 * Math.PI) * 1.8), r = Math.sin(tt * 9) * e;
+        const S = person.holdHand === 'R' ? p.L : p.R, sg = person.holdHand === 'R' ? 1 : -1;
+        S.sh.rotation.set(-1.25 * e, -0.15 * sg * e, sg * (0.12 + 0.3 * e)); S.el.rotation.set(-2.4 * e + r * 0.06, 0, 0); S.wr.rotation.set(0.3 * e + r * 0.12, 0, r * 0.15);
+        handPose(S.wr, [0.85, 0.9, 0.9, 0.9], 0.7); p.head.rotation.x += 0.12 * e; p.head.rotation.z = (p.head.rotation.z || 0) + sg * 0.08 * e; p.head.rotation.y *= 1 - e; } }
       // bored of standing: a small child twists from side to side at the waist, letting both arms fly out loose and slap back against the body
       if (!person.holdHand && !person.hugsToy && talk < 0.3) { const wc = (tt + seed * 43) % 16; if (wc < 4) { const e = Math.min(1, Math.sin(wc / 4 * Math.PI) * 2), tw = Math.sin(tt * 4.2) * e, fl = Math.abs(tw);
         p.spine.rotation.y += tw * 0.45; p.hips.rotation.y = (p.hips.rotation.y || 0) + tw * 0.15; p.head.rotation.y -= tw * 0.25;
