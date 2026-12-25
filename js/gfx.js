@@ -99,13 +99,13 @@ export function gfxPatch(m, skin = false) {
 }
 
 // ---------------------------------------------------------------- puddles
-const PUDDLE_V_HEAD = 'varying vec3 vGfxWorld; varying vec2 vGfxLocal;\n';
+const PUDDLE_V_HEAD = 'varying vec3 vGfxWorld; varying vec2 vGfxLocal; varying vec3 vGfxCenter;\n';
 const PUDDLE_F_HEAD = /* glsl */`
 uniform float gfxTime; uniform float gfxFresh; uniform vec3 gfxCaustic;
 #ifdef GFX_REFLECT
 uniform sampler2D gfxReflTex; uniform mat4 gfxReflMat; uniform float gfxReflOn;
 #endif
-varying vec3 vGfxWorld; varying vec2 vGfxLocal;
+varying vec3 vGfxWorld; varying vec2 vGfxLocal; varying vec3 vGfxCenter;
 float gfxH2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gfxN2(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(gfxH2(i), gfxH2(i + vec2(1.0, 0.0)), u.x), mix(gfxH2(i + vec2(0.0, 1.0)), gfxH2(i + vec2(1.0, 1.0)), u.x), u.y); }
@@ -152,6 +152,20 @@ const PUDDLE_F = /* glsl */`
 }
 `;
 // Turns a clone of the base puddle material into a reflective, rippling puddle.
+// ripples bend the puddle's surface normal before lighting: rings spreading from where the water landed while it is fresh,
+// and a fine wind-blown chop all the time, so highlights and reflections wobble across the water
+const PUDDLE_N = /* glsl */`
+{
+  vec2 wp = vGfxWorld.xz;
+  vec2 rd = wp - vGfxCenter.xz; float r = length( rd ); rd /= max( r, 0.0001 );
+  float ring = cos( r * 26.0 - gfxTime * 8.0 ) * gfxFresh * exp( - r * 1.2 ) * 0.35;
+  float e = 0.05;
+  float n0 = gfxN2( wp * 9.0 + gfxTime * 0.9 ), nx = gfxN2( ( wp + vec2( e, 0.0 ) ) * 9.0 + gfxTime * 0.9 ), nz = gfxN2( ( wp + vec2( 0.0, e ) ) * 9.0 + gfxTime * 0.9 );
+  vec2 g = rd * ring + vec2( nx - n0, nz - n0 ) * ( 0.25 + 0.35 * gfxFresh );
+  vec3 nW = normalize( vec3( - g.x, 1.0, - g.y ) );
+  normal = normalize( ( viewMatrix * vec4( nW, 0.0 ) ).xyz );
+}
+`;
 export function puddleMaterial(base) {
   const m = base.clone();
   if (GFX.broken) return m;
@@ -162,10 +176,10 @@ export function puddleMaterial(base) {
     if (sh.fragmentShader.indexOf('#include <opaque_fragment>') < 0 || sh.vertexShader.indexOf('#include <project_vertex>') < 0) return;
     sh.uniforms.gfxTime = GFX.time; sh.uniforms.gfxFresh = fresh; sh.uniforms.gfxCaustic = GFX.caustic;
     sh.uniforms.gfxReflTex = GFX.reflTex; sh.uniforms.gfxReflMat = GFX.reflMat; sh.uniforms.gfxReflOn = GFX.reflOn;
-    sh.vertexShader = PUDDLE_V_HEAD + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGfxWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vGfxLocal = position.xy;');
-    sh.fragmentShader = PUDDLE_F_HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', PUDDLE_F + '\n#include <opaque_fragment>');
+    sh.vertexShader = PUDDLE_V_HEAD + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGfxWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vGfxLocal = position.xy; vGfxCenter = ( modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;');
+    sh.fragmentShader = PUDDLE_F_HEAD + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PUDDLE_N).replace('#include <opaque_fragment>', PUDDLE_F + '\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'gfxP' + (MOBILE ? 'm' : 'r');
+  m.customProgramCacheKey = () => 'gfxP2' + (MOBILE ? 'm' : 'r');
   patched.add(m);
   return m;
 }
