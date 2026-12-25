@@ -377,7 +377,7 @@ export function fabric(color = [176, 150, 96], seed = 61) {
     noiseFill(x, w, h, r, 128, 80, 0.08, 2);
     const hc = canvas(w, h), hx = hc.getContext('2d');
     for (let i = 0; i < w; i += 2) { hx.fillStyle = i % 4 ? '#a0a0a0' : '#606060'; hx.fillRect(i, 0, 2, h); }
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1), [1, 1], false) };
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1), [1, 1], false), aoMap: toTex(heightToAO(hc, 1.6, 2), [1, 1], false) };
   });
 }
 
@@ -919,7 +919,7 @@ export function turnoutShell(dirt = 1, seed = 171) {
     // roughness: soot is duller, worn spots a touch shinier
     const rc = canvas(S, S), rx = rc.getContext('2d'); rx.fillStyle = '#e0e0e0'; rx.fillRect(0, 0, S, S);
     for (let i = 0; i < 200; i++) { const v = 200 + r() * 55; rx.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; rx.fillRect(r() * S, r() * S, 4 + r() * 10, 4 + r() * 10); }
-    return { map: toTex(c, [2, 2]), normalMap: toTex(heightToNormal(hc, 1.4), [2, 2], false), roughnessMap: toTex(rc, [2, 2], false) };
+    return { map: toTex(c, [2, 2]), normalMap: toTex(heightToNormal(hc, 1.4), [2, 2], false), roughnessMap: toTex(rc, [2, 2], false), aoMap: toTex(heightToAO(hc, 1.6, 2), [2, 2], false) };
   });
 }
 

@@ -78,8 +78,8 @@ export const M = {
   get leather() { return mat('#1e1a17', 0.65, 0, { physical: true, sheen: 0.3 }); },
   get reflect() { return mat('#d9e04a', 0.35, 0.3, { emissive: '#3a3b10', emissiveIntensity: 0.6 }); },
   get silverTape() { return mat('#cfd3d6', 0.25, 0.7, { emissive: '#222', emissiveIntensity: 0.4 }); },
-  get turnout() { const t = TX.turnoutShell(1); return mat('#ffffff', 0.92, 0, { physical: true, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, sheen: 0.25, sheenColor: new THREE.Color('#ffe8b8') }); },
-  get turnoutWorn() { const t = TX.turnoutShell(2, 173); return mat('#ffffff', 0.94, 0, { physical: true, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, sheen: 0.2, sheenColor: new THREE.Color('#ffe8b8') }); },
+  get turnout() { const t = TX.turnoutShell(1); return mat('#ffffff', 0.92, 0, { physical: true, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, aoMap: t.aoMap, sheen: 0.25, sheenColor: new THREE.Color('#ffe8b8') }); },
+  get turnoutWorn() { const t = TX.turnoutShell(2, 173); return mat('#ffffff', 0.94, 0, { physical: true, map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, aoMap: t.aoMap, sheen: 0.2, sheenColor: new THREE.Color('#ffe8b8') }); },
   get turnoutDark() { const t = TX.fabric([60, 56, 50], 62); return mat('#ffffff', 0.9, 0, { map: t.map, normalMap: t.normalMap }); },
   get engineRed() { return mat('#a50d12', 0.32, 0.25, { physical: true, clearcoat: 1, clearcoatRoughness: 0.08 }); },
   get wood() { return mat('#6e4a2e', 0.6, 0); },
@@ -113,8 +113,8 @@ export function makePerson(opts = {}) {
     if (kind === 'satin') return mat(hex, 0.32, 0, { physical: true, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.55), clearcoat: 0.15 });
     if (kind === 'plaid') { const d = TX.flannelPlaid(hex); return mat('#ffffff', 0.95, 0, { physical: true, map: d.map, normalMap: d.normalMap, sheen: 0.7, sheenColor: new THREE.Color('#ffffff') }); }
     if (kind === 'pj') { const d = TX.pajamaPrint(hex); return mat('#ffffff', 0.92, 0, { physical: true, map: d.map, normalMap: d.normalMap, sheen: 0.5, sheenColor: new THREE.Color('#ffffff') }); }
-    const f = TX.fabric(rgb, seed); f.map.repeat.set(4, 4); f.normalMap.repeat.set(4, 4);
-    return mat('#ffffff', 0.86, 0, { physical: true, map: f.map, normalMap: f.normalMap, sheen: kind === 'knit' ? 0.5 : 0.2, sheenColor: new THREE.Color('#ffffff') });
+    const f = TX.fabric(rgb, seed); f.map.repeat.set(4, 4); f.normalMap.repeat.set(4, 4); if (f.aoMap) f.aoMap.repeat.set(4, 4);
+    return mat('#ffffff', 0.86, 0, { physical: true, map: f.map, normalMap: f.normalMap, aoMap: f.aoMap, aoMapIntensity: 0.8, sheen: kind === 'knit' ? 0.5 : 0.2, sheenColor: new THREE.Color('#ffffff') });
   };
   if (o.outfit === 'turnout') { shirtM = o.worn ? M.turnoutWorn : M.turnout; pantsM = M.turnoutWorn; shoeM = M.rubber; }
   else if (o.outfit === 'recruit') { shirtM = cloth('#20304a', 'knit', 70); pantsM = M.turnout; shoeM = M.rubber; }
