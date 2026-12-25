@@ -1798,6 +1798,11 @@ export function pose(person, name, t = 0) {
       const step = Math.sin(tt * 2.6); p.LL.hp.rotation.x = Math.max(0, step) * -0.35; p.LL.kn.rotation.x = Math.max(0, step) * 0.6;
       p.RL.hp.rotation.x = Math.max(0, -step) * -0.35; p.RL.kn.rotation.x = Math.max(0, -step) * 0.6;
       p.spine.rotation.x = 0.08 + br * 0.03;
+      // hands on head: the head jerks side to side scanning the windows; pointing: the whole body lunges a half step toward the house, as if about to run in
+      if (cyc < 0.45) p.head.rotation.y = Math.sin(tt * 2.3) * 0.45 + Math.sin(tt * 5.1) * 0.08;
+      else { const lu = Math.sin((cyc - 0.45) / 0.55 * Math.PI); p.spine.rotation.x += 0.16 * lu; p.hips.position.z = 0.08 * lu; p.LL.hp.rotation.x = -0.5 * lu; p.LL.kn.rotation.x = 0.45 * lu; p.head.rotation.x = -0.1 * lu; p.head.rotation.y = -0.1; }
+      // the arms ease between the two poses over a short moment rather than snapping
+      { const d = Math.min(Math.abs(cyc - 0.45), Math.abs(cyc - 0.0), Math.abs(cyc - 1.0)); if (d < 0.05) { const w = 1 - d / 0.05; p.L.sh.rotation.x = p.L.sh.rotation.x * (1 - w * 0.5) - 1.5 * w * 0.5; p.R.sh.rotation.x = p.R.sh.rotation.x * (1 - w * 0.5) - 1.9 * w * 0.5; p.L.el.rotation.x *= 1 - w * 0.3; p.R.el.rotation.x *= 1 - w * 0.3; } }
     }
     if (name === 'pump') {
       // working the pump panel: eyes on the gauges, a hand on a discharge handle easing it in and out,
