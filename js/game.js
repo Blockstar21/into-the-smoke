@@ -1095,8 +1095,12 @@ export class Game {
       this.camera.add(this.beam);
     }
     const here = this.roomOf(); const smokeHere = here ? here.smoke : 0;
-    this.beam.visible = this.helmetLight.intensity > 0 && smokeHere > 0.1;
-    this.beam.material.uniforms.strength.value = Math.min(0.22, smokeHere * 0.2);
+    // steam from your own spray hangs in the air too, and the beam lights it up the same way smoke does
+    let steamNear = 0;
+    if (this.fx && this.fx.steam && this.helmetLight.intensity > 0) { const ep = this.camera.getWorldPosition(this._beamEye || (this._beamEye = new THREE.Vector3())); for (const p of this.fx.steam.list) if (p.pos && p.pos.distanceToSquared(ep) < 16) steamNear++; }
+    const haze = Math.max(smokeHere, Math.min(0.8, steamNear / 40));
+    this.beam.visible = this.helmetLight.intensity > 0 && haze > 0.1;
+    this.beam.material.uniforms.strength.value = Math.min(0.22, haze * 0.2);
     // fog from where the eye is
     const room = this.roomOf();
     let target = this.baseFog.d, col = this.baseFog.color.clone();
