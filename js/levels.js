@@ -37,6 +37,7 @@ function roofGable(G, x1, x2, z1, z2, wallH, rise, overhang = 0.5) {
   const slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
   const roofM = SURF.roof();
   roofM.map = roofM.map.clone(); roofM.map.repeat.set((x2 - x1 + 2 * overhang) / 2, slope / 2); roofM.map.needsUpdate = true;
+  for (const k of ['normalMap', 'roughnessMap', 'aoMap']) if (roofM[k]) { roofM[k] = roofM[k].clone(); roofM[k].repeat.copy(roofM.map.repeat); roofM[k].needsUpdate = true; }
   for (const s of [-1, 1]) {
     const slab = MD.rbox(x2 - x1 + 2 * overhang, 0.14, slope, 0.04, roofM);
     slab.position.set((x1 + x2) / 2, wallH + rise / 2 + 0.05, zc + s * (half / 2));
@@ -166,6 +167,7 @@ function sidewalk(G, x1, x2, z1, z2) {
   const m = SURF.concrete(172, 13);
   const s = MD.rbox(x2 - x1, 0.12, z2 - z1, 0.03, m); s.position.set((x1 + x2) / 2, 0.06, (z1 + z2) / 2);
   s.material = m.clone(); s.material.map = m.map.clone(); s.material.map.repeat.set((x2 - x1) / 1.6, (z2 - z1) / 1.6); s.material.map.needsUpdate = true;
+  for (const k of ['normalMap', 'roughnessMap', 'aoMap']) if (s.material[k]) { s.material[k] = s.material[k].clone(); s.material[k].repeat.copy(s.material.map.repeat); s.material[k].needsUpdate = true; }
   G.W.root.add(s);
 }
 

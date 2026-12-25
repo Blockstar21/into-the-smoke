@@ -58,6 +58,29 @@ function heightToNormal(src, strength = 2) {
   return out;
 }
 
+// Ambient occlusion from a height canvas: crevices (mortar lines, gaps between boards, cracks) sit lower than
+// their surroundings, so they get less of the room's bounce light. Returned as a grey canvas for aoMap.
+function heightToAO(src, strength = 2.2, radius = 4) {
+  const w = src.width, h = src.height;
+  const out = canvas(w, h), octx = out.getContext('2d');
+  let data;
+  try { data = src.getContext('2d').getImageData(0, 0, w, h).data; } catch (e) { return out; }
+  if (!data || !data.length) return out;
+  const H = new Float32Array(w * h); for (let i = 0; i < w * h; i++) H[i] = data[i * 4] / 255;
+  const tmp = new Float32Array(w * h), blur = new Float32Array(w * h), n = radius * 2 + 1;
+  for (let y = 0; y < h; y++) { let acc = 0; for (let k = -radius; k <= radius; k++) acc += H[y * w + ((k + w) % w)];
+    for (let x = 0; x < w; x++) { tmp[y * w + x] = acc / n; acc += H[y * w + ((x + radius + 1) % w)] - H[y * w + ((x - radius + w) % w)]; } }
+  for (let x = 0; x < w; x++) { let acc = 0; for (let k = -radius; k <= radius; k++) acc += tmp[((k + h) % h) * w + x];
+    for (let y = 0; y < h; y++) { blur[y * w + x] = acc / n; acc += tmp[((y + radius + 1) % h) * w + x] - tmp[((y - radius + h) % h) * w + x]; } }
+  const img = octx.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    const v = Math.max(0.35, Math.min(1, 1 - Math.max(0, blur[i] - H[i]) * strength)) * 255;
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  return out;
+}
+
 function make(key, fn) {
   if (!cache.has(key)) cache.set(key, fn());
   return cache.get(key);
@@ -103,7 +126,7 @@ export function brick(color = [150, 70, 52]) {
     // white efflorescence and rain streaks running down from a few joints
     for (let i = 0; i < 14; i++) { const px = r() * w, py = r() * h, len = 30 + r() * 90; const g = x.createLinearGradient(0, py, 0, py + len); g.addColorStop(0, 'rgba(235,230,215,0.22)'); g.addColorStop(1, 'rgba(235,230,215,0)'); x.fillStyle = g; x.fillRect(px, py, 3 + r() * 6, len); }
     for (let i = 0; i < 10; i++) { const px = r() * w, len = 60 + r() * 160; const g = x.createLinearGradient(0, 0, 0, len); g.addColorStop(0, 'rgba(20,18,15,0.16)'); g.addColorStop(1, 'rgba(20,18,15,0)'); x.fillStyle = g; x.fillRect(px, 0, 4 + r() * 10, len); }
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 3.4), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 3.4), [1, 1], false), aoMap: toTex(heightToAO(hc), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 
@@ -134,7 +157,7 @@ export function siding(color = '#c9d2cf') {
     // chalky fading and a few long weather streaks
     noiseFill(x, w, h, r, 150, 60, 0.08, 1);
     for (let i = 0; i < 8; i++) { const px = r() * w, len = 80 + r() * 200; const g = x.createLinearGradient(0, 0, 0, len); g.addColorStop(0, 'rgba(40,40,35,0.1)'); g.addColorStop(1, 'rgba(40,40,35,0)'); x.fillStyle = g; x.fillRect(px, 0, 3 + r() * 8, len); }
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 4), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 4), [1, 1], false), aoMap: toTex(heightToAO(hc), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 
@@ -154,7 +177,7 @@ export function drywall(color = '#d8d2c6') {
     for (let i = 0; i < 9000; i++) { const v = 110 + r() * 60, rad = 0.8 + r() * 2.2; hx.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; hx.beginPath(); hx.arc(r() * w, r() * h, rad, 0, Math.PI * 2); hx.fill(); }
     const rc = canvas(w, h), rx = rc.getContext('2d'); rx.fillStyle = '#e6e6e6'; rx.fillRect(0, 0, w, h);
     for (let i = 0; i < 60; i++) { rx.fillStyle = `rgba(190,190,190,${0.3 + r() * 0.3})`; rx.fillRect(r() * w, h * (0.38 + r() * 0.25), 6 + r() * 14, 6 + r() * 14); }
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 0.7), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 0.7), [1, 1], false), aoMap: toTex(heightToAO(hc), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 
@@ -171,7 +194,7 @@ export function ceilingKnock(color = '#eeeae2') {
     }
     noiseFill(x, w, h, r, 128, 30, 0.04, 2);
     { const px = w * 0.7, py = h * 0.3, rad = 70; const g = x.createRadialGradient(px, py, rad * 0.6, px, py, rad); g.addColorStop(0, 'rgba(180,150,100,0.06)'); g.addColorStop(0.9, 'rgba(150,110,60,0.14)'); g.addColorStop(1, 'rgba(150,110,60,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1.6), [1, 1], false) };
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1.6), [1, 1], false), aoMap: toTex(heightToAO(hc), [1, 1], false) };
   });
 }
 
@@ -212,7 +235,7 @@ export function woodFloor() {
     const tg = rx.createLinearGradient(0, 0, w, 0); tg.addColorStop(0, 'rgba(160,160,160,0)'); tg.addColorStop(0.5, 'rgba(160,160,160,0.7)'); tg.addColorStop(1, 'rgba(160,160,160,0)'); rx.fillStyle = tg; rx.fillRect(0, 0, w, h);
     for (let i = 0; i < 400; i++) { rx.fillStyle = `rgba(200,200,200,${r() * 0.4})`; rx.fillRect(r() * w, r() * h, 1 + r() * 20, 1); }
     const wg = x.createLinearGradient(0, 0, w, 0); wg.addColorStop(0, 'rgba(255,235,200,0)'); wg.addColorStop(0.5, 'rgba(255,235,200,0.05)'); wg.addColorStop(1, 'rgba(255,235,200,0)'); x.fillStyle = wg; x.fillRect(0, 0, w, h);
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 2), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 2), [1, 1], false), aoMap: toTex(heightToAO(hc), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 
@@ -232,7 +255,7 @@ export function carpet(color = [120, 110, 98]) {
     for (let yy = 0; yy < h; yy += 3) for (let xx = (yy / 3) % 2 ? 1 : 0; xx < w; xx += 3) { hx.fillStyle = `rgba(255,255,255,${0.15 + r() * 0.15})`; hx.fillRect(xx, yy, 2, 2); }
     // flattened, slightly darker pile where it gets walked on
     for (let i = 0; i < 5; i++) { const px = r() * w, py = r() * h, rad = 30 + r() * 50; const g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, 'rgba(40,35,30,0.08)'); g.addColorStop(1, 'rgba(40,35,30,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1.5), [1, 1], false) };
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1.5), [1, 1], false), aoMap: toTex(heightToAO(hc), [1, 1], false) };
   });
 }
 
@@ -254,7 +277,13 @@ export function concrete(tone = 150, seed = 5) {
     const hc = canvas(w, h), hx = hc.getContext('2d');
     hx.fillStyle = '#808080'; hx.fillRect(0, 0, w, h);
     noiseFill(hx, w, h, r, 128, 150, 0.6, 2);
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1.2), [1, 1], false) };
+    // roughness: mostly matt, with smoother worn and damp patches drawn from soft noise blobs
+    const rc = canvas(w, h), rx = rc.getContext('2d');
+    rx.fillStyle = '#d8d8d8'; rx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { const px = r() * w, py = r() * h, rr = 30 + r() * 90; const g = rx.createRadialGradient(px, py, 0, px, py, rr);
+      g.addColorStop(0, 'rgba(120,120,120,0.55)'); g.addColorStop(1, 'rgba(120,120,120,0)'); rx.fillStyle = g; rx.fillRect(0, 0, w, h); }
+    noiseFill(rx, w, h, r, 210, 60, 0.3, 2);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 1.2), [1, 1], false), aoMap: toTex(heightToAO(hc), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 
@@ -277,7 +306,14 @@ export function asphalt() {
     const hc = canvas(w, h), hx = hc.getContext('2d');
     hx.fillStyle = '#808080'; hx.fillRect(0, 0, w, h);
     noiseFill(hx, w, h, r, 128, 255, 0.8, 2);
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 2.5), [1, 1], false) };
+    // roughness: coarse stone everywhere, with glossy damp patches and smoother tyre-worn bands, so wet streets catch the lights
+    const rc = canvas(w, h), rx = rc.getContext('2d');
+    rx.fillStyle = '#e0e0e0'; rx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 18; i++) { const px = r() * w, py = r() * h, rr = 25 + r() * 80; const g = rx.createRadialGradient(px, py, 0, px, py, rr);
+      g.addColorStop(0, 'rgba(70,70,70,0.7)'); g.addColorStop(0.6, 'rgba(110,110,110,0.35)'); g.addColorStop(1, 'rgba(110,110,110,0)'); rx.fillStyle = g; rx.fillRect(0, 0, w, h); }
+    rx.fillStyle = 'rgba(150,150,150,0.25)'; rx.fillRect(w * 0.2, 0, w * 0.12, h); rx.fillRect(w * 0.66, 0, w * 0.12, h);
+    noiseFill(rx, w, h, r, 200, 90, 0.35, 1);
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 2.5), [1, 1], false), aoMap: toTex(heightToAO(hc), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 
@@ -324,7 +360,7 @@ export function roofShingles() {
     // dark algae streaks running down the slope and a few lifted, scuffed spots
     for (let i = 0; i < 9; i++) { const px = r() * w, len = 120 + r() * 300; const g = x.createLinearGradient(0, 0, 0, len); g.addColorStop(0, 'rgba(10,14,8,0)'); g.addColorStop(0.3, 'rgba(10,14,8,0.22)'); g.addColorStop(1, 'rgba(10,14,8,0)'); x.fillStyle = g; x.fillRect(px, r() * h * 0.5, 10 + r() * 30, len); }
     for (let i = 0; i < 12; i++) { x.fillStyle = `rgba(120,110,100,${0.1 + r() * 0.12})`; x.fillRect(r() * w, r() * h, 6 + r() * 14, 3 + r() * 5); rx.fillStyle = '#b0b0b0'; rx.fillRect(r() * w, r() * h, 8, 4); }
-    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 3.2), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
+    return { map: toTex(c), normalMap: toTex(heightToNormal(hc, 3.2), [1, 1], false), aoMap: toTex(heightToAO(hc), [1, 1], false), roughnessMap: toTex(rc, [1, 1], false) };
   });
 }
 
@@ -656,7 +692,7 @@ export function bark() {
       for (const ctx of [hx, x]) { ctx.beginPath(); let yy = 0, xx = px; ctx.moveTo(xx, yy); while (yy < h) { yy += 10 + r() * 20; xx += (r() - 0.5) * 8; ctx.lineTo(xx, yy); } ctx.stroke(); }
     }
     noiseFill(x, w, h, r, 70, 40, 0.3, 2);
-    return { map: toTex(c, [2, 3]), normalMap: toTex(heightToNormal(hc, 3), [2, 3], false) };
+    return { map: toTex(c, [2, 3]), normalMap: toTex(heightToNormal(hc, 3), [2, 3], false), aoMap: toTex(heightToAO(hc, 1.8), [2, 3], false) };
   });
 }
 

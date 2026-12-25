@@ -12,7 +12,7 @@ function scaleUV(geo, su, sv) {
 }
 
 export function surfaceMat(set, color = '#ffffff', rough = 0.85, extra = {}) {
-  const m = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, map: set.map, normalMap: set.normalMap || null, roughnessMap: set.roughnessMap || null }, extra));
+  const m = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, map: set.map, normalMap: set.normalMap || null, roughnessMap: set.roughnessMap || null, aoMap: set.aoMap || null, aoMapIntensity: 0.9 }, extra));
   return m;
 }
 

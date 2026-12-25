@@ -1,6 +1,7 @@
 // Model builders: people, first-person gear, fire engine, car, furniture and props.
 // Everything is built from rounded, lathed and extruded shapes so nothing reads as a box.
 import * as THREE from 'three';
+import { gfxPatch } from './gfx.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
@@ -15,7 +16,9 @@ export function mat(color, rough = 0.7, metal = 0, extra = {}) {
     const M = extra.physical ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
     const o = { color, roughness: rough, metalness: metal, ...extra };
     delete o.physical;
-    matCache.set(key, new M(o));
+    // rim light on everything made here; skin also gets the light subsurface scattering pass
+    const sc = extra.sheenColor && extra.sheenColor.isColor ? extra.sheenColor.getHexString() : '';
+    matCache.set(key, gfxPatch(new M(o), sc === 'ffc0a8' || sc === 'ffb59a'));
   }
   return matCache.get(key);
 }

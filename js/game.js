@@ -36,6 +36,7 @@ import * as TX from './textures.js';
 import { World } from './world.js';
 import { FireSystem, Stream } from './fx.js';
 import { LEVELS } from './levels.js';
+import { GFX, MOBILE, PlanarReflection, puddleMaterial, revertAll } from './gfx.js';
 
 const $ = id => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -63,6 +64,12 @@ export class Game {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.xr.enabled = true;
     this.quality = 1;
+    // if a device can't compile the newer shader touches (rim light, skin, fog pockets, puddles), drop them all and carry on
+    this.renderer.debug.onShaderError = (gl, program, vs, fs) => {
+      try { console.warn('shader error, using plain materials', gl.getShaderInfoLog(fs) || gl.getShaderInfoLog(vs) || gl.getProgramInfoLog(program)); } catch (e) { /* ignore */ }
+      if (!GFX.broken) { GFX.broken = true; this.gfxRevert = true; }
+    };
+    this.refl = MOBILE ? null : new PlanarReflection();
     this.scene = new THREE.Scene();
     const pm = new THREE.PMREMGenerator(this.renderer);
     this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -114,7 +121,12 @@ export class Game {
     this.camera.fov = w < h ? 82 : 70;
     this.camera.updateProjectionMatrix();
   }
-  setQuality(q) { this.quality = q; this.renderer.shadowMap.enabled = q >= 1; MD.setDetail(q < 1 ? 0.35 : q > 1 ? 1.3 : 1); this.postSlow = false; this.resize(); }
+  setQuality(q) {
+    this.quality = q; this.renderer.shadowMap.enabled = q >= 1;
+    // High: a finer shadow map, so the soft shadow edges stay crisp up close; Fast: no skin scattering
+    const ms = q > 1 ? 4096 : 2048; if (this.sun.shadow.mapSize.x !== ms) { this.sun.shadow.mapSize.set(ms, ms); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
+    GFX.sss.value = q < 1 ? 0 : 1;
+    MD.setDetail(q < 1 ? 0.35 : q > 1 ? 1.3 : 1); this.postSlow = false; this.resize(); }
 
   // Glow around flames, lights and hot embers, plus the lens pass. Skipped in VR and on the Fast setting,
   // and switched off for good if the device can't run it.
@@ -598,6 +610,25 @@ export class Game {
     if (p.LL.an) { p.LL.an.rotation.set(-ck * 0.5, 0, 0); p.RL.an.rotation.set(-ck * 0.5, 0, 0); }
   }
 
+  // ------------------------------------------------------------ shader touches
+  // Rim light colour and strength follow the scene: warm near flames, cool at night, gentle in daylight, stronger in smoke
+  // so people's outlines read. Puddle ripples settle, and the puddle reflection renders when there are puddles to show it.
+  updateGfx(dt) {
+    const room = this.roomOf ? this.roomOf() : null, smoke = room ? room.smoke || 0 : 0;
+    let burning = 0; if (this.fx && this.fx.fires) for (const f of this.fx.fires) if (!f.out && !f.hidden) burning = Math.max(burning, f.intensity || 0);
+    const target = this.night ? 0.2 : 0.11;
+    GFX.rim.value += ((target + smoke * 0.12 + burning * 0.06) - GFX.rim.value) * Math.min(1, dt * 2);
+    const want = burning > 0.2 ? '#ffa565' : this.night ? '#9cb3e0' : '#fff1dc';
+    if (this._rimHex !== want) { this._rimHex = want; this._rimTo = new THREE.Color(want); }
+    if (this._rimTo) GFX.rimColor.value.lerp(this._rimTo, Math.min(1, dt * 1.5));
+    if (this.puddles) for (const q of this.puddles) { const f = q.material.userData.fresh; if (f && f.value > 0) f.value = Math.max(0, f.value - dt * 0.35); }
+    const useRefl = this.refl && !GFX.broken && this.puddles && this.puddles.length && this.quality >= 1 && !this.xr.session && !this.postSlow && !this.ticOn && !this.preview;
+    if (useRefl) {
+      try { this.refl.update(this.renderer, this.scene, this.camera, [this.vm.root, this.beam, this.streamMesh, ...this.puddles]); }
+      catch (e) { console.warn('puddle reflections off', e); this.refl = null; GFX.reflOn.value = 0; }
+    } else GFX.reflOn.value = 0;
+  }
+
   // ------------------------------------------------------------ frame
   frame() {
     const dt = Math.min(0.05, this.clock.getDelta());
@@ -605,6 +636,9 @@ export class Game {
     if (this.running && !this.paused && this.W) this.step(dt);
     else { this.input.frame(dt); if (this.preview && this.W) this.previewStep(dt); }
     if (this.W && this.ticOn && this.running && !this.xr.session) this.renderThermal(dt);
+    GFX.time.value = (GFX.time.value + dt) % 1000;
+    if (this.gfxRevert) { this.gfxRevert = false; revertAll(this.scene); if (this.refl) { this.refl = null; } }
+    if (this.W) this.updateGfx(dt);
     if (this.W) {
       if (this.usePost()) {
         try {
@@ -615,6 +649,8 @@ export class Game {
           u.hurt.value = Math.max(0, Math.min(1, (P.hurtT || 0) / 0.6));
           // stronger glow at night and in dark smoky rooms, gentler in daylight
           this.bloom.strength = this.night ? 0.75 : 0.5;
+          // emissive lights, flames and embers cross the glow threshold more easily at night and in smoke, where real glare spreads
+          { const rm = this.roomOf ? this.roomOf() : null, sm = rm ? rm.smoke || 0 : 0; this.bloom.threshold = (this.night ? 0.72 : 0.82) - Math.min(0.12, sm * 0.15); this.bloom.strength += Math.min(0.2, sm * 0.25); this.bloom.radius = 0.45 + Math.min(0.25, sm * 0.3); }
           this.composer.render(dt);
         } catch (e) { console.warn('post effects failed, using plain rendering', e); this.postBroken = true; this.renderer.setRenderTarget(null); this.renderer.render(this.scene, this.camera); }
       } else this.renderer.render(this.scene, this.camera);
@@ -927,7 +963,7 @@ export class Game {
     if (!this.puddles) this.puddles = [];
     let best = null, bd = 0.7;
     for (const q of this.puddles) { const d = Math.hypot(q.position.x - x, q.position.z - z); if (d < bd) { bd = d; best = q; } }
-    if (best) { const r = Math.min(1.6, best.scale.x + 0.012); best.scale.set(r, r, r); best.material.opacity = Math.min(0.55, best.material.opacity + 0.004); return; }
+    if (best) { const r = Math.min(1.6, best.scale.x + 0.012); best.scale.set(r, r, r); best.material.opacity = Math.min(0.55, best.material.opacity + 0.004); if (best.material.userData.fresh) best.material.userData.fresh.value = 1; return; }
     if (!this.puddleMat) this.puddleMat = new THREE.MeshPhysicalMaterial({ color: '#0d1014', roughness: 0.04, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
     let q;
     if (this.puddles.length >= 40) { q = this.puddles.shift(); }
@@ -935,9 +971,9 @@ export class Game {
       const geo = new THREE.CircleGeometry(1, 20);
       const pos = geo.attributes.position;
       for (let i = 1; i < pos.count; i++) { const k = 0.75 + Math.random() * 0.4; pos.setXY(i, pos.getX(i) * k, pos.getY(i) * k); }
-      q = new THREE.Mesh(geo, this.puddleMat.clone()); q.rotation.x = -Math.PI / 2; q.renderOrder = 1; q.receiveShadow = true;
+      q = new THREE.Mesh(geo, puddleMaterial(this.puddleMat)); q.rotation.x = -Math.PI / 2; q.renderOrder = 1; q.receiveShadow = true;
     }
-    q.position.set(x, 0.022, z); q.scale.setScalar(0.25); q.material.opacity = 0.3; q.rotation.z = Math.random() * 6.28;
+    q.position.set(x, 0.022, z); q.scale.setScalar(0.25); q.material.opacity = 0.3; if (q.material.userData.fresh) q.material.userData.fresh.value = 1; q.rotation.z = Math.random() * 6.28;
     this.W.root.add(q); this.puddles.push(q);
   }
   // The solid rope of water for a straight stream, and the cone of mist for fog.
@@ -1022,9 +1058,10 @@ export class Game {
     if (!this.beam) {
       const g = new THREE.ConeGeometry(1, 1, 24, 1, true); g.translate(0, -0.5, 0); g.rotateX(-Math.PI / 2);
       this.beam = new THREE.Mesh(g, new THREE.ShaderMaterial({
-        uniforms: { strength: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-        vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-        fragmentShader: 'uniform float strength; varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ float along = clamp(-vP.z, 0.0, 1.0); float edge = pow(abs(dot(vN, vV)), 1.5); float a = strength * edge * (1.0 - along) * smoothstep(0.0, 0.08, along); gl_FragColor = vec4(vec3(1.0, 0.96, 0.86) * a, a); }',
+        uniforms: { strength: { value: 0 }, time: GFX.time }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vP = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); vW = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * mv; }',
+        // the beam is lit smoke, so it thickens and thins with drifting noise in world space as you sweep it around
+        fragmentShader: 'uniform float strength; uniform float time; varying vec3 vP; varying vec3 vN; varying vec3 vV; varying vec3 vW; float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float n3(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1.0,0.0,0.0)), f.x), mix(h3(i + vec3(0.0,1.0,0.0)), h3(i + vec3(1.0,1.0,0.0)), f.x), f.y), mix(mix(h3(i + vec3(0.0,0.0,1.0)), h3(i + vec3(1.0,0.0,1.0)), f.x), mix(h3(i + vec3(0.0,1.0,1.0)), h3(i + vec3(1.0,1.0,1.0)), f.x), f.y), f.z); } void main(){ float along = clamp(-vP.z, 0.0, 1.0); float edge = pow(abs(dot(vN, vV)), 1.5); vec3 q = vW * 1.3 + vec3(time * 0.12, time * 0.25, -time * 0.08); float dens = 0.55 + 0.75 * (n3(q) * 0.65 + n3(q * 2.3) * 0.35); float a = strength * edge * (1.0 - along) * smoothstep(0.0, 0.08, along) * dens; gl_FragColor = vec4(vec3(1.0, 0.96, 0.86) * a, a); }',
       }));
       this.beam.renderOrder = 6; this.beam.frustumCulled = false;
       this.beam.position.set(0.1, 0.1, -0.05); this.beam.scale.set(2.6, 2.6, 7);
