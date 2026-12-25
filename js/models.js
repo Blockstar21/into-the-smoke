@@ -1965,6 +1965,7 @@ export function pose(person, name, t = 0) {
     const relax = [0.35, 0.42, 0.5, 0.56];
     handPose(p.L.wr, relax, 0.3); handPose(p.R.wr, relax, 0.3);
     if (pushG > 0.3) handPose(p.R.wr, [0.05, 0.85, 0.95, 0.95], 0.75);
+    if (person._clasp > 0.3 && name === 'stand') { handPose(p.L.wr, [0.7, 0.72, 0.75, 0.78], 0.5); handPose(p.R.wr, [0.7, 0.72, 0.75, 0.78], 0.5); }
     if (tuck > 0.3) handPose(p.L.wr, [0.1, 0.12, 0.8, 0.85], 0.4);
     if (name === 'point') { const pointing = ((tt * 0.12) % 1) < 0.6; if (pointing) handPose(p.R.wr, [0, 0.95, 1, 1], 0.9); else handPose(p.L.wr, [0.7, 0.75, 0.8, 0.85], 0.6); }
     if (name === 'arms_folded') { handPose(p.L.wr, [0.6, 0.65, 0.7, 0.75], 0.5); handPose(p.R.wr, [0.6, 0.65, 0.7, 0.75], 0.5); }
@@ -2079,6 +2080,12 @@ export function pose(person, name, t = 0) {
     if (person.elder && (name === 'stand' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'comfort')) {
       p.spine.rotation.x += 0.12; p.neck.rotation.x = (p.neck.rotation.x || 0) + 0.1; p.head.rotation.x -= 0.12;
       p.LL.kn.rotation.x += 0.08; p.RL.kn.rotation.x += 0.08; p.hips.position.y -= 0.012;
+      // worried for the neighbours: now and then an older bystander brings both hands together, fingers laced, and holds them up under the chin for a while
+      if (name === 'stand' && talk < 0.3 && !person.cup && !person.cold && !person.holdHand && !(person.phone && person.phone.visible) && !person.group.userData.cane) {
+        const cc = (tt + seed * 29) % 20; if (cc < 5) { const e = Math.min(1, Math.sin(cc / 5 * Math.PI) * 2.2), w = Math.sin(tt * 1.7) * 0.03 * e;
+          p.L.sh.rotation.set(-0.95 * e, -0.25 * e, 0.32 * e + 0.08); p.L.el.rotation.set(-2.15 * e, 0, 0); p.L.wr.rotation.set(0.2 * e, 0, -0.45 * e);
+          p.R.sh.rotation.set(-0.95 * e, 0.25 * e, -0.32 * e - 0.08); p.R.el.rotation.set(-2.15 * e, 0, 0); p.R.wr.rotation.set(0.2 * e, 0, 0.45 * e);
+          p.head.rotation.x += (0.08 + w) * e; p.spine.rotation.x += 0.03 * e; person._clasp = e; } else person._clasp = 0; }
     }
   } else if (name === 'sit_curb') {
     // sitting on the kerb, knees up, elbows on knees and face in the hands, shoulders rising with each slow breath
