@@ -60,6 +60,14 @@ const RIM = /* glsl */`
   vec3 gfxV = normalize( vViewPosition );
   float gfxF = pow( 1.0 - clamp( dot( normal, gfxV ), 0.0, 1.0 ), 3.0 );
   outgoingLight += gfxRimColor * gfxF * gfxRim * ( 0.35 + 0.65 * diffuseColor.rgb );
+#if !defined( GFX_MOBILE ) && NUM_POINT_LIGHTS > 0
+  // back light from flames: when a fire is behind someone, their outline catches its glow, so people stand out against the blaze
+  for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+    vec3 lv = pointLights[ i ].position + vViewPosition; float d = length( lv ); vec3 l = lv / max( d, 0.0001 );
+    float back = clamp( dot( l, - gfxV ) * 0.5 + 0.5, 0.0, 1.0 );
+    outgoingLight += pointLights[ i ].color * getDistanceAttenuation( d, pointLights[ i ].distance, pointLights[ i ].decay ) * gfxF * back * back * 0.22 * ( 0.4 + 0.6 * diffuseColor.rgb );
+  }
+#endif
 #ifdef GFX_SKIN
   // light wraps a little past the shadow edge and comes through thin parts lit from behind, tinted warm by the blood under the skin
   vec3 gfxS = vec3( 0.0 );
@@ -106,7 +114,7 @@ export function gfxPatch(m, skin = false, retro = false) {
   m.onBeforeCompile = (sh) => {
     if (sh.fragmentShader.indexOf('#include <opaque_fragment>') < 0) return;
     sh.uniforms.gfxRim = GFX.rim; sh.uniforms.gfxRimColor = GFX.rimColor; sh.uniforms.gfxSss = GFX.sss;
-    sh.fragmentShader = (skin ? '#define GFX_SKIN\n' : '') + (retro ? '#define GFX_RETRO\n' : '') + HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', RIM + '\n#include <opaque_fragment>');
+    sh.fragmentShader = (MOBILE ? '#define GFX_MOBILE\n' : '') + (skin ? '#define GFX_SKIN\n' : '') + (retro ? '#define GFX_RETRO\n' : '') + HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', RIM + '\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => (skin ? 'gfxS' : retro ? 'gfxT' : 'gfxR');
   patched.add(m);
