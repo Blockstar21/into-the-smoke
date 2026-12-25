@@ -144,9 +144,13 @@ float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
 float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<4;i++){ v+=a*noise(p); p*=2.1; a*=0.5; } return v; }
 void main(){
   vec2 p = vUv * 6.0;
-  float n = fbm(p + vec2(time * 0.08, time * 0.05)) * 0.6 + fbm(p * 1.7 - vec2(time * 0.05, -time * 0.07)) * 0.4;
+  // domain warp: a slow, larger flow bends the detail so the layer rolls and curls instead of sliding like a texture
+  vec2 w = vec2(noise(p * 0.55 + time * 0.03), noise(p * 0.55 + 5.2 - time * 0.025)) - 0.5;
+  float n = fbm(p + w * 1.8 + vec2(time * 0.08, time * 0.05)) * 0.6 + fbm(p * 1.7 + w - vec2(time * 0.05, -time * 0.07)) * 0.4;
   float a = clamp(density * (0.75 + n * 0.5), 0.0, 0.97);
-  vec3 c = tint * (0.6 + n * 0.6) + glow * n;
+  // thick billows read darker; the thinner gaps between them let the fire's glow through from below
+  float gap = pow(1.0 - n, 2.0);
+  vec3 c = tint * (0.55 + n * 0.7) + glow * (n * 0.7 + gap * 0.45);
   gl_FragColor = vec4(c, a);
 }`;
 export function smokeLayerMaterial() {
