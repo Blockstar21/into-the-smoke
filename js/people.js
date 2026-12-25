@@ -218,7 +218,7 @@ export function headTexture(o) {
     const lt = Math.min(1, lr * 1.15) * 0.9;
     r = mix(r, lip[0], lt); g = mix(g, lip[1], lt); b = mix(b, lip[2], lt);
     // brows: fine strokes angled out from the nose
-    if (br > 0.01) { const st = vnoise(i * 1.6 + j * 0.5, j * 0.25, seed + 3); const a = Math.min(1, br * (0.55 + st * 0.7)) * 0.92; r = mix(r, hr[0] * 0.85, a); g = mix(g, hr[1] * 0.85, a); b = mix(b, hr[2] * 0.85, a); }
+    if (br > 0.01) { const st = vnoise(i * 1.6 + j * 0.5, j * 0.25, seed + 3); const bb = Math.max(0, br - 0.3) / 0.7, a = Math.min(1, bb * (0.4 + st * 0.6)) * (o.female ? 0.5 : 0.62); r = mix(r, hr[0] * 0.85, a); g = mix(g, hr[1] * 0.85, a); b = mix(b, hr[2] * 0.85, a); }
     // beard and moustache: speckled short hair for stubble, denser strokes for a full beard
     const ba = Math.max(bd * bA, mo * mA);
     if (ba > 0.01) { const sp = beard === 'stubble' || beard === 'shadow' ? 0.55 + vnoise(i * 1.7, j * 1.7, seed + 6) * 0.6 : 0.55 + vnoise(i * 0.9, j * 1.8, seed + 5) * 0.6; const a = Math.min(1, ba * sp); r = mix(r, hr[0] * 0.9, a); g = mix(g, hr[1] * 0.9, a); b = mix(b, hr[2] * 0.9, a); }

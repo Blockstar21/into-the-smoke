@@ -270,7 +270,9 @@ export class Game {
   npc(o, x, z, ry, poseName) {
     if (o.day === undefined) o = Object.assign({ day: !this.night }, o);
     const p = MD.makePerson(o); MD.pose(p, poseName);
-    this.W.add(p.group, x, 0, z, ry); p.poseName = poseName; p.name = o.name || null; p.talk = 0; this.W.npcs.push(p);
+    // stand on the sidewalk, not sunk into it
+    let gy = 0; for (const w of this.W.walks || []) if (x > w[0] && x < w[1] && z > w[2] && z < w[3]) gy = Math.max(gy, w[4]);
+    this.W.add(p.group, x, gy, z, ry); p.poseName = poseName; p.name = o.name || null; p.talk = 0; this.W.npcs.push(p);
     this.W.collider(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 'npc');
     return p;
   }
@@ -578,9 +580,11 @@ export class Game {
   // You see it when you look down, and it casts your shadow. Legs step as you walk and fold when you stay low.
   updateBodyModel() {
     if (!this.bodyModel) {
-      const b = MD.makePerson({ outfit: 'turnout', skin: '#c58c66', height: 1.8, worn: true, build: 1, tools: false, oldBody: true });
+      const b = MD.makePerson({ outfit: 'turnout', skin: '#c58c66', height: 1.8, worn: true, build: 1, tools: false, helmetOff: false, noContact: true });
       const p = b.parts;
-      p.head.visible = false; p.neck.visible = false; p.L.sh.visible = false; p.R.sh.visible = false;
+      // on the real body the head and arms are folded away to nothing (the gloved arms you see are the view model's)
+      if (b.mh) { p.neck.scale.setScalar(0.001); p.L.sh.scale.setScalar(0.001); p.R.sh.scale.setScalar(0.001); }
+      else { p.head.visible = false; p.neck.visible = false; p.L.sh.visible = false; p.R.sh.visible = false; }
       // regulator hose from the mask down to the pack's waist strap (shown once the mask is on)
       const hoseM = MD.mat('#1a1a1a', 0.7);
       const regG = new THREE.Group();
@@ -608,7 +612,7 @@ export class Game {
     const sw = Math.sin(ph) * 0.55 * k;
     // body sits a little behind the eyes, and further back as you crouch so the knees stay out of the view
     b.group.position.set(0, 0, 0.12 + ck * 0.14);
-    p.hips.position.y = 0.95 - ck * 0.5;
+    p.hips.position.y = b.mh ? b.mh.hipsRest.y * (1 - ck * 0.5 / 0.95) : 0.95 - ck * 0.5;
     p.hips.rotation.set(0, 0, 0);
     p.spine.rotation.set(ck * 0.5 + (P.pitch < -0.6 ? 0.05 : 0), 0, 0);
     p.LL.hp.rotation.set(-sw - ck * 1.25, 0, 0.04); p.RL.hp.rotation.set(sw - ck * 1.25, 0, -0.04);

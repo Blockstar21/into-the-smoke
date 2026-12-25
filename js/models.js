@@ -1211,8 +1211,8 @@ function garmentSpecs(o, info, m, hsh) {
     const coatArea = (d, y) => d === b('spine') || d === b('hips') || isArmF(d) || isArmU(d);
     const torsoA = (d) => d === b('spine') || d === b('hips');
     const hemY = hipY - 0.072, chestY = shY - 0.135, armY = wrY + 0.075, legY = kneeY - 0.215;
-    S.push({ key: 'trim', mat: m.reflect, hides: false, shadow: false, extra: (geo, on) => legTubes(geo, on, info, 0.114, 0.104, hipY - 0.07), sel: () => (i) => { const d = dom[i], y = Y(i); let f = -1;
-      if (torsoA(d)) f = 0.022 - Math.abs(y - chestY); else if (isArmF(d)) f = 0.022 - Math.abs(y - armY); else if (isShin(d)) f = 0.022 - Math.abs(y - legY);
+    S.push({ key: 'trim', mat: m.reflect, hides: false, shadow: false, sel: () => (i) => { const d = dom[i], y = Y(i); let f = -1;
+      if (torsoA(d)) f = 0.022 - Math.abs(y - chestY); else if (isArmF(d)) f = 0.022 - Math.abs(y - armY);
       return f > 0 ? f : -1; }, thick: () => { const coat = S.find(q => q.key === 'coat').thick(), pn = S.find(q => q.key === 'pants').thick(); return (i) => (isShin(dom[i]) ? pn(i) : coat(i)) + 0.004; } });
     void coatArea;
   } else if (kind === 'pajamas') {
@@ -1239,12 +1239,15 @@ function hairSpec(o, info, style, colorHex) {
   const top = J('head').y + 0.1, hc = J('head');
   let hw = 0; for (let i = 0; i < scalp.length; i++) if (pos[i * 3 + 1] > hc.y + 0.02 && pos[i * 3 + 1] < hc.y + 0.06) hw = Math.max(hw, Math.abs(pos[i * 3] - hc.x));
   const earTop = hc.y + 0.065;
+  let headTop = -9; for (let i = 0; i < scalp.length; i++) if (scalp[i] > 120) headTop = Math.max(headTop, pos[i * 3 + 1]);
+  // how far above the front hairline a vertex sits (1 well above it, 0 at it); the hair thins and fades to it
+  const frontK = (i) => { const x = Math.abs(pos[i * 3] - hc.x), y = pos[i * 3 + 1], zf = pos[i * 3 + 2] - hc.z; if (zf <= 0.02) return 1; const fl = headTop - 0.07 + 0.014 * smoothstep(0.015, 0.055, x), w = smoothstep(0.02, 0.06, zf); return 1 - w + w * smoothstep(fl, fl + 0.035, y); };
   const th = { short: [0.004, 0.012], curly: [0.007, 0.02], tail: [0.004, 0.009], bun: [0.004, 0.009], loose: [0.006, 0.012], balding: [0.003, 0.004], buzz: [0.0015, 0.002] }[style] || [0.004, 0.01];
   const mat = new THREE.MeshStandardMaterial({ map: PPL.hairTexture(colorHex, style === 'curly'), roughness: 0.55, vertexColors: true, alphaHash: true, side: THREE.FrontSide });
   mat.color.set('#ffffff');
-  return { key: 'hair-' + style, mat, groups: ['head', 'body'], hides: false, sel: () => (i) => { const x = Math.abs(pos[i * 3] - hc.x), y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (style === 'balding' && y > top - 0.025 && z > -0.06) return -1; const earZone = (x - (hw - 0.012)) * 40 + (earTop - y) * 40 + (0.045 - Math.abs(z - hc.z)) * 40; return Math.min(scalp[i] / 255 - 0.35, earZone > 0 ? -Math.min(1, earZone) * 0.3 : 1); },
-    thick: () => (i) => (th[0] + (th[1] - th[0]) * smoothstep(top - 0.08, top - 0.01, pos[i * 3 + 1])) * smoothstep(0.35, 0.9, scalp[i] / 255),
-    extra: (geo, on) => { const n = on.length, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = 1; c[i * 4 + 3] = smoothstep(0.1, 0.55, scalp[i] / 255); } geo.setAttribute('color', new THREE.BufferAttribute(c, 4)); } };
+  return { key: 'hair-' + style, mat, groups: ['head', 'body'], hides: false, sel: () => (i) => { const x = Math.abs(pos[i * 3] - hc.x), y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (style === 'balding' && y > top - 0.025 && z > -0.06) return -1; const earZone = (x - (hw - 0.012)) * 40 + (earTop - y) * 40 + (0.045 - Math.abs(z - hc.z)) * 40; const zf = z - hc.z, fl = headTop - 0.07 + 0.014 * smoothstep(0.015, 0.055, x), front = zf > 0.02 ? (y - fl) * 12 * smoothstep(0.02, 0.06, zf) + (1 - smoothstep(0.02, 0.06, zf)) : 1; return Math.min(scalp[i] / 255 - (style === 'loose' || style === 'tail' || style === 'bun' ? 0.2 : 0.3), front, earZone > 0 ? -Math.min(1, earZone) * 0.3 : 1); },
+    thick: () => (i) => (th[0] + (th[1] - th[0]) * smoothstep(top - 0.08, top - 0.01, pos[i * 3 + 1])) * smoothstep(0.16, 0.9, scalp[i] / 255) * (0.15 + 0.85 * frontK(i)),
+    extra: (geo, on) => { const n = on.length, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = 1; const sv = scalp[i] / 255, rag = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1; const fk = frontK(i), edge = Math.min(smoothstep(0.22, 0.75, sv), smoothstep(0, 0.8, fk)); c[i * 4 + 3] = Math.pow(edge, 1.4) * (edge > 0.98 ? 1 : 0.5 + 0.5 * rag); } geo.setAttribute('color', new THREE.BufferAttribute(c, 4)); } };
 }
 
 
@@ -1405,12 +1408,24 @@ function makePersonMH(opts) {
     cap.position.set(0, top.y - hj.y - 0.055, top.z - hj.z - 0.01); cap.scale.setScalar(0.98); head.add(cap);
   }
   if (o.outfit === 'turnout') turnoutGear(o, parts, B);
+  // reflective stripe round each trouser leg: a ring on the shin, sized to the trouser tube there
+  if (o.outfit === 'turnout') for (const [hpN, knN, anN] of [['LL.hp', 'LL.kn', 'LL.an'], ['RL.hp', 'RL.kn', 'RL.an']]) {
+    const J = (n) => B.shape.joints[B.sk.BI[n]], A = J(hpN), Bv = J(anN), K = J(knN), legY = K.y - 0.215, t = (A.y - legY) / (A.y - Bv.y);
+    const c = A.clone().lerp(Bv, t), R = 0.11 + (0.1 - 0.11) * t + 0.004, dir = Bv.clone().sub(A).normalize().negate();
+    const ring = mesh(new THREE.CylinderGeometry(R, R, 0.045, 32, 1, true), M.reflect, false); ring.position.copy(c).sub(K); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); ring.name = 'shinTrim'; bone(knN).add(ring);
+  }
   if (o.outfit === 'instructor' && o.name && !o.vest && !o.hiVis) nameTape(o, parts, B);
   const props = addProps(o, parts, root, hsh, 1, sc);
+  // the props were placed for the old hands, whose palms faced forward; these palms face the thigh
+  for (const [S, sg] of [[parts.L, 1], [parts.R, -1]]) for (const c of [...S.wr.children]) { if (c.isBone) continue; const g = new THREE.Group(); g.rotation.y = sg * Math.PI / 2; S.wr.remove(c); g.add(c); S.wr.add(g); }
+  // a clipboard is carried down at the side, gripped by its top edge, sheet facing out
+  if (props.board) { props.board.parent.rotation.set(0, 0, 0); props.board.position.set(-0.01, -0.225, 0.03); props.board.rotation.set(0, -Math.PI / 2 - 0.55, 0.06); }
+  if (props.notebook) { props.notebook.parent.rotation.set(0, 0, 0); props.notebook.position.set(0.03, -0.085, 0.03); props.notebook.rotation.set(-0.3, Math.PI / 2, 0); }
   // soft contact shadow
   if (!o.noContact && !o.worn) { const cs = new THREE.Mesh(CONTACT_GEO, contactMat()); cs.rotation.x = -Math.PI / 2; cs.position.y = 0.006; const r = kid ? 0.42 : 0.6; cs.scale.set(r, r, 1); cs.renderOrder = 1; root.add(cs); parts.contact = cs; cs.userData.r = r; cs.userData.mh = true; root.userData.contact = cs; }
   const person = Object.assign({ group: root, parts, soleGlow: null, hoodie: false, kid, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && !kid, night: !o.day, hugsToy: !!o.toy, pike: !!o.pikePole, onCall: !!o.onCall, elder: o.outfit !== 'turnout' && elder }, props);
   person.mh = { B, hipsRest: hips.position.clone(), mesh: B.mesh };
+  if (person.seed === undefined) person.seed = hsh * 100; if (o.stance) person._stance = o.stance;
   return person;
 }
 function nameTape(o, parts, B) {
@@ -1445,14 +1460,65 @@ function turnoutGear(o, parts, B) {
 }
 
 // after the pose code has set every joint: scale the hip move to this body, blink, talk and look about
-function poseMH(person, name, t) {
-  const p = person.parts, mh = person.mh, hp = p.hips.position, rest = mh.hipsRest, k = rest.y / 0.95;
-  // folded arms on a real body: forearms level across the waist, one over the other, hands tucked at the elbows
-  if (name === 'arms_folded' && !person.holdHand && (person.talk || 0) < 0.1 && !(person._clasp > 0.3)) {
-    const br = Math.sin((t + (person.seed || 0)) * 1.6) * 0.015;
-    p.L.sh.rotation.set(-0.32 + br, 0, 0.16); p.L.el.rotation.set(-1.62, 1.2, 0); p.L.wr.rotation.set(0, 0, -0.2);
-    p.R.sh.rotation.set(-0.22 + br, 0, -0.14); p.R.el.rotation.set(-1.5, -1.28, 0); p.R.wr.rotation.set(0, 0, 0.2);
+// Arms on the real bodies come from a short list of plain, checked stances instead of the old figures'
+// gesture library (which bent the new skeleton into broken shapes). Each person keeps one stance;
+// talking adds a small hand movement. Every arm is held inside human joint ranges.
+const MH_ARMS = new Set(['stand', 'arms_folded', 'pace', 'point', 'hold_back', 'frantic', 'distress', 'pump', 'walk', 'sit_curb']);
+const mir = (v) => [v[0], -v[1], -v[2]];
+const ST = {
+  relaxed: { L: [[0.05, 0, -0.06], [-0.22, 0.15, 0], [0, 0, 0]], f: [0.22, 0.3, 0.36, 0.42], th: 0.25 },
+  hips: { L: [[0.38, 0, -0.72], [-1.95, 1.4, 0], [0, 0, 0.45]], f: [0.15, 0.2, 0.25, 0.3], th: 0.1 },
+  clasp: { L: [[-0.12, 0, 0.16], [-1.05, 0.95, 0], [0, 0, 0.1]], f: [0.45, 0.5, 0.55, 0.6], th: 0.4 },
+  folded: { L: [[-0.32, 0, 0.16], [-1.62, 1.2, 0], [0, 0, -0.2]], R: [[-0.22, 0, -0.14], [-1.5, -1.28, 0], [0, 0, 0.2]], f: [0.5, 0.55, 0.6, 0.65], th: 0.3 },
+  tablet: { L: [[0.06, 0, -0.16], [-0.24, 0.1, 0], [0, 0, 0]], R: [[0.05, 0, 0.06], [-0.25, -0.15, 0], [0, 0, 0]], fL: [0.75, 0.8, 0.85, 0.9], f: [0.22, 0.3, 0.36, 0.42], th: 0.2 },
+  notes: { L: [[-0.2, 0, 0.12], [-1.25, 0.9, 0], [0, 0, 0.1]], R: [[-0.22, 0, -0.1], [-1.3, -0.8, 0], [0, 0, 0.1]], fL: [0.35, 0.4, 0.45, 0.5], f: [0.55, 0.75, 0.85, 0.9], th: 0.5 },
+  phone: { L: [[0.05, 0, -0.06], [-0.22, 0.15, 0], [0, 0, 0]], R: [[-0.45, 0, -0.08], [-1.55, -0.75, 0], [0.2, 0, 0]], f: [0.6, 0.65, 0.7, 0.75], th: 0.5 },
+  point: { L: [[0.05, 0, -0.06], [-0.22, 0.15, 0], [0, 0, 0]], R: [[-1.4, 0, -0.12], [-0.12, 0, 0], [0, 0, 0]], fR: [0, 0.95, 1, 1], f: [0.22, 0.3, 0.36, 0.42], th: 0.6 },
+  hold_back: { L: [[-1.05, 0, -0.25], [-0.45, 0, 0], [0.9, 0, 0]], f: [0.05, 0.05, 0.08, 0.1], th: 0 },
+  frantic: { L: [[-0.45, 0, 0.22], [-1.6, 0.95, 0], [0, 0, 0.1]], f: [0.5, 0.55, 0.6, 0.65], th: 0.4 },
+  sit: { L: [[-0.7, 0, 0.12], [-0.75, 0.45, 0], [0.25, 0, 0]], f: [0.3, 0.35, 0.4, 0.45], th: 0.3 },
+  pump: { L: [[0.05, 0, -0.06], [-0.22, 0.15, 0], [0, 0, 0]], R: [[-0.85, 0, 0.12], [-0.6, -0.3, 0], [0, 0, 0]], fR: [0.6, 0.65, 0.7, 0.7], f: [0.22, 0.3, 0.36, 0.42], th: 0.4 },
+};
+function mhStance(person, name) {
+  if (name === 'point') return 'point'; if (name === 'hold_back') return 'hold_back'; if (name === 'frantic' || name === 'distress') return 'frantic'; if (name === 'pump') return 'pump'; if (name === 'sit_curb') return 'sit'; if (name === 'arms_folded') return 'folded';
+  if (person._stance) return person._stance;
+  const r = Math.abs(Math.sin((person.seed || 0) * 91.7 + 3.1) * 43758.5453) % 1;
+  let st = person.board ? 'tablet' : person.notebook ? 'notes' : person.phone && person.casual && r < 0.35 ? 'phone' : person.kid ? (r < 0.6 ? 'relaxed' : 'clasp') : ['relaxed', 'relaxed', 'hips', 'folded', 'clasp', 'relaxed', 'hips'][Math.floor(r * 7)];
+  if (name === 'walk' || name === 'pace') st = person.board || person.notebook ? st : 'relaxed';
+  return (person._stance = st);
+}
+// human joint ranges on the real skeleton (x: forward/back, y: swing, z: in/out; L side, R mirrored)
+function clampArmMH(S, sgn) {
+  const c = (v, a, b) => Math.max(a, Math.min(b, v)), sh = S.sh.rotation, el = S.el.rotation, wr = S.wr.rotation;
+  sh.x = c(sh.x, -2.6, 0.75); sh.y = c(sh.y, -0.6, 0.6); sh.z = sgn > 0 ? c(sh.z, -1.5, 0.45) : c(sh.z, -0.45, 1.5);
+  el.x = c(el.x, -2.35, 0); el.y = sgn > 0 ? c(el.y, -0.4, 1.4) : c(el.y, -1.4, 0.4); el.z = c(el.z, -0.2, 0.2);
+  wr.x = c(wr.x, -0.9, 1.0); wr.y = c(wr.y, -1.6, 1.6); wr.z = c(wr.z, -0.5, 0.5);
+}
+function armsMH(person, name, t) {
+  const p = person.parts, tt = t + (person.seed || 0);
+  if (MH_ARMS.has(name)) {
+    const st = mhStance(person, name), d = ST[st], br = Math.sin(tt * 1.6) * 0.015;
+    const L = d.L, R = d.R || [mir(d.L[0]), mir(d.L[1]), mir(d.L[2])];
+    p.L.sh.rotation.set(L[0][0] + br, L[0][1], L[0][2]); p.L.el.rotation.set(...L[1]); p.L.wr.rotation.set(...L[2]);
+    p.R.sh.rotation.set(R[0][0] + br, R[0][1], R[0][2]); p.R.el.rotation.set(...R[1]); p.R.wr.rotation.set(...R[2]);
+    if (st === 'frantic') { const b = Math.sin(tt * 5.2) * 0.12; p.L.el.rotation.x += b; p.R.el.rotation.x -= b; }
+    if (st === 'relaxed' && (name === 'walk' || name === 'pace')) { const sw = Math.sin(tt * 5.5) * 0.28; p.L.sh.rotation.x += sw; p.R.sh.rotation.x -= sw; }
+    // talking: the free hand comes up a little and moves with the words
+    const talk = Math.min(1, person.talk || 0), freeR = !['folded', 'notes', 'phone', 'point', 'hold_back', 'pump', 'sit'].includes(st);
+    if (talk > 0.05 && freeR) { const g = Math.sin(tt * 2.4) * 0.22 + Math.sin(tt * 3.7) * 0.1;
+      p.R.sh.rotation.x = p.R.sh.rotation.x * (1 - talk) + (-0.3) * talk; p.R.sh.rotation.z = p.R.sh.rotation.z * (1 - talk) + 0.05 * talk;
+      p.R.el.rotation.x = p.R.el.rotation.x * (1 - talk) + (-1.25 + g) * talk; p.R.el.rotation.y = p.R.el.rotation.y * (1 - talk) + (-0.35 + g * 0.5) * talk; p.R.wr.rotation.set(0, -0.6 * talk, g * 0.4 * talk); }
+    handPose(p.L.wr, d.fL || d.f, d.th); handPose(p.R.wr, d.fR || d.f, d.th);
+    if (st === 'phone' && p.head) p.head.rotation.x = Math.max(p.head.rotation.x, 0.32);
+    if (person.phone) person.phone.visible = st === 'phone';
+    if (person.cup) person.cup.visible = false;
+    if (person.stopwatch) person.stopwatch.visible = st !== 'phone';
   }
+  clampArmMH(p.L, 1); clampArmMH(p.R, -1);
+}
+function poseMH(person, name, t) {
+  armsMH(person, name, t);
+  const p = person.parts, mh = person.mh, hp = p.hips.position, rest = mh.hipsRest, k = rest.y / 0.95;
   hp.set(hp.x * k, rest.y + (hp.y - 0.95) * k, hp.z * k);
   const seed = person.seed || 0, tt = t + seed;
   const inf = mh.mesh.morphTargetInfluences, dict = mh.mesh.morphTargetDictionary;
@@ -1468,6 +1534,12 @@ function poseMH(person, name, t) {
   const open = talk > 0 ? talk * Math.max(0, Math.sin(tt * 11) * 0.6 + Math.sin(tt * 7.3) * 0.4) : 0;
   const gasp = name === 'frantic' ? 0.5 + Math.sin(tt * 2.6) * 0.3 : name === 'lie' ? 0.25 : 0;
   inf[dict.mouth] = Math.max(open, gasp) * 0.45;
+  // a relaxed resting face: corners of the mouth eased up a touch, brows soft; worried people lift the inner brows
+  const worried = name === 'frantic' || name === 'distress' || name === 'lie' || name === 'drag' || name === 'held' || person.cold;
+  const mood = 0.18 + (Math.abs(Math.sin(seed * 7.13)) % 1) * 0.3;
+  if (dict.smile !== undefined) inf[dict.smile] = worried ? 0 : mood * (1 - talk * 0.5);
+  if (dict.browsUp !== undefined) inf[dict.browsUp] = worried ? 0.1 : 0.22 + Math.sin(tt * 0.37) * 0.06 + talk * 0.15 * Math.max(0, Math.sin(tt * 1.9));
+  if (dict.browsIn !== undefined) inf[dict.browsIn] = worried ? 0.75 : 0;
   const sacc = Math.floor(tt * 0.7), jx = Math.sin(sacc * 12.9898) * 0.25, jy = Math.sin(sacc * 78.233) * 0.12;
   const lk = person.look ?? null;
   const gx = lk !== null ? Math.max(-0.5, Math.min(0.5, lk * 0.5)) : jx, gy = lk !== null ? 0.03 : jy;
