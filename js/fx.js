@@ -18,7 +18,7 @@ void main(){
   gl_Position = projectionMatrix * mv;
 }`;
 const PF = `
-uniform sampler2D map; uniform float nearFade; uniform vec4 fireL[4]; uniform float lit; uniform float boost;
+uniform sampler2D map; uniform float nearFade; uniform vec4 fireL[4]; uniform float lit; uniform float boost; uniform float sparkle;
 varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vDepth; varying vec3 vW;
 void main(){
   vec4 t = texture2D(map, vUv);
@@ -28,7 +28,9 @@ void main(){
   vec3 glow = vec3(0.0);
   if (lit > 0.0) { float g = 0.0; for (int i = 0; i < 4; i++) { vec3 d = fireL[i].xyz - vW; g += fireL[i].w / (1.0 + dot(d, d) * 0.35); } glow = vec3(1.0, 0.45, 0.15) * min(g * 0.06, 1.5) * lit; }
   // embers and flame tongues run brighter than white so they bloom
-  gl_FragColor = vec4(vTint * t.rgb * boost + t.rgb * glow, a);
+  // water droplets and glass bits glint: as each one tumbles through the air it flashes bright now and then
+  float tw = sparkle > 0.0 ? sparkle * pow(fract(sin(dot(floor(vW * 37.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453), 24.0) * 3.0 : 0.0;
+  gl_FragColor = vec4(vTint * t.rgb * (boost + tw) + t.rgb * glow, a);
 }`;
 
 // the four strongest fires (position and light intensity), shared by every particle layer
@@ -47,7 +49,7 @@ export class ParticleLayer {
     g.instanceCount = 0;
     this.geo = g;
     const m = new THREE.ShaderMaterial({
-      uniforms: { map: { value: opts.map || TX.puff() }, nearFade: { value: opts.nearFade ?? 0.6 }, fireL: FIRE_L, lit: { value: opts.lit || 0 }, boost: { value: opts.boost || 1 } },
+      uniforms: { map: { value: opts.map || TX.puff() }, nearFade: { value: opts.nearFade ?? 0.6 }, fireL: FIRE_L, lit: { value: opts.lit || 0 }, boost: { value: opts.boost || 1 }, sparkle: { value: opts.sparkle || 0 } },
       vertexShader: PV, fragmentShader: PF, transparent: true, depthWrite: false,
       blending: opts.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
@@ -178,9 +180,9 @@ export class FireSystem {
     this.smoke = new ParticleLayer(700, { nearFade: 0.9, order: 6, lit: 1 });
     this.steam = new ParticleLayer(300, { nearFade: 0.5, order: 7, lit: 0.6 });
     this.embers = new ParticleLayer(400, { map: TX.glow(), additive: true, nearFade: 0.1, order: 8, boost: 2.2 });
-    this.water = new ParticleLayer(700, { map: TX.glow(), nearFade: 0.05, order: 4 });
+    this.water = new ParticleLayer(700, { map: TX.glow(), nearFade: 0.05, order: 4, lit: 0.5, sparkle: 1 });
     this.burst = new ParticleLayer(260, { map: TX.puff(), additive: true, nearFade: 0.3, order: 9 });
-    this.glass = new ParticleLayer(120, { map: TX.glow(), nearFade: 0.05, order: 4 });
+    this.glass = new ParticleLayer(120, { map: TX.glow(), nearFade: 0.05, order: 4, lit: 0.4, sparkle: 1.5 });
     this.licks = new ParticleLayer(260, { map: TX.flameTongue(), additive: true, nearFade: 0.2, order: 4, boost: 1.4 });
     for (const l of [this.smoke, this.steam, this.embers, this.water, this.burst, this.glass, this.licks]) this.group.add(l.mesh);
     this.lights = [];
