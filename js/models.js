@@ -526,6 +526,7 @@ export function makePerson(opts = {}) {
   const face = makeHead(o, skin);
   face.position.y = 0.06; head.add(face);
   head.userData.glasses = face.userData.glasses;
+  head.userData.hstyle = face.userData.hair ? face.userData.hair.userData.hstyle : null;
   if (o.outfit === 'turnout' && !o.helmetOff) {
     const helmet = makeHelmet(o.helmet, o.shield || (o.helmet === '#f2f2f0' ? 'CAPT' : '3'), o.helmetLight !== false, o.name); helmet.position.y = 0.11; head.add(helmet);
   }
@@ -1580,6 +1581,7 @@ function makeHair(o) {
   }
   locks.count = k; locks.castShadow = true; g.add(locks); g.userData.locks = locks;
   const hstyle = !o.female ? null : o.hairStyle ?? (o.outfit === 'turnout' || o.outfit === 'recruit' ? 'bun' : ['tail', 'bun', 'loose'][((o.hair || '').charCodeAt(3) + (o.skin || '').charCodeAt(2) + (o.height * 100 | 0)) % 3]);
+  g.userData.hstyle = hstyle;
   if (hstyle === 'bun') {
     // a low twisted bun at the back of the head, wrapped strands and a tie
     const bun = mesh(new THREE.TorusKnotGeometry(0.026, 0.014, 48, 8, 2, 3), hm); bun.scale.set(1, 1, 0.7); bun.position.set(0, -0.005, -0.112); bun.rotation.x = 0.4; g.add(bun);
@@ -1953,10 +1955,17 @@ export function pose(person, name, t = 0) {
       const gc = (tt + seed * 17) % 23; if (gc < 1.3) { pushG = Math.min(1, Math.sin(gc / 1.3 * Math.PI) * 1.7);
         p.R.sh.rotation.set(-1.3 * pushG, 0.15 * pushG, -0.28 * pushG); p.R.el.rotation.set(-2.35 * pushG, 0, 0); p.R.wr.rotation.set(0.45 * pushG, 0, 0.25 * pushG);
         p.head.rotation.x += 0.07 * pushG; p.head.rotation.y *= 1 - pushG; } }
+    // with loose hair falling forward, a woman now and then tucks a strand back behind her left ear with two fingers, head tipping slightly the other way
+    let tuck = 0;
+    if (p.head.userData.hstyle === 'loose' && !person.kid && pushG === 0 && (name === 'stand' || name === 'arms_folded') && talk < 0.3 && !(person.phone && person.phone.visible) && !person.cup && !person.cold && !person.holdHand) {
+      const hc = (tt + seed * 19) % 17; if (hc < 1.6) { tuck = Math.min(1, Math.sin(hc / 1.6 * Math.PI) * 1.6); const sl = Math.min(1, hc / 1.6) * 0.25;
+        p.L.sh.rotation.set(-1.25 * tuck, -0.1 * tuck, 0.5 * tuck + 0.1); p.L.el.rotation.set(-2.3 * tuck, 0, 0); p.L.wr.rotation.set(0.25 * tuck, 0, -0.35 * tuck - sl * tuck);
+        p.head.rotation.z = (p.head.rotation.z || 0) - 0.09 * tuck; p.head.rotation.y *= 1 - tuck * 0.6; } }
     // hands: relaxed curl by default, a pointing finger, fists when arms are folded, open while talking
     const relax = [0.35, 0.42, 0.5, 0.56];
     handPose(p.L.wr, relax, 0.3); handPose(p.R.wr, relax, 0.3);
     if (pushG > 0.3) handPose(p.R.wr, [0.05, 0.85, 0.95, 0.95], 0.75);
+    if (tuck > 0.3) handPose(p.L.wr, [0.1, 0.12, 0.8, 0.85], 0.4);
     if (name === 'point') { const pointing = ((tt * 0.12) % 1) < 0.6; if (pointing) handPose(p.R.wr, [0, 0.95, 1, 1], 0.9); else handPose(p.L.wr, [0.7, 0.75, 0.8, 0.85], 0.6); }
     if (name === 'arms_folded') { handPose(p.L.wr, [0.6, 0.65, 0.7, 0.75], 0.5); handPose(p.R.wr, [0.6, 0.65, 0.7, 0.75], 0.5); }
     if (name === 'frantic') { const o = Math.abs(Math.sin(tt * 3)) * 0.3; handPose(p.L.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); if (((tt * 0.35) % 1) >= 0.45) handPose(p.R.wr, [0, 0.9, 1, 1], 0.8); else handPose(p.R.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); }
