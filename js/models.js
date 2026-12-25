@@ -1835,6 +1835,10 @@ export function pose(person, name, t = 0) {
       p.L.sh.rotation.set(-1.1, 0, 0.45); p.L.el.rotation.x = -2.1; p.L.wr.rotation.x = 0.2;
       p.head.rotation.x = 0.35 + sob * 0.05; p.head.rotation.y = 0; p.neck.rotation.y = 0;
       p.LL.kn.rotation.x += 0.12; p.RL.kn.rotation.x += 0.12; p.hips.position.y -= 0.03;
+      // every so often the hand comes down from the mouth and they straighten and look up across at the medic, asking how bad it is, then sink back in
+      { const c = (tt + seed * 5) % 13; if (c < 3) { const e = Math.min(1, Math.sin(c / 3 * Math.PI) * 1.8);
+        p.spine.rotation.x -= 0.18 * e; p.head.rotation.x = (0.35 + sob * 0.05) * (1 - e) - 0.12 * e; p.head.rotation.y = 0.45 * e; p.neck.rotation.y = 0.15 * e;
+        p.L.sh.rotation.set(-1.1 * (1 - e) - 0.35 * e, 0, 0.45 * (1 - e) + 0.15 * e); p.L.el.rotation.x = -2.1 * (1 - e) - 0.9 * e; p.L.wr.rotation.x = 0.2 * (1 - e) - 0.3 * e; } }
     }
     if (name === 'hold_back') {
       // keeping people back: both arms out in front, palms open and facing out, easing them back now and then
