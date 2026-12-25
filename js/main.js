@@ -5,12 +5,13 @@ import { Input } from './input.js';
 import { LEVELS } from './levels.js';
 import { Visor } from './visor.js';
 import { shareApp } from '../game-accounts/share-button.js';
+import { loadPeople } from './people.js';
 const PUBLIC_URL = 'https://blockstar21.github.io/into-the-smoke/';
 
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'into-the-smoke:save';
 const SAVE_VERSION = 1;
-const BUILD = 'Update 334';
+const BUILD = 'Update 335';
 
 // ------------------------------------------------------------ saves (never lose progress across updates)
 function blankSave() {
@@ -77,7 +78,7 @@ let screenStack = [];
 function show(id, push = true) {
   for (const s of screens) $(s).classList.toggle('show', s === id);
   if (push) screenStack.push(id);
-  $('hud').classList.toggle('hidden', !!id);
+  $('hud').classList.toggle('hidden', !!id); $('hudFx').classList.toggle('hidden', !!id);
   updateTouch();
   if (input) input.enabled = !id;
   if (id) { if (document.pointerLockElement) document.exitPointerLock(); focusFirst(id); }
@@ -160,6 +161,8 @@ const ui = {
   hud(g) {
     const P = g.P;
     $('maskFrame').classList.toggle('on', !!P.masked);
+    // out in the open air and cool, the face piece edge fades well back
+    { const rm = g.W && g.W.roomAt ? g.W.roomAt(P.pos.x, P.pos.z) : null; $('maskFrame').classList.toggle('out', !rm && (P.headT || 70) < 110); }
     if (!visor && document.getElementById('visor')) visor = new Visor(document.getElementById('visor'));
     if (visor) {
       if (g.visorHits) { visor.splash(Math.min(6, g.visorHits)); g.visorHits = 0; }
@@ -191,7 +194,7 @@ const ui = {
     $('heatVig').style.opacity = Math.max(0, Math.min(0.9, ((P.headT || 0) - 150) / 220));
   },
   pause() { if (!game || game.over) return; game.paused = true; show('pause'); },
-  inVR(on) { updateTouch(); if (on) { $('hud').classList.add('hidden'); } },
+  inVR(on) { updateTouch(); if (on) { $('hud').classList.add('hidden'); $('hudFx').classList.add('hidden'); } },
   debrief(win, res, g) {
     const def = LEVELS[g.levelIndex];
     $('dbChap').textContent = def.chapter + ' · ' + def.name;
@@ -261,7 +264,7 @@ function startLevel(i) {
   screenStack = [];
   show(null);
   input.wantLock = !isTouch();
-  $('hud').classList.remove('hidden');
+  $('hud').classList.remove('hidden'); $('hudFx').classList.remove('hidden');
   updateTouch();
 }
 function resume() { screenStack = []; show(null); game.paused = false; game.clock.getDelta(); }
@@ -273,6 +276,7 @@ function applySettings() {
 }
 
 async function boot() {
+  const peopleReady = loadPeople(new URL('../people/', import.meta.url).href + '');
   const fill = p => { $('loadFill').style.width = p + '%'; };
   fill(20);
   audio = new Audio();
@@ -281,6 +285,7 @@ async function boot() {
   await store.load();
   fill(50);
   $('loadText').textContent = 'Building the scene…';
+  await peopleReady;
   game = new Game({ canvas: $('view'), audio, input, ui, save: store });
   fill(90);
   applySettings();

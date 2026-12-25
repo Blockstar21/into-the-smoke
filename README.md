@@ -10,3 +10,7 @@ Missions in this build:
 5. Engine 3: Working Fire, Linden Court (child trapped, flashover and backdraft signs)
 
 Plain ES modules, no build step. three.js loads from jsdelivr. Saves are versioned in localStorage (`into-the-smoke:save`); on the GitHub site the shared game-accounts kit in `game-accounts/` adds sign-in once it is present and configured.
+
+## Credits
+
+The people are built on the MakeHuman base body (CC0 1.0 Universal, public domain). See `people/LICENSE.txt` for the source and terms.

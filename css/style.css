@@ -59,11 +59,15 @@ h2,h3,.mbtn,#gauges,#toolBox,#prompt,.tb,.chap{font-family:Oswald,Impact,sans-se
 
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:7}
+#hudFx{position:fixed;inset:0;pointer-events:none;z-index:5}
+#hudFx.hidden{display:none}
 #maskFrame{position:absolute;inset:-2%;background:
-  radial-gradient(ellipse 66% 76% at 50% 44%,rgba(0,0,0,0) 60%,rgba(12,12,12,.55) 72%,rgba(6,6,6,.96) 84%),
-  radial-gradient(ellipse 22% 16% at 50% 104%,rgba(8,8,8,.95) 60%,rgba(0,0,0,0) 72%);
+  radial-gradient(ellipse 72% 80% at 50% 46%,rgba(0,0,0,0) 74%,rgba(12,12,12,.3) 84%,rgba(6,6,6,.7) 96%),
+  radial-gradient(ellipse 18% 10% at 50% 104%,rgba(8,8,8,.75) 60%,rgba(0,0,0,0) 72%);
   opacity:0;transition:opacity .6s}
 #maskFrame.on{opacity:1}
+#maskFrame.out.on{opacity:.45}
+@media (orientation:portrait){#maskFrame.on{opacity:.8}#maskFrame.out.on{opacity:.35}}
 #visor{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}
 .tb.wipe{position:fixed;z-index:9;right:calc(14px + var(--safe-r));bottom:calc(166px + var(--safe-b));width:auto;height:40px;border-radius:12px;padding:0 14px;font-size:13px;background:rgba(60,52,44,.75);border-color:#ffd27a;animation:wipePulse 1.6s ease-in-out infinite}
 @keyframes wipePulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,122,.0)}50%{box-shadow:0 0 0 6px rgba(255,210,122,.35)}}
@@ -122,7 +126,9 @@ body.touch #toolBox{bottom:auto;top:calc(160px + var(--safe-t))}
 body.touch #prompt{bottom:calc(170px + var(--safe-b))}
 body.touch #gearSteps{bottom:calc(230px + var(--safe-b))}
 @media (orientation:portrait){
-  #objBox{max-width:58vw;font-size:13px}#objList{font-size:13px}
+  #objBox{max-width:50vw;font-size:13px;box-sizing:border-box}#objList{font-size:13px}
+  /* the tool name sits small under the gauges and wraps, so it never runs over the task list */
+  body.touch #toolBox{max-width:38vw;padding:4px 10px}body.touch #toolBox b{font-size:14px;line-height:1.15}body.touch #toolBox span{font-size:12px}
   #radio{top:auto;bottom:calc(250px + var(--safe-b));width:92vw}
   #gauges{min-width:140px}
   #pauseBtn{right:auto;left:calc(14px + var(--safe-l));top:auto;bottom:calc(60px + var(--safe-b))}

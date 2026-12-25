@@ -39,11 +39,14 @@
 </div>
 
 <!-- HUD -->
-<div id="hud" class="hidden">
+<!-- mask edge, soot and heat tints sit under the touch buttons so they never dim them -->
+<div id="hudFx" class="hidden">
   <canvas id="visor"></canvas>
   <div id="maskFrame"></div>
   <div id="heatVig"></div>
   <div id="hurtVig"></div>
+</div>
+<div id="hud" class="hidden">
   <div id="cross"></div>
   <div id="objBox"><div id="levelName"></div><ul id="objList"></ul></div>
   <div id="gauges">

@@ -578,7 +578,7 @@ export class Game {
   // You see it when you look down, and it casts your shadow. Legs step as you walk and fold when you stay low.
   updateBodyModel() {
     if (!this.bodyModel) {
-      const b = MD.makePerson({ outfit: 'turnout', skin: '#c58c66', height: 1.8, worn: true, build: 1, tools: false });
+      const b = MD.makePerson({ outfit: 'turnout', skin: '#c58c66', height: 1.8, worn: true, build: 1, tools: false, oldBody: true });
       const p = b.parts;
       p.head.visible = false; p.neck.visible = false; p.L.sh.visible = false; p.R.sh.visible = false;
       // regulator hose from the mask down to the pack's waist strap (shown once the mask is on)
