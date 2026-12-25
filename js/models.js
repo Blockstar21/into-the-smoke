@@ -2074,6 +2074,10 @@ export function pose(person, name, t = 0) {
       const hc = ((tt + seed * 2) % 27) / 27, ht = hc > 0.93 ? Math.sin((hc - 0.93) / 0.07 * Math.PI) : 0;
       if (gt > 0) { p.L.sh.rotation.set(-0.7 * gt, 0, 0.15 - 0.5 * gt); p.L.el.rotation.set(-2.0 * gt, 0, 0); p.L.wr.rotation.set(0.3 * gt, 0, 0); p.head.rotation.x = 0.45 * gt; p.head.rotation.y = 0.35 * gt; p.neck.rotation.y = 0; }
       else if (ht > 0 && !person.bottle && !person.pike) { p.R.sh.rotation.set(-2.4 * ht, 0, -0.35 * ht); p.R.el.rotation.set(-1.6 * ht, 0, 0); p.R.wr.rotation.set(0.4 * ht, 0, 0); p.head.rotation.x = -0.08 * ht; }
+      // hot work: now and then the turnout sleeve comes up and drags across the brow from one side to the other to wipe the sweat off, head tipped down into it
+      else if (((tt + seed * 8) % 29) < 1.6 && !person.bottle && !person.pike && !person.board) { const wc = (tt + seed * 8) % 29, e = Math.min(1, Math.sin(wc / 1.6 * Math.PI) * 1.7), sw = Math.min(1, wc / 1.6) * 2 - 1;
+        p.R.sh.rotation.set(-1.55 * e, 0.45 * e, -0.25 * e + sw * 0.22 * e); p.R.el.rotation.set(-2.25 * e, 0, 0); p.R.wr.rotation.set(0.2 * e, 0, 0.3 * e);
+        p.head.rotation.x = 0.22 * e; p.head.rotation.y = -sw * 0.12 * e; p.neck.rotation.y = 0; }
       // before going back in: both gloved hands grab the SCBA shoulder straps at the chest and give them two sharp tugs down to cinch the pack tight, shoulders hitching
       else if (((tt + seed * 6) % 33) < 1.9 && !person.bottle && !person.pike && !person.board) { const sc = (tt + seed * 6) % 33, e = Math.min(1, Math.sin(sc / 1.9 * Math.PI) * 1.8), tug = Math.max(0, Math.sin(sc / 1.9 * Math.PI * 4)) * e;
         p.L.sh.rotation.set(-0.75 * e + 0.12 * tug, 0, 0.12 + 0.08 * e); p.L.el.rotation.set(-1.9 * e + 0.35 * tug, 0, 0); p.L.wr.rotation.set(0.2 * e, 0, -0.2 * e);
