@@ -1,7 +1,7 @@
 // Model builders: people, first-person gear, fire engine, car, furniture and props.
 // Everything is built from rounded, lathed and extruded shapes so nothing reads as a box.
 import * as THREE from 'three';
-import { gfxPatch, foliageFrag } from './gfx.js';
+import { gfxPatch, foliageFrag, MOBILE } from './gfx.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
@@ -2611,7 +2611,14 @@ export function makeEngine(opts = {}) {
 
 export function animateFlashers(engine, t) {
   const f = engine.userData.flashers; if (!f) return;
-  f.forEach((m, i) => { const on = ((t * 3 + (i % 2) * 0.5) % 1) < 0.5; m.material.emissiveIntensity = on ? 3 : 0.15; });
+  f.forEach((m, i) => { const on = ((t * 3 + (i % 2) * 0.5) % 1) < 0.5; m.material.emissiveIntensity = on ? 4 : 0.15; });
+  // the light bar throws pulsing red light onto the street, walls, smoke and people around it (computers only; phones and the Quest keep the glow on the lenses)
+  if (!MOBILE && f.length) {
+    let L = engine.userData.barLight;
+    if (!L) { const c = new THREE.Vector3(); f.forEach(m => c.add(m.position)); c.divideScalar(f.length); c.y += 0.35;
+      L = engine.userData.barLight = new THREE.PointLight('#ff2414', 0, 16, 2); L.position.copy(c); engine.add(L); }
+    const ph = (t * 3) % 1; L.intensity = (ph < 0.5 ? 1 : 0.35) * (6 + Math.sin(t * 40) * 0.8);
+  }
 }
 
 // ---------------------------------------------------------------- car
