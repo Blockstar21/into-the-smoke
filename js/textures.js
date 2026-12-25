@@ -981,7 +981,11 @@ export function helmetWear(color = '#151515') {
     for (let i = 0; i < 14; i++) { const px = r() * S, py = r() * S * 0.5, rad = 10 + r() * 30; const g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, 'rgba(25,20,15,0.3)'); g.addColorStop(1, 'rgba(25,20,15,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
     const rc = canvas(S, S), rx = rc.getContext('2d'); rx.fillStyle = '#404040'; rx.fillRect(0, 0, S, S);
     for (let i = 0; i < 30; i++) { const v = 120 + r() * 100; rx.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; rx.beginPath(); rx.arc(r() * S, r() * S, 6 + r() * 20, 0, Math.PI * 2); rx.fill(); }
-    return { map: toTex(c), roughnessMap: toTex(rc, [1, 1], false) };
+    // relief for the normal map: scratches gouged into the finish and a few shallow dents from knocks
+    const r2 = rng(193), hc = canvas(S, S), hx = hc.getContext('2d'); hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 120; i++) { hx.strokeStyle = `rgba(40,40,40,${0.3 + r2() * 0.4})`; hx.lineWidth = 0.6 + r2() * 0.9; const px = r2() * S, py = r2() * S, a = r2() * Math.PI, l = 6 + r2() * 28; hx.beginPath(); hx.moveTo(px, py); hx.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); hx.stroke(); }
+    for (let i = 0; i < 10; i++) { const px = r2() * S, py = r2() * S, rad = 8 + r2() * 18; const g = hx.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, 'rgba(70,70,70,0.6)'); g.addColorStop(1, 'rgba(128,128,128,0)'); hx.fillStyle = g; hx.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
+    return { map: toTex(c), roughnessMap: toTex(rc, [1, 1], false), normalMap: toTex(heightToNormal(hc, 2.5), [1, 1], false) };
   });
 }
 

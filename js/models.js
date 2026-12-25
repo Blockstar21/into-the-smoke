@@ -2145,7 +2145,7 @@ export function pose(person, name, t = 0) {
 export function makeHelmet(color = '#151515', num = '01', light = false, name = null) {
   const g = new THREE.Group();
   const hw = TX.helmetWear(color);
-  const shell = mat('#ffffff', 0.3, 0.05, { physical: true, map: hw.map, roughnessMap: hw.roughnessMap, clearcoat: 0.8, clearcoatRoughness: 0.25 });
+  const shell = mat('#ffffff', 0.3, 0.05, { physical: true, map: hw.map, roughnessMap: hw.roughnessMap, normalMap: hw.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), clearcoatNormalMap: hw.normalMap, clearcoatNormalScale: new THREE.Vector2(0.45, 0.45), clearcoat: 0.8, clearcoatRoughness: 0.25 });
   // traditional style: dome plus long rear brim
   const dome = mesh(lathe([[0.128, -0.01], [0.13, 0], [0.125, 0.05], [0.1, 0.1], [0.06, 0.125], [0, 0.13]], 32), shell);
   dome.scale.set(1, 1, 1.12); g.add(dome);
