@@ -407,6 +407,16 @@ export function puff() {
 }
 
 // Generic soft glow for lights and lenses.
+// soft dark pool for contact shadows under people: dense in the middle, fading out smoothly
+export function contactShadow() {
+  return make('contact', () => {
+    const s = 64, c = canvas(s, s), x = c.getContext('2d');
+    const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.45, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, s, s);
+    const t = toTex(c, [1, 1], false); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
 export function glow() {
   return make('glow', () => {
     const s = 64, c = canvas(s, s), x = c.getContext('2d');

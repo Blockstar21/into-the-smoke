@@ -97,6 +97,9 @@ function clothFolds(geo, bands, amt = 0.006) {
   geo.computeVertexNormals(); return geo;
 }
 
+const CONTACT_GEO = new THREE.PlaneGeometry(1, 1);
+let contactM = null;
+function contactMat() { return contactM || (contactM = new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: TX.contactShadow(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); }
 export function makePerson(opts = {}) {
   const o = Object.assign({ outfit: 'casual', skin: '#c58c66', hair: '#2b1d14', shirt: '#4a6b8a', pants: '#2d3440', height: 1.78, helmet: '#151515', female: false }, opts);
   const skin = mat(o.skin, 0.55, 0, { physical: true, sheen: 0.35, sheenColor: new THREE.Color('#ffc0a8') });
@@ -1201,6 +1204,8 @@ export function makePerson(opts = {}) {
     parts.neck.children.forEach(c => { if (c !== parts.head) c.scale.y *= 0.82; });
     parts.L.sh.position.x *= 0.92; parts.R.sh.position.x *= 0.92;
   }
+  // ambient occlusion where the feet meet the ground: a soft dark pool, so people sit on the floor instead of floating, even in rooms lit only by fire
+  if (!o.noContact) { const cs = new THREE.Mesh(CONTACT_GEO, contactMat()); cs.rotation.x = -Math.PI / 2; cs.position.y = 0.008; const r = o.height < 1.4 ? 0.55 : 0.8; cs.scale.set(r, r, 1); cs.renderOrder = 1; root.add(cs); parts.contact = cs; cs.userData.r = r; }
   return { group: root, parts, soleGlow, hoodie: root.userData.style === 'hoodie', kid: o.height < 1.4, phone, board, cup, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && o.height >= 1.4, night: !o.day, notebook, stopwatch, hugsToy: !!o.toy, bottle, pike: !!o.pikePole, onCall: !!o.onCall, elder: o.outfit !== 'turnout' && (o.balding || (o.age ?? 0) >= 3 || (o.gray ?? 0) >= 0.5) };
 }
 
@@ -1650,6 +1655,9 @@ export function pose(person, name, t = 0) {
   // light-up trainers flash in bursts as the child shifts about, cycling through the colours
   if (person.soleGlow) { const ph = (t * 1.3) % 3; person.soleGlow.emissiveIntensity = ph < 1 ? (Math.sin(ph * Math.PI * 6) > 0 ? (person.night ? 1.6 : 0.7) : 0.05) : 0.05; person.soleGlow.emissive.setHSL((Math.floor(t * 1.3) * 0.27) % 1, 1, 0.55); }
   const p = person.parts;
+  // the contact shadow follows the hips, spreads under someone lying down and goes away when they're carried
+  if (p.contact) { const c = p.contact, lying = name === 'lie' || name === 'drag', sitting = name === 'sit_curb' || name === 'sit_slump' || name === 'kneel';
+    c.visible = name !== 'held'; const r = c.userData.r * (lying ? 1.7 : sitting ? 1.3 : 1); c.scale.set(r, r, 1); c.position.x = p.hips.position.x; c.position.z = p.hips.position.z; c.material.opacity = 0.55; }
   const reset = g => g.rotation.set(0, 0, 0);
   [p.hips, p.spine, p.neck, p.head, p.L.sh, p.L.el, p.R.sh, p.R.el, p.LL.hp, p.LL.kn, p.RL.hp, p.RL.kn, p.L.wr, p.R.wr, p.LL.an, p.RL.an].forEach(reset);
   p.hips.position.set(0, 0.95, 0);
