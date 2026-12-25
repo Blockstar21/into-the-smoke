@@ -1968,6 +1968,10 @@ export function pose(person, name, t = 0) {
     if (tuck > 0.3) handPose(p.L.wr, [0.1, 0.12, 0.8, 0.85], 0.4);
     if (name === 'point') { const pointing = ((tt * 0.12) % 1) < 0.6; if (pointing) handPose(p.R.wr, [0, 0.95, 1, 1], 0.9); else handPose(p.L.wr, [0.7, 0.75, 0.8, 0.85], 0.6); }
     if (name === 'arms_folded') { handPose(p.L.wr, [0.6, 0.65, 0.7, 0.75], 0.5); handPose(p.R.wr, [0.6, 0.65, 0.7, 0.75], 0.5); }
+    // impatient or anxious with arms folded: now and then the fingers of the top hand drum on the sleeve, one after another from little finger to index
+    if (name === 'arms_folded' && talk < 0.1 && !person.holdHand) { const dc = (tt + seed * 23) % 14; if (dc < 3.2) { const e = Math.min(1, Math.sin(dc / 3.2 * Math.PI) * 2);
+      const c = [0, 1, 2, 3].map(i => 0.65 - 0.5 * e * Math.max(0, Math.sin(tt * 13 - (3 - i) * 0.85)));
+      handPose(p.R.wr, c, 0.5); p.R.wr.rotation.x += Math.max(0, Math.sin(tt * 13)) * 0.06 * e; } }
     if (name === 'frantic') { const o = Math.abs(Math.sin(tt * 3)) * 0.3; handPose(p.L.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); if (((tt * 0.35) % 1) >= 0.45) handPose(p.R.wr, [0, 0.9, 1, 1], 0.8); else handPose(p.R.wr, [0.1 + o, 0.12 + o, 0.15 + o, 0.2 + o], 0.1); }
     if (name === 'wave') handPose(p.R.wr, [0.05, 0.05, 0.08, 0.1], 0.1);
     if (name === 'pump') handPose(p.R.wr, [0.85, 0.9, 0.9, 0.85], 0.6);
