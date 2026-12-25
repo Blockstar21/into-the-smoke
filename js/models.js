@@ -1719,7 +1719,7 @@ export function pose(person, name, t = 0) {
   // the contact shadow stretches out under someone lying down
   { const cs = person.group && person.group.userData.contact; if (cs) { const flat = name === 'lie' || name === 'drag' || name === 'pushup'; cs.scale.set(flat ? 0.58 : 0.62, flat ? 1.9 : 0.48, 1); cs.position.z = flat ? 0.1 : 0; } }
   // the PASS alarm's green lights blink every couple of seconds while the firefighter is moving about
-  if (p.spine.userData.passLed) p.spine.userData.passLed.emissiveIntensity = ((tt * 0.55) % 1) < 0.08 ? 2.6 : 0.15;
+  if (p.spine.userData.passLed) p.spine.userData.passLed.emissiveIntensity = ((tt * 0.55) % 1) < 0.08 ? 5.5 : 0.15;
   // the air mask hanging at a firefighter's chest swings a little as they breathe and move
   if (p.spine.userData.mask) { const mk = p.spine.userData.mask; mk.rotation.z = 0.12 + Math.sin(tt * 1.1) * 0.05 + (p.spine.rotation.z || 0) * -1.2; mk.rotation.x = -0.25 + Math.sin(tt * 1.6) * 0.03; }
   const upright = name === 'stand' || name === 'point' || name === 'arms_folded' || name === 'frantic' || name === 'wave' || name === 'pump' || name === 'comfort' || name === 'tend' || name === 'distress' || name === 'pace' || name === 'hip_carry' || name === 'hold_back';
