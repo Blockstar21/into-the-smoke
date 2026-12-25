@@ -1793,6 +1793,10 @@ export function pose(person, name, t = 0) {
       } else if (v === 1) { // hands on hips
         for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(0.15, 0, sgn * 0.55); S.el.rotation.set(-1.5, 0, 0); S.wr.rotation.set(-0.3, 0, sgn * 0.3); }
         p.spine.rotation.x -= 0.03;
+        // hands on hips, watching it burn: now and then a long heavy sigh, chest filling and shoulders rising, then everything dropping as the breath goes out and the head sags
+        { const sc = (tt + seed * 59) % 13; if (sc < 3.2) { const k = sc / 3.2, inb = k < 0.45 ? Math.sin(k / 0.45 * Math.PI / 2) : Math.cos((k - 0.45) / 0.55 * Math.PI / 2), sag = k > 0.45 ? Math.sin((k - 0.45) / 0.55 * Math.PI) : 0;
+          p.spine.scale.set(1 + 0.025 * inb, 1, 1 + 0.045 * inb); p.L.sh.rotation.z += 0.06 * inb; p.R.sh.rotation.z -= 0.06 * inb; p.spine.rotation.x += -0.04 * inb + 0.05 * sag;
+          p.head.rotation.x += -0.06 * inb + 0.16 * sag; p.hips.position.y += 0.006 * inb - 0.005 * sag; } }
       } else if (v === 2 && person.hoodie) { // hands tucked into the hoodie's front pocket, elbows in, shoulders a little hunched
         for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(-0.28, 0, sgn * 0.12); S.el.rotation.set(-0.95, sgn * 0.55, 0); S.wr.rotation.set(0, 0, sgn * -0.4); }
         p.spine.rotation.x += 0.04; p.head.rotation.x += 0.03;
