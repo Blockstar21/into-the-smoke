@@ -407,6 +407,15 @@ export function puff() {
 }
 
 // Generic soft glow for lights and lenses.
+// soft dark rounded rectangle for the shade under a vehicle, densest under the middle of the body
+export function contactRect() {
+  return make('contactRect', () => {
+    const s = 128, c = canvas(s, s), x = c.getContext('2d');
+    x.fillStyle = 'rgba(255,255,255,1)'; x.shadowColor = 'rgba(255,255,255,1)';
+    for (const [inset, blur, a] of [[22, 18, 0.5], [34, 14, 0.4], [46, 10, 0.35]]) { x.globalAlpha = a; x.shadowBlur = blur; x.beginPath(); if (x.roundRect) x.roundRect(inset, inset, s - inset * 2, s - inset * 2, 14); else x.rect(inset, inset, s - inset * 2, s - inset * 2); x.fill(); }
+    const t = toTex(c, [1, 1], false); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
 // soft dark pool for contact shadows under people: dense in the middle, fading out smoothly
 export function contactShadow() {
   return make('contact', () => {

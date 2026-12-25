@@ -2455,6 +2455,15 @@ export function makeThermalCam() {
 }
 
 // ---------------------------------------------------------------- fire engine
+// ambient occlusion under a vehicle: the ground beneath the body gets little light from the sky or the room, so a soft
+// dark patch sits under it, darkest under the middle, which grounds the truck even where no shadow falls
+function groundShade(g, pad = 0.5, op = 0.6) {
+  const b = new THREE.Box3().setFromObject(g), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: TX.contactRect(), transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(c.x, 0.012, c.z); m.scale.set(sz.x + pad * 2, sz.z + pad * 2, 1); m.renderOrder = 1; g.add(m);
+  return m;
+}
+
 export function makeEngine(opts = {}) {
   const g = new THREE.Group();
   const red = M.engineRed;
@@ -2608,6 +2617,7 @@ export function makeEngine(opts = {}) {
   const scene = rbox(0.4, 0.15, 0.06, 0.05, mat('#ffffff', 0.1, 0, { emissive: '#ffffff', emissiveIntensity: 1.5 })); at(scene, 0, 2.85, -(W / 2 + 0.06)); g.add(scene);
   g.userData.flashers = flashers;
   g.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  groundShade(g);
   return g;
 }
 
@@ -2726,6 +2736,7 @@ export function makeCar(color = '#4b5d6e') {
   const hoodUnder = rbox(1.2, 0.02, 1.5, 0.01, mat('#2a2c2e', 0.8)); hoodUnder.position.set(0.65, -0.03, 0); hood.add(hoodUnder);
   g.userData.hood = hood; g.userData.paint = paint;
   g.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  groundShade(g);
   return g;
 }
 
@@ -2783,6 +2794,7 @@ export function makeAmbulance() {
   };
   for (const [x, z] of [[2.5, 0.92], [2.5, -0.92], [-1.4, 0.95], [-1.4, -0.95]]) { const w = wheel(); at(w, x, 0.41, z); if (z < 0) w.rotation.y = Math.PI; g.add(w); }
   g.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  groundShade(g);
   return g;
 }
 
