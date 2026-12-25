@@ -2003,6 +2003,11 @@ export function pose(person, name, t = 0) {
     p.LL.hp.rotation.set(-1.25, 0, 0.55); p.RL.hp.rotation.set(-1.25, 0, -0.55); p.LL.kn.rotation.x = 1.3; p.RL.kn.rotation.x = 1.3;
     p.R.sh.rotation.set(-1.6, 0, 0.7); p.R.el.rotation.set(-1.4, 0, 0); p.L.sh.rotation.set(-0.5, 0, 0.2); p.L.el.rotation.set(-1.2, 0, 0);
     p.head.rotation.y = -0.6 + Math.sin(tt * 0.5) * 0.25; p.head.rotation.x = 0.05 + br * 0.01;
+    // the toddler's dangling feet kick idly, a thumb goes to the mouth for a while, and when it gets too much the face hides in the parent's shoulder
+    p.LL.kn.rotation.x = 1.3 + Math.max(0, Math.sin(tt * 2.2 + seed)) * 0.35; p.RL.kn.rotation.x = 1.3 + Math.max(0, Math.sin(tt * 1.9 + seed + 2)) * 0.35;
+    { const c = (tt + seed * 3) % 15;
+      if (c < 5) { const k = Math.min(1, Math.sin(c / 5 * Math.PI) * 2.5); p.L.sh.rotation.set(-0.5 - 0.9 * k, 0, 0.2 - 0.1 * k); p.L.el.rotation.set(-1.2 - 1.1 * k, 0, 0); p.L.wr.rotation.set(0, 0, -0.4 * k); p.head.rotation.x += 0.08 * k; }
+      else if (c > 9 && c < 12.5) { const e = Math.sin((c - 9) / 3.5 * Math.PI); p.head.rotation.y = p.head.rotation.y * (1 - e) + 0.5 * e; p.head.rotation.x += 0.3 * e; p.spine.rotation.x = 0.2 * e; } }
   } else if (name === 'pushup') {
     // a recruit doing push-ups at the academy: straight plank, arms pressing up and lowering in a steady rhythm
     const u = 0.5 + 0.5 * Math.sin(tt * 2.6), tilt = 0.12 + 0.2 * u;
