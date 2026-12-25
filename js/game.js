@@ -126,6 +126,12 @@ export class Game {
     // High: a finer shadow map, so the soft shadow edges stay crisp up close; Fast: no skin scattering
     const ms = q > 1 ? 4096 : 2048; if (this.sun.shadow.mapSize.x !== ms) { this.sun.shadow.mapSize.set(ms, ms); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
     GFX.sss.value = q < 1 ? 0 : 1;
+    // High on a computer: your helmet light casts its own soft shadows, so chair legs, door frames and people throw shadows down the beam
+    const hs = q > 1 && !MOBILE;
+    if (this.helmetLight.castShadow !== hs) {
+      this.helmetLight.castShadow = hs; if (this.vm) this.vm.root.traverse(o => { if (o.isMesh) o.castShadow = false; }); const sh = this.helmetLight.shadow; sh.mapSize.set(1024, 1024); sh.bias = -0.0006; sh.normalBias = 0.02; sh.radius = 3; sh.camera.near = 0.2; sh.camera.far = 16;
+      this.scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); });
+    }
     MD.setDetail(q < 1 ? 0.35 : q > 1 ? 1.3 : 1); this.postSlow = false; this.resize(); }
 
   // Glow around flames, lights and hot embers, plus the lens pass. Skipped in VR and on the Fast setting,
