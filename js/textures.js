@@ -407,6 +407,15 @@ export function puff() {
 }
 
 // Generic soft glow for lights and lenses.
+// a fade from dark at the top edge to clear at the bottom, for the shading along the foot of walls
+export function cornerGradient() {
+  return make('cornerGrad', () => {
+    const c = canvas(4, 64), x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 4, 64);
+    const t = toTex(c, [1, 1], false); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  });
+}
 // soft dark rounded rectangle for the shade under a vehicle, densest under the middle of the body
 export function contactRect() {
   return make('contactRect', () => {

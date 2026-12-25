@@ -101,6 +101,11 @@ export class World {
           put(0.018, 0.12, 0.06, 0.009);
           put(0.012, 0.016, 0.124, 0.01);
           put(0.014, 0.018, 0.009, 0.022);
+          // ambient occlusion where wall meets floor: a soft dark band on the floor along the wall, fading out into the room
+          { const am = this.cornerAO || (this.cornerAO = new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: TX.cornerGradient(), transparent: true, opacity: 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+            const st = new THREE.Mesh(new THREE.PlaneGeometry(pl, 0.42), am); st.rotation.order = 'YXZ'; st.rotation.x = -Math.PI / 2;
+            st.rotation.y = alongX ? (s > 0 ? 0 : Math.PI) : (s > 0 ? Math.PI / 2 : -Math.PI / 2);
+            st.position.set(cx + (alongX ? 0 : s * (T / 2 + 0.21)), 0.006, cz + (alongX ? s * (T / 2 + 0.21) : 0)); st.renderOrder = 1; this.root.add(st); }
           // crown moulding where the wall meets the ceiling
           if (pc.y1 === H && H < 3.4) {
             const cr = MD.rbox(alongX ? pl : 0.09, 0.012, alongX ? 0.09 : pl, 0.005, tm, 1); cr.castShadow = false;
