@@ -1175,7 +1175,7 @@ function garmentSpecs(o, info, m, hsh) {
     const cutF = sleeve === 'long' ? wrY + 0.01 : 9;
     const nz = J('neck').z, dip = opt.dip ?? 0.035;
     const neckline = (i) => { const z = pos[i * 3 + 2], x = pos[i * 3]; return collar - Y(i) - dip * smoothstep(nz, nz + 0.08, z) * (1 - smoothstep(0.03, 0.09, Math.abs(x))); };
-    S.push({ key, mat, groups, posPasses: opt.posPasses ?? 6, extra: (geo, on, tri) => clothUV(geo, on, tri, info), sel: () => (i) => { const d = dom[i], y = Y(i); let f = -1; if (d === b('spine')) f = 1; else if (d === b('neck')) f = 1; else if (d === b('hips') || isThigh(d)) f = y - hem; else if (isArmU(d)) f = y - cutU; else if (isArmF(d)) f = y - cutF; if (f > 0 && y > shY - 0.08 && (d === b('spine') || d === b('neck') || isArmU(d))) f = Math.min(f, neckline(i)); return f; },
+    S.push({ key, mat, groups, posPasses: opt.posPasses ?? 10, sink: 0.003, extra: (geo, on, tri) => clothUV(geo, on, tri, info), sel: () => (i) => { const d = dom[i], y = Y(i); let f = -1; if (d === b('spine')) f = 1; else if (d === b('neck')) f = 1; else if (d === b('hips') || isThigh(d)) f = y - hem; else if (isArmU(d)) f = y - cutU; else if (isArmF(d)) f = y - cutF; if (f > 0 && y > shY - 0.08 && (d === b('spine') || d === b('neck') || isArmU(d))) f = Math.min(f, neckline(i)); return f; },
       thick: () => { const tf = tubeFill(info, 'torso' + (opt.hang ? 'H' : ''), (i) => (dom[i] === b('spine') || dom[i] === b('hips') || dom[i] === b('neck') || isArmU(dom[i])) && info.armW[i] < 0.75, J('neck'), new THREE.Vector3(J('hips').x, J('hips').y - 0.35, J('hips').z), 0.025, 20, !!opt.hang, 0.995, opt.cap ?? (opt.hang ? 0.035 : 0.025));
         const afL = tubeFill(info, 'armL' + (opt.hang ? 'H' : ''), (i) => (dom[i] === b('L.sh') || dom[i] === b('L.el')) && info.armW[i] > 0.5, J('L.sh'), J('L.wr'), 0.03, 14, !!opt.hang, 0.985, opt.hang ? 0.05 : 0.02);
         const afR = tubeFill(info, 'armR' + (opt.hang ? 'H' : ''), (i) => (dom[i] === b('R.sh') || dom[i] === b('R.el')) && info.armW[i] > 0.5, J('R.sh'), J('R.wr'), 0.03, 14, !!opt.hang, 0.985, opt.hang ? 0.05 : 0.02);
@@ -1195,8 +1195,8 @@ function garmentSpecs(o, info, m, hsh) {
   const gloves = (key, mat, opt = {}) => { const top = opt.top ?? wrY + 0.05; S.push({ key, mat, sel: () => (i) => { const d = dom[i]; return isHand(d) ? 1 : isArmF(d) ? top - Y(i) : -1; }, thick: () => () => opt.thick ?? 0.003 }); };
   const band = (key, mat, base, y0, y1, extra = 0.003) => { S.push({ key, mat, hides: false, shadow: false, sel: () => (i) => { const y = Y(i); return base(dom[i], y) ? Math.min(y - y0, y1 - y) : -1; }, thick: () => () => extra }); };
   if (kind === 'instructor') {
-    shirt('shirt', m.shirt, { sleeve: 'short', hem: hipY - 0.01, loose: 0.006, hang: true, drape: 0.7 });
-    pants('pants', m.pants, { baggy: 0.004, tube: [0.088, 0.064] });
+    shirt('shirt', m.shirt, o.police ? { sleeve: 'short', hem: hipY - 0.03, loose: 0.002, tuck: true, thick: 0.004 } : { sleeve: 'short', hem: hipY - 0.01, loose: 0.006, hang: true, drape: 0.7 });
+    pants('pants', m.pants, { baggy: 0.004, tube: [0.088, 0.064], thick: o.police ? 0.012 : undefined });
     shoes('boots', m.shoes, { top: ankleY + 0.09, thick: 0.009 });
   } else if (kind === 'recruit') {
     shirt('shirt', m.shirt, { sleeve: 'short', hem: hipY - 0.03, loose: 0.002, tuck: true, thick: 0.004 });
@@ -1228,7 +1228,8 @@ function garmentSpecs(o, info, m, hsh) {
     pants('pants', m.pants, { tube: o.height < 1.4 ? [0.066, 0.05] : o.female ? [0.08, 0.056] : [0.086, 0.062] });
     shoes('shoes', m.shoes, { top: ankleY + 0.04, thick: 0.008 });
   }
-  if (o.vest) S.push({ key: 'vest', mat: m.vest, hides: false, sel: () => (i) => { const d = dom[i], y = Y(i); return (d === b('spine') || (d === b('hips') && y > hipY - 0.02)) && y < shY + 0.02; }, thick: () => () => 0.016 });
+  if (o.police) { band('belt', m.belt, (d) => d === b('hips') || d === b('spine'), waistY - 0.045, waistY - 0.0, 0.022); }
+  if (o.vest || (o.police && o.hiVis)) S.push({ key: 'vest', mat: m.vest, hides: false, posPasses: 12, extra: (geo, on, tri) => clothUV(geo, on, tri, info), sel: () => (i) => { const d = dom[i], y = Y(i); return (d === b('spine') || (d === b('hips') && y > (o.police ? waistY - 0.01 : hipY - 0.02))) && y < shY + 0.02; }, thick: () => { const sh = S.find(q => q.key === 'shirt'); const st = sh ? sh.thick() : () => 0.01; return (i) => st(i) + 0.012; } });
   return S;
 }
 
@@ -1351,6 +1352,8 @@ function makePersonMH(opts) {
   else if (o.outfit === 'pajamas') { mats.shirt = clothMat(o.soot ? '#8a847e' : o.shirt, kid ? 'pj' : female && age < 3 ? 'satin' : 'knit', 65); mats.pants = clothMat(o.soot ? '#8a847e' : o.pants, kid ? 'pj' : 'knit', 66); if (o.robe) mats.robe = clothMat(typeof o.robe === 'string' ? o.robe : '#7a5a6a', 'knit', 69, 8); }
   else { mats.shirt = clothMat(o.shirt, (hsh * 23) % 1 < 0.2 ? 'plaid' : 'knit', 67); mats.pants = /3a|2f|2d|2b/.test(o.pants) ? clothMat('#2f4a6e', 'denim') : clothMat(o.pants, 'twill', 68); mats.shoes = clothMat(['#e8e4dc', '#2a2a2a', '#3a2a20'][Math.floor(hsh * 71) % 3], 'leather'); }
   if (o.vest) mats.vest = clothMat('#c8d82a', 'twill', 72, 8);
+  // a police officer: navy uniform, black duty belt, and a hi-vis vest at night scenes
+  if (o.police) { mats.shirt = clothMat('#1a2540', 'twill', 74); mats.pants = clothMat('#141a2a', 'twill', 75); mats.shoes = clothMat('#0e0e0e', 'leather'); mats.belt = clothMat('#0b0b0b', 'leather'); if (o.hiVis) mats.vest = clothMat('#c8e020', 'twill', 76, 8); }
   const shapeTmp = PPL.bodyShape(k), info = PPL.vertexInfo(shapeTmp);
   const specs = garmentSpecs(o, info, mats, hsh);
   const helmetOn = o.outfit === 'turnout' && !o.helmetOff;
@@ -1391,8 +1394,18 @@ function makePersonMH(opts) {
     const top = B.shape.marks.headTop, hj = B.shape.joints[B.sk.BI.head];
     hm.position.set(0, top.y - hj.y - 0.1, top.z - hj.z - 0.005); head.add(hm);
   }
+  if (o.police) {
+    // peaked cap with a badge, sat on the crown like the helmet
+    const pm = mat('#141a2a', 0.6), cap = new THREE.Group();
+    const crownP = mesh(lathe([[0.1, 0], [0.108, 0.03], [0.125, 0.065], [0.11, 0.075], [0, 0.078]], 24), pm); crownP.scale.z = 1.08; cap.add(crownP);
+    const band2 = mesh(new THREE.CylinderGeometry(0.103, 0.101, 0.03, 24, 1, true), mat('#0a0a0a', 0.4)); band2.position.y = 0.015; band2.scale.z = 1.08; cap.add(band2);
+    const peak = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.005, 20, 1, false, -Math.PI / 2, Math.PI), mat('#050505', 0.15, 0, { physical: true, clearcoat: 1 })); peak.scale.set(1, 1, 0.9); peak.position.set(0, 0.002, 0.075); peak.rotation.x = 0.25; cap.add(peak);
+    const badgeC = mesh(new THREE.CircleGeometry(0.013, 6), mat('#d8c060', 0.3, 1), false); badgeC.position.set(0, 0.045, 0.118); badgeC.rotation.x = -0.2; cap.add(badgeC);
+    const top = B.shape.marks.headTop, hj = B.shape.joints[B.sk.BI.head];
+    cap.position.set(0, top.y - hj.y - 0.055, top.z - hj.z - 0.01); cap.scale.setScalar(0.98); head.add(cap);
+  }
   if (o.outfit === 'turnout') turnoutGear(o, parts, B);
-  if (o.outfit === 'instructor' && o.name && !o.vest) nameTape(o, parts, B);
+  if (o.outfit === 'instructor' && o.name && !o.vest && !o.hiVis) nameTape(o, parts, B);
   const props = addProps(o, parts, root, hsh, 1, sc);
   // soft contact shadow
   if (!o.noContact && !o.worn) { const cs = new THREE.Mesh(CONTACT_GEO, contactMat()); cs.rotation.x = -Math.PI / 2; cs.position.y = 0.006; const r = kid ? 0.42 : 0.6; cs.scale.set(r, r, 1); cs.renderOrder = 1; root.add(cs); parts.contact = cs; cs.userData.r = r; cs.userData.mh = true; root.userData.contact = cs; }

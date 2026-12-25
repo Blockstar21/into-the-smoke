@@ -366,7 +366,7 @@ export function vertexInfo(shape) {
 export function shellGeometry(shape, shapeKey, key, sel, thick, groups = ['body'], extra = null, smoothPasses = 4, opt = {}) {
   const ck = shapeKey + '|shell|' + key;
   if (geoCache.has(ck)) return geoCache.get(ck);
-  const { meta, A } = DATA, n = meta.count, P = shape.pos, N = shape.nrm;
+  const { meta, A } = DATA, n = meta.count, [P, N] = clothBase(shape, shapeKey);
   const pos = new Float32Array(n * 3), on = new Uint8Array(n), f = new Float32Array(n), th = new Float32Array(n);
   for (let i = 0; i < n; i++) { const r = sel(i); f[i] = typeof r === 'number' ? r : (r ? 1 : -1); on[i] = f[i] > 0 ? 1 : 0; }
   for (let i = 0; i < n; i++) th[i] = on[i] ? thick(i) : 0;
@@ -390,7 +390,7 @@ export function shellGeometry(shape, shapeKey, key, sel, thick, groups = ['body'
     for (let pass = 0; pass < opt.posPasses; pass++) { const X2 = new Float64Array(X);
       for (const [o, set] of nb) { if (!has[o] || !inner[o]) continue; let x = 0, y = 0, z = 0, c = 0; for (const q of set) if (has[q]) { x += X[q * 3]; y += X[q * 3 + 1]; z += X[q * 3 + 2]; c++; } if (!c) continue;
         const k = opt.posK ?? 0.5; let nx = X[o * 3] + (x / c - X[o * 3]) * k, ny = X[o * 3 + 1] + (y / c - X[o * 3 + 1]) * k, nz = X[o * 3 + 2] + (z / c - X[o * 3 + 2]) * k;
-        const d = (nx - B[o * 3]) * Nn[o * 3] + (ny - B[o * 3 + 1]) * Nn[o * 3 + 1] + (nz - B[o * 3 + 2]) * Nn[o * 3 + 2], mn = Tm[o] * 0.7;
+        const d = (nx - B[o * 3]) * Nn[o * 3] + (ny - B[o * 3 + 1]) * Nn[o * 3 + 1] + (nz - B[o * 3 + 2]) * Nn[o * 3 + 2], mn = Tm[o] * 0.7 - (opt.sink || 0);
         if (d < mn) { nx += Nn[o * 3] * (mn - d); ny += Nn[o * 3 + 1] * (mn - d); nz += Nn[o * 3 + 2] * (mn - d); }
         X2[o * 3] = nx; X2[o * 3 + 1] = ny; X2[o * 3 + 2] = nz; }
       X.set(X2); }
@@ -431,6 +431,23 @@ export function shellGeometry(shape, shapeKey, key, sel, thick, groups = ['body'
   geo.userData.covered = cov;
   geoCache.set(ck, geo);
   return geo;
+}
+// The surface cloth is laid over: the body with its small detail (nipples, navel, ribs) smoothed away,
+// so a shirt hangs over a chest the way fabric does. Taubin smoothing keeps the size; only the trunk is touched.
+const baseCache = new Map();
+function clothBase(shape, key) {
+  if (baseCache.has(key)) return baseCache.get(key);
+  const { meta, A } = DATA, n = meta.count, orig = A.orig, P = new Float32Array(shape.pos), N = new Float32Array(shape.nrm);
+  const B = meta.bones, trunk = new Set(['spine', 'hips'].map(nm => B.findIndex(b => b.name === nm)));
+  const dom = new Int32Array(n); for (let i = 0; i < n; i++) { let bw = -1, bi = 0; for (let k = 0; k < 4; k++) { const w = A.skinWeight[i * 4 + k]; if (w > bw) { bw = w; bi = A.skinIndex[i * 4 + k]; } } dom[i] = bi; }
+  const nb = new Map(), g = meta.groups.body, link = (a, b) => { const oa = orig[a], ob = orig[b]; if (oa === ob) return; let st = nb.get(oa); if (!st) nb.set(oa, st = new Set()); st.add(ob); };
+  for (let i = g[0]; i < g[0] + g[1]; i += 3) { const a = A.index[i], b = A.index[i + 1], c = A.index[i + 2]; link(a, b); link(b, a); link(b, c); link(c, b); link(a, c); link(c, a); }
+  const X = new Float64Array(65536 * 3), M = new Uint8Array(65536), NN = new Float64Array(65536 * 3);
+  for (let i = 0; i < n; i++) { const o = orig[i]; for (let q = 0; q < 3; q++) { X[o * 3 + q] = P[i * 3 + q]; NN[o * 3 + q] = N[i * 3 + q]; } if (trunk.has(dom[i])) M[o] = 1; }
+  const step = (F, lam) => { const F2 = new Float64Array(F); for (const [o, st] of nb) { if (!M[o]) continue; let x = 0, y = 0, z = 0, c = 0; for (const q of st) { x += F[q * 3]; y += F[q * 3 + 1]; z += F[q * 3 + 2]; c++; } F2[o * 3] += (x / c - F[o * 3]) * lam; F2[o * 3 + 1] += (y / c - F[o * 3 + 1]) * lam; F2[o * 3 + 2] += (z / c - F[o * 3 + 2]) * lam; } F.set(F2); };
+  for (let pass = 0; pass < 10; pass++) { step(X, 0.5); step(X, -0.53); step(NN, 0.5); }
+  for (let i = 0; i < n; i++) { const o = orig[i]; if (!M[o]) continue; const l = Math.hypot(NN[o * 3], NN[o * 3 + 1], NN[o * 3 + 2]) || 1; for (let q = 0; q < 3; q++) { P[i * 3 + q] = X[o * 3 + q]; N[i * 3 + q] = NN[o * 3 + q] / l; } }
+  const r = [P, N]; baseCache.set(key, r); return r;
 }
 // keep only the vertices a garment actually uses: a shirt needs a few thousand of the body's 18,000,
 // and every person on scene carries several garments, so this saves a lot of phone memory
@@ -479,7 +496,7 @@ export function dressBody(k, look, specs) {
   const shape = bodyShape(k), shapeKey = JSON.stringify(k), info = vertexInfo(shape);
   const n = DATA.meta.count, covered = new Uint8Array(n);
   const built = specs.map(s => {
-    const geo = shellGeometry(shape, shapeKey, s.key, s.sel(info), s.thick(info), s.groups || ['body'], s.extra || null, 4, { posPasses: s.posPasses || 0, posK: s.posK, sole: s.sole });
+    const geo = shellGeometry(shape, shapeKey, s.key, s.sel(info), s.thick(info), s.groups || ['body'], s.extra || null, 4, { posPasses: s.posPasses || 0, posK: s.posK, sole: s.sole, sink: s.sink });
     if (s.hides !== false) { const on = geo.userData.covered; for (let i = 0; i < n; i++) if (on[i]) covered[i] = 1; }
     return { s, geo };
   });
