@@ -1799,6 +1799,9 @@ export function pose(person, name, t = 0) {
       } else if (v === 2) { // hands clasped behind the back
         for (const [S, sgn] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(0.45, 0, sgn * 0.12); S.el.rotation.set(-0.7, sgn * -0.5, 0); }
         p.spine.rotation.x -= 0.04; p.head.rotation.x -= 0.03;
+        // waiting it out with hands behind the back: now and then a slow rock up onto the toes and back down onto the heels, a few times over
+        { const rc = (tt + seed * 47) % 15; if (rc < 4.5) { const e = Math.min(1, Math.sin(rc / 4.5 * Math.PI) * 2), r = Math.sin(rc / 4.5 * Math.PI * 6) * e, up = Math.max(0, r), back = Math.max(0, -r);
+          p.hips.position.y += up * 0.03 - back * 0.004; p.LL.an.rotation.x -= up * 0.38 - back * 0.12; p.RL.an.rotation.x -= up * 0.38 - back * 0.12; p.spine.rotation.x += up * 0.03 - back * 0.03; } }
       } else if (v === 3) { // one hand on the belt, weight on that hip
         p.R.sh.rotation.set(0.1, 0, -0.42); p.R.el.rotation.set(-1.2, 0, 0); p.R.wr.rotation.set(-0.4, 0, 0);
         p.hips.position.x += 0.02; p.hips.rotation.z -= 0.03; p.spine.rotation.z += 0.03;
