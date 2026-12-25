@@ -1967,6 +1967,11 @@ export function pose(person, name, t = 0) {
       const hc = (tt + seed * 19) % 17; if (hc < 1.6) { tuck = Math.min(1, Math.sin(hc / 1.6 * Math.PI) * 1.6); const sl = Math.min(1, hc / 1.6) * 0.25;
         p.L.sh.rotation.set(-1.25 * tuck, -0.1 * tuck, 0.5 * tuck + 0.1); p.L.el.rotation.set(-2.3 * tuck, 0, 0); p.L.wr.rotation.set(0.25 * tuck, 0, -0.35 * tuck - sl * tuck);
         p.head.rotation.z = (p.head.rotation.z || 0) - 0.09 * tuck; p.head.rotation.y *= 1 - tuck * 0.6; } }
+    // a bystander hears another siren coming or a shout from behind and turns to look back over the shoulder down the street, body twisting with it, then turns back to the fire
+    if (person.casual && !person.kid && pushG === 0 && yawn === 0 && tuck === 0 && name === 'stand' && talk < 0.3 && !(person.phone && person.phone.visible) && !person.holdHand) {
+      const bc = (tt + seed * 41) % 27; if (bc < 2.8) { const e = Math.min(1, Math.sin(bc / 2.8 * Math.PI) * 1.7), dir = seed * 53 % 1 > 0.5 ? 1 : -1;
+        p.spine.rotation.y += 0.32 * e * dir; p.neck.rotation.y = 0.3 * e * dir; p.head.rotation.y = p.head.rotation.y * (1 - e) + 0.65 * e * dir; p.hips.rotation.y = (p.hips.rotation.y || 0) + 0.1 * e * dir;
+        p.head.rotation.x -= 0.04 * e; } }
     // hands: relaxed curl by default, a pointing finger, fists when arms are folded, open while talking
     const relax = [0.35, 0.42, 0.5, 0.56];
     handPose(p.L.wr, relax, 0.3); handPose(p.R.wr, relax, 0.3);
