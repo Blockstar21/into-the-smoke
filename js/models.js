@@ -2144,6 +2144,11 @@ export function pose(person, name, t = 0) {
           p.L.sh.rotation.set(-0.95 * e, -0.25 * e, 0.32 * e + 0.08); p.L.el.rotation.set(-2.15 * e, 0, 0); p.L.wr.rotation.set(0.2 * e, 0, -0.45 * e);
           p.R.sh.rotation.set(-0.95 * e, 0.25 * e, -0.32 * e - 0.08); p.R.el.rotation.set(-2.15 * e, 0, 0); p.R.wr.rotation.set(0.2 * e, 0, 0.45 * e);
           p.head.rotation.x += (0.08 + w) * e; p.spine.rotation.x += 0.03 * e; person._clasp = e; } else person._clasp = 0; }
+      // a stiff back from standing so long: now and then both hands press into the small of the back and the body arches slowly backward out of the stoop, then settles again
+      if (name === 'stand' && talk < 0.3 && !person._clasp && !person.cup && !person.cold && !person.holdHand && !(person.phone && person.phone.visible) && !person.group.userData.cane) {
+        const bc3 = (tt + seed * 79) % 24; if (bc3 < 3.4) { const e = Math.min(1, Math.sin(bc3 / 3.4 * Math.PI) * 1.9);
+          for (const [S, sg] of [[p.L, 1], [p.R, -1]]) { S.sh.rotation.set(0.55 * e, 0, sg * (0.12 + 0.28 * e)); S.el.rotation.set(-1.55 * e, sg * -0.35 * e, 0); S.wr.rotation.set(-0.4 * e, 0, 0); }
+          p.spine.rotation.x -= 0.24 * e; p.head.rotation.x -= 0.1 * e; p.hips.position.z = (p.hips.position.z || 0) + 0.015 * e; } }
     }
   } else if (name === 'sit_curb') {
     // sitting on the kerb, knees up, elbows on knees and face in the hands, shoulders rising with each slow breath
