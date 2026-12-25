@@ -1102,6 +1102,12 @@ export class Game {
     const haze = Math.max(smokeHere, Math.min(0.8, steamNear / 40));
     this.beam.visible = this.helmetLight.intensity > 0 && haze > 0.1;
     this.beam.material.uniforms.strength.value = Math.min(0.22, haze * 0.2);
+    // fine ash and dust hang in the air: inside your beam the specks catch the light and glint as they drift
+    if (this.beam.visible && this.fx && this.fx.glass && Math.random() < dt * 8) {
+      const ep = this.camera.getWorldPosition(this._ashEye || (this._ashEye = new THREE.Vector3())), fw = this.camera.getWorldDirection(this._ashDir || (this._ashDir = new THREE.Vector3()));
+      const d = 1 + Math.random() * 4, sp = d * 0.3;
+      this.fx.glass.spawn({ pos: ep.clone().addScaledVector(fw, d).add(V((Math.random() - 0.5) * sp, (Math.random() - 0.5) * sp - 0.15, (Math.random() - 0.5) * sp)), vel: V((Math.random() - 0.5) * 0.06, -0.02 - Math.random() * 0.03, (Math.random() - 0.5) * 0.06), life: 2.5 + Math.random() * 1.5, size0: 0.012 + Math.random() * 0.01, size1: 0.01, alpha: 0.45 * Math.min(1, haze * 2), fadeIn: 0.6, fadePow: 2, color: new THREE.Color('#d9d3c8') });
+    }
     // fog from where the eye is
     const room = this.roomOf();
     let target = this.baseFog.d, col = this.baseFog.color.clone();
