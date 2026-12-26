@@ -1159,6 +1159,9 @@ function clothUV(geo, on, tri, info, scale = 1 / 1.4) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv2, 2));
   const w = geo.userData.weld, w2 = new (w.constructor)(m); w2.set(w); add.forEach(([i], j) => { w2[n + j] = w[i]; }); geo.userData.weld = w2;
 }
+// how far forward the trunk's skin reaches at a height (within |x| < halfW), and how far out it reaches to one side
+function frontZ(info, y, halfW) { const p = info.pos; let z = -9; for (let i = 0; i < p.length / 3; i++) { const yy = p[i * 3 + 1]; if (Math.abs(yy - y) < 0.02 && Math.abs(p[i * 3]) < halfW && info.armW[i] < 0.2) z = Math.max(z, p[i * 3 + 2]); } return z > -9 ? z : 0.1; }
+function sideX(info, y, sgn) { const p = info.pos; let x = 0; for (let i = 0; i < p.length / 3; i++) { const yy = p[i * 3 + 1]; if (Math.abs(yy - y) < 0.025 && info.armW[i] < 0.1 && Math.abs(p[i * 3 + 2]) < 0.2) { const v = p[i * 3] * sgn; if (v > x) x = v; } } return x * sgn; }
 function garmentSpecs(o, info, m, hsh) {
   const { dom, BI, J, pos } = info, b = (n) => BI[n];
   const Y = (i) => pos[i * 3 + 1];
@@ -1229,6 +1232,13 @@ function garmentSpecs(o, info, m, hsh) {
     shoes('shoes', m.shoes, { top: ankleY + 0.04, thick: 0.008 });
   }
   if (o.police) { band('belt', m.belt, (d) => d === b('hips') || d === b('spine'), waistY - 0.045, waistY - 0.0, 0.022); }
+  // a crossbody bag strap: a band of webbing on the line from the left shoulder down to the right hip, front and back
+  if (kind === 'casual' && o.height >= 1.4 && (o.bag || o.diaperBag)) {
+    const A = J('L.sh').clone().add(new THREE.Vector3(0.02, 0.06, 0)), Bh = J('RL.hp').clone().add(new THREE.Vector3(0.05, 0, 0)), d = Bh.clone().sub(A), nrm = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1)).normalize(), half = o.diaperBag ? 0.024 : 0.013;
+    S.push({ key: 'strap', mat: m.bag, hides: false, sel: () => (i) => { const dd = dom[i], y = Y(i); if (!(dd === b('spine') || dd === b('hips') || dd === b('neck') || dd === b('L.sh'))) return -1; if (y < Bh.y - 0.06 || y > A.y + 0.04) return -1; const q = (pos[i * 3] - A.x) * nrm.x + (pos[i * 3 + 1] - A.y) * nrm.y + (pos[i * 3 + 2] - A.z) * nrm.z; return half - Math.abs(q); },
+      thick: () => { const sh = S.find(q => q.key === 'shirt'); const st = sh ? sh.thick() : () => 0.008; return (i) => st(i) + 0.006; } });
+    S.bagAt = { x: Bh.x + 0.03, y: Bh.y + 0.02 };
+  }
   if (o.vest || (o.police && o.hiVis)) S.push({ key: 'vest', mat: m.vest, hides: false, posPasses: 12, extra: (geo, on, tri) => clothUV(geo, on, tri, info), sel: () => (i) => { const d = dom[i], y = Y(i); return (d === b('spine') || (d === b('hips') && y > (o.police ? waistY - 0.01 : hipY - 0.02))) && y < shY + 0.02; }, thick: () => { const sh = S.find(q => q.key === 'shirt'); const st = sh ? sh.thick() : () => 0.01; return (i) => st(i) + 0.012; } });
   return S;
 }
@@ -1241,13 +1251,13 @@ function hairSpec(o, info, style, colorHex) {
   const earTop = hc.y + 0.065;
   let headTop = -9; for (let i = 0; i < scalp.length; i++) if (scalp[i] > 120) headTop = Math.max(headTop, pos[i * 3 + 1]);
   // how far above the front hairline a vertex sits (1 well above it, 0 at it); the hair thins and fades to it
-  const frontK = (i) => { const x = Math.abs(pos[i * 3] - hc.x), y = pos[i * 3 + 1], zf = pos[i * 3 + 2] - hc.z; if (zf <= 0.02) return 1; const fl = headTop - 0.07 + 0.014 * smoothstep(0.015, 0.055, x), w = smoothstep(0.02, 0.06, zf); return 1 - w + w * smoothstep(fl, fl + 0.035, y); };
-  const th = { short: [0.004, 0.012], curly: [0.007, 0.02], tail: [0.004, 0.009], bun: [0.004, 0.009], loose: [0.006, 0.012], balding: [0.003, 0.004], buzz: [0.0015, 0.002] }[style] || [0.004, 0.01];
-  const mat = new THREE.MeshStandardMaterial({ map: PPL.hairTexture(colorHex, style === 'curly'), roughness: 0.55, vertexColors: true, alphaHash: true, side: THREE.FrontSide });
+  const frontK = (i) => { const x = Math.abs(pos[i * 3] - hc.x), y = pos[i * 3 + 1], zf = pos[i * 3 + 2] - hc.z; if (zf <= 0.02) return 1; const fl = headTop - 0.068 + 0.01 * smoothstep(0.015, 0.045, x) - 0.06 * smoothstep(0.045, 0.075, x), w = smoothstep(0.02, 0.06, zf); return 1 - w + w * smoothstep(fl, fl + 0.035, y); };
+  const th = { short: [0.006, 0.022], medium: [0.008, 0.03], curly: [0.01, 0.03], tail: [0.005, 0.014], bun: [0.005, 0.014], loose: [0.007, 0.018], balding: [0.003, 0.004], buzz: [0.0015, 0.003] }[style] || [0.005, 0.015];
+  const mat = new THREE.MeshStandardMaterial({ map: PPL.hairTexture(colorHex, style === 'curly'), roughness: 0.78, vertexColors: true, alphaHash: true, side: THREE.FrontSide });
   mat.color.set('#ffffff');
-  return { key: 'hair-' + style, mat, groups: ['head', 'body'], hides: false, sel: () => (i) => { const x = Math.abs(pos[i * 3] - hc.x), y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (style === 'balding' && y > top - 0.025 && z > -0.06) return -1; const earZone = (x - (hw - 0.012)) * 40 + (earTop - y) * 40 + (0.045 - Math.abs(z - hc.z)) * 40; const zf = z - hc.z, fl = headTop - 0.07 + 0.014 * smoothstep(0.015, 0.055, x), front = zf > 0.02 ? (y - fl) * 12 * smoothstep(0.02, 0.06, zf) + (1 - smoothstep(0.02, 0.06, zf)) : 1; return Math.min(scalp[i] / 255 - (style === 'loose' || style === 'tail' || style === 'bun' ? 0.2 : 0.3), front, earZone > 0 ? -Math.min(1, earZone) * 0.3 : 1); },
-    thick: () => (i) => (th[0] + (th[1] - th[0]) * smoothstep(top - 0.08, top - 0.01, pos[i * 3 + 1])) * smoothstep(0.16, 0.9, scalp[i] / 255) * (0.15 + 0.85 * frontK(i)),
-    extra: (geo, on) => { const n = on.length, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = 1; const sv = scalp[i] / 255, rag = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1; const fk = frontK(i), edge = Math.min(smoothstep(0.22, 0.75, sv), smoothstep(0, 0.8, fk)); c[i * 4 + 3] = Math.pow(edge, 1.4) * (edge > 0.98 ? 1 : 0.5 + 0.5 * rag); } geo.setAttribute('color', new THREE.BufferAttribute(c, 4)); } };
+  return { key: 'hair-' + style, mat, groups: ['head', 'body'], hides: false, sel: () => (i) => { const x = Math.abs(pos[i * 3] - hc.x), y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (style === 'balding' && y > top - 0.025 && z > -0.06) return -1; const earZone = (x - (hw - 0.008)) * 40 + (earTop - 0.022 - y) * 40 + (0.035 - Math.abs(z - hc.z)) * 40; const zf = z - hc.z, fl = headTop - 0.068 + 0.01 * smoothstep(0.015, 0.045, x) - 0.06 * smoothstep(0.045, 0.075, x), front = zf > 0.02 ? (y - fl) * 12 * smoothstep(0.02, 0.06, zf) + (1 - smoothstep(0.02, 0.06, zf)) : 1; return Math.min(scalp[i] / 255 - (style === 'buzz' || style === 'balding' ? 0.3 : 0.04), front, earZone > 0 ? -Math.min(1, earZone) * 0.3 : 1); },
+    thick: () => (i) => (th[0] + (th[1] - th[0]) * smoothstep(top - 0.08, top - 0.01, pos[i * 3 + 1])) * smoothstep(0.04, 0.7, scalp[i] / 255) * (0.15 + 0.85 * frontK(i)),
+    extra: (geo, on) => { const n = on.length, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = 1; const sv = scalp[i] / 255, rag = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1; const fk = frontK(i), edge = Math.min(smoothstep(0.04, 0.18, sv), smoothstep(0, 0.45, fk)); c[i * 4 + 3] = Math.min(1, Math.pow(edge, 0.6) * 1.15) * (edge > 0.45 ? 1 : 0.55 + 0.45 * rag); } geo.setAttribute('color', new THREE.BufferAttribute(c, 4)); } };
 }
 
 
@@ -1321,7 +1331,7 @@ function hairExtras(o, style, B, hex, parts) {
 }
 
 function makePersonMH(opts) {
-  const o = Object.assign({ outfit: 'casual', skin: '#c58c66', hair: '#2b1d14', shirt: '#4a6b8a', pants: '#2d3440', height: 1.78, helmet: '#151515', female: false }, opts);
+  let o = Object.assign({ outfit: 'casual', skin: '#c58c66', hair: '#2b1d14', shirt: '#4a6b8a', pants: '#2d3440', height: 1.78, helmet: '#151515', female: false }, opts);
   const hsh = personHash(o);
   const kid = o.height < 1.4, female = !!o.female;
   const age = o.age ?? (kid ? 0 : 1);
@@ -1341,7 +1351,7 @@ function makePersonMH(opts) {
   const k = { d, height: Math.round(o.height * 50) / 50 };
   // colours and face
   const hairHex = o.gray ? '#' + new THREE.Color(o.hair).lerp(new THREE.Color('#c8c4bc'), Math.min(1, o.gray)).getHexString() : o.hair;
-  const mStyle = female ? null : (o.balding ? 'balding' : o.hairStyle ?? (o.outfit === 'recruit' ? 'buzz' : ['short', 'short', 'buzz', 'curly'][Math.floor(hsh * 997) % 4]));
+  const mStyle = female ? null : (o.balding ? 'balding' : o.hairStyle ?? (o.outfit === 'recruit' ? 'buzz' : ['short', 'medium', 'buzz', 'curly', 'medium'][Math.floor(hsh * 997) % 5]));
   const fStyle = !female ? null : o.hairStyle ?? (o.outfit === 'turnout' || o.outfit === 'recruit' ? 'bun' : ['tail', 'bun', 'loose'][Math.floor(hsh * 991) % 3]);
   const style = kid && !female ? 'short' : (female ? fStyle : mStyle);
   const beard = female || kid ? 'none' : (o.beard === true ? 'full' : o.beard || (age >= 1 ? ['shadow', 'stubble', 'none', 'shadow', 'full', 'none'][Math.floor(hsh * 613) % 6] : 'none'));
@@ -1355,6 +1365,7 @@ function makePersonMH(opts) {
   else if (o.outfit === 'pajamas') { mats.shirt = clothMat(o.soot ? '#8a847e' : o.shirt, kid ? 'pj' : female && age < 3 ? 'satin' : 'knit', 65); mats.pants = clothMat(o.soot ? '#8a847e' : o.pants, kid ? 'pj' : 'knit', 66); if (o.robe) mats.robe = clothMat(typeof o.robe === 'string' ? o.robe : '#7a5a6a', 'knit', 69, 8); }
   else { mats.shirt = clothMat(o.shirt, (hsh * 23) % 1 < 0.2 ? 'plaid' : 'knit', 67); mats.pants = /3a|2f|2d|2b/.test(o.pants) ? clothMat('#2f4a6e', 'denim') : clothMat(o.pants, 'twill', 68); mats.shoes = clothMat(['#e8e4dc', '#2a2a2a', '#3a2a20'][Math.floor(hsh * 71) % 3], 'leather'); }
   if (o.vest) mats.vest = clothMat('#c8d82a', 'twill', 72, 8);
+  const wantBag = o.outfit === 'casual' && o.height >= 1.4 && (o.bag ?? (hsh >= 0.3 && hsh <= 0.45)); if (wantBag || o.diaperBag) { o = Object.assign({}, o, { bag: wantBag && !o.diaperBag }); mats.bag = clothMat(o.diaperBag ? (typeof o.diaperBag === 'string' ? o.diaperBag : '#9ab8c8') : hsh > 0.37 ? '#3a2a1e' : '#2a2e34', 'leather'); }
   // a police officer: navy uniform, black duty belt, and a hi-vis vest at night scenes
   if (o.police) { mats.shirt = clothMat('#1a2540', 'twill', 74); mats.pants = clothMat('#141a2a', 'twill', 75); mats.shoes = clothMat('#0e0e0e', 'leather'); mats.belt = clothMat('#0b0b0b', 'leather'); if (o.hiVis) mats.vest = clothMat('#c8e020', 'twill', 76, 8); }
   const shapeTmp = PPL.bodyShape(k), info = PPL.vertexInfo(shapeTmp);
@@ -1406,6 +1417,27 @@ function makePersonMH(opts) {
     const badgeC = mesh(new THREE.CircleGeometry(0.013, 6), mat('#d8c060', 0.3, 1), false); badgeC.position.set(0, 0.045, 0.118); badgeC.rotation.x = -0.2; cap.add(badgeC);
     const top = B.shape.marks.headTop, hj = B.shape.joints[B.sk.BI.head];
     cap.position.set(0, top.y - hj.y - 0.055, top.z - hj.z - 0.01); cap.scale.setScalar(0.98); head.add(cap);
+    // body-worn camera at mid chest and a shoulder mic, sat on the shirt's surface
+    const sj = B.shape.joints[B.sk.BI.spine], ch = B.shape.marks.chest, fz = frontZ(info, ch.y - 0.06, 0.03) + 0.016;
+    const camG = new THREE.Group(); camG.position.set(0, ch.y - 0.06 - sj.y, fz - sj.z); spine.add(camG);
+    const camB = mesh(new THREE.CapsuleGeometry(0.018, 0.035, 4, 10), mat('#141414', 0.45)); camB.scale.z = 0.55; camG.add(camB);
+    const lensC = mesh(new THREE.CircleGeometry(0.009, 16), new THREE.MeshPhysicalMaterial({ color: '#0a0e18', roughness: 0.05, clearcoat: 1, metalness: 0.4 }), false); lensC.position.set(0, 0.01, 0.0105); camG.add(lensC);
+    const led = mesh(new THREE.SphereGeometry(0.0025, 6, 4), new THREE.MeshBasicMaterial({ color: '#ff2020' }), false); led.position.set(0.011, 0.026, 0.009); camG.add(led);
+    const shY2 = B.shape.joints[B.sk.BI['L.sh']].y, mz = frontZ(info, shY2 - 0.03, 0.12) + 0.012;
+    const micP = capsule(0.008, 0.03, mat('#141414', 0.5), 8); micP.position.set(-0.12, shY2 - 0.03 - sj.y, mz - sj.z); micP.rotation.x = 0.3; spine.add(micP);
+    // a long black flashlight hangs head-down from the duty belt on the left hip
+    const hj2 = B.shape.joints[B.sk.BI.hips], wy = B.shape.joints[B.sk.BI.spine].y - 0.01, hx = sideX(info, wy, -1) - 0.02;
+    const fl = new THREE.Group(); fl.position.set(hx, wy - hj2.y, 0.02); hips.add(fl);
+    const ring = mesh(new THREE.TorusGeometry(0.022, 0.005, 5, 14), mat('#101010', 0.4)); ring.rotation.x = Math.PI / 2; fl.add(ring);
+    const tube = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 12), mat('#141414', 0.35, 0.5)); tube.position.y = -0.08; fl.add(tube);
+    const headF = mesh(new THREE.CylinderGeometry(0.019, 0.016, 0.05, 14), mat('#1a1a1a', 0.3, 0.6)); headF.position.y = -0.215; fl.add(headF);
+  }
+  if (specs.bagAt && (o.bag || o.diaperBag)) {
+    // the bag itself hangs at the right hip where the strap ends
+    const hj2 = B.shape.joints[B.sk.BI.hips], bx = Math.max(specs.bagAt.x, sideX(info, specs.bagAt.y, 1) + 0.03);
+    const bagG = new THREE.Group(); bagG.position.set(bx, specs.bagAt.y - hj2.y - 0.02, 0.02); bagG.rotation.y = 1.2; hips.add(bagG);
+    if (o.diaperBag) { const body2 = mesh(new THREE.CapsuleGeometry(0.075, 0.1, 6, 14), mats.bag); body2.rotation.z = Math.PI / 2; body2.scale.set(1, 1, 0.55); bagG.add(body2); }
+    else { const pouch = sphere(0.075, mats.bag, 18, 12); pouch.scale.set(1.0, 0.8, 0.38); bagG.add(pouch); const zip = mesh(new THREE.TorusGeometry(0.07, 0.0016, 3, 20, Math.PI * 0.8), mat('#b8b8b0', 0.3, 0.9)); zip.rotation.set(0, 0, Math.PI * 0.1); zip.position.set(0, 0.005, 0.03); zip.scale.set(1, 0.55, 1); bagG.add(zip); }
   }
   if (o.outfit === 'turnout') turnoutGear(o, parts, B);
   // reflective stripe round each trouser leg: a ring on the shin, sized to the trouser tube there
@@ -1421,7 +1453,7 @@ function makePersonMH(opts) {
   for (const [S, sg] of [[parts.L, 1], [parts.R, -1]]) for (const c of [...S.wr.children]) { if (c.isBone) continue; const g = new THREE.Group(); g.rotation.y = sg * Math.PI / 2; S.wr.remove(c); g.add(c); S.wr.add(g); }
   // a clipboard is carried down at the side, gripped by its top edge, sheet facing out
   if (props.board) { props.board.parent.rotation.set(0, 0, 0); props.board.position.set(-0.01, -0.225, 0.03); props.board.rotation.set(0, -Math.PI / 2 - 0.55, 0.06); }
-  if (props.notebook) { props.notebook.parent.rotation.set(0, 0, 0); props.notebook.position.set(0.03, -0.085, 0.03); props.notebook.rotation.set(-0.3, Math.PI / 2, 0); }
+  if (props.notebook) { props.notebook.parent.rotation.set(0, 0, 0); props.notebook.position.set(0.03, -0.085, 0.03); props.notebook.rotation.set(Math.PI / 2, 0, 0); props.notebook.scale.setScalar(1.25); }
   // soft contact shadow
   if (!o.noContact && !o.worn) { const cs = new THREE.Mesh(CONTACT_GEO, contactMat()); cs.rotation.x = -Math.PI / 2; cs.position.y = 0.006; const r = kid ? 0.42 : 0.6; cs.scale.set(r, r, 1); cs.renderOrder = 1; root.add(cs); parts.contact = cs; cs.userData.r = r; cs.userData.mh = true; root.userData.contact = cs; }
   const person = Object.assign({ group: root, parts, soleGlow: null, hoodie: false, kid, cold: o.outfit === 'pajamas' && !o.soot, casual: o.outfit === 'casual' && !kid, night: !o.day, hugsToy: !!o.toy, pike: !!o.pikePole, onCall: !!o.onCall, elder: o.outfit !== 'turnout' && elder }, props);
@@ -1472,10 +1504,10 @@ const ST = {
   clasp: { L: [[-0.12, 0, 0.16], [-1.05, 0.95, 0], [0, 0, 0.1]], f: [0.45, 0.5, 0.55, 0.6], th: 0.4 },
   folded: { L: [[-0.32, 0, 0.16], [-1.62, 1.2, 0], [0, 0, -0.2]], R: [[-0.22, 0, -0.14], [-1.5, -1.28, 0], [0, 0, 0.2]], f: [0.5, 0.55, 0.6, 0.65], th: 0.3 },
   tablet: { L: [[0.06, 0, -0.16], [-0.24, 0.1, 0], [0, 0, 0]], R: [[0.05, 0, 0.06], [-0.25, -0.15, 0], [0, 0, 0]], fL: [0.75, 0.8, 0.85, 0.9], f: [0.22, 0.3, 0.36, 0.42], th: 0.2 },
-  notes: { L: [[-0.2, 0, 0.12], [-1.25, 0.9, 0], [0, 0, 0.1]], R: [[-0.22, 0, -0.1], [-1.3, -0.8, 0], [0, 0, 0.1]], fL: [0.35, 0.4, 0.45, 0.5], f: [0.55, 0.75, 0.85, 0.9], th: 0.5 },
+  notes: { L: [[-0.35, 0, 0.05], [-1.5, 0.3, 0], [0, -1.4, 0]], R: [[-0.22, 0, -0.1], [-1.3, -0.8, 0], [0, 0, 0.1]], fL: [0.35, 0.4, 0.45, 0.5], f: [0.55, 0.75, 0.85, 0.9], th: 0.5 },
   phone: { L: [[0.05, 0, -0.06], [-0.22, 0.15, 0], [0, 0, 0]], R: [[-0.45, 0, -0.08], [-1.55, -0.75, 0], [0.2, 0, 0]], f: [0.6, 0.65, 0.7, 0.75], th: 0.5 },
-  point: { L: [[0.05, 0, -0.06], [-0.22, 0.15, 0], [0, 0, 0]], R: [[-1.4, 0, -0.12], [-0.12, 0, 0], [0, 0, 0]], fR: [0, 0.95, 1, 1], f: [0.22, 0.3, 0.36, 0.42], th: 0.6 },
-  hold_back: { L: [[-1.05, 0, -0.25], [-0.45, 0, 0], [0.9, 0, 0]], f: [0.05, 0.05, 0.08, 0.1], th: 0 },
+  point: { L: [[0.05, 0, -0.06], [-0.22, 0.15, 0], [0, 0, 0]], R: [[-1.45, 0, 0.08], [-0.1, 0, 0], [0, 0, 0]], fR: [0, 0.95, 1, 1], f: [0.22, 0.3, 0.36, 0.42], th: 0.6 },
+  hold_back: { L: [[-1.25, 0, 0.12], [-0.3, 0.15, 0], [-0.85, 0, 0]], f: [0.05, 0.05, 0.08, 0.1], th: 0 },
   frantic: { L: [[-0.45, 0, 0.22], [-1.6, 0.95, 0], [0, 0, 0.1]], f: [0.5, 0.55, 0.6, 0.65], th: 0.4 },
   sit: { L: [[-0.7, 0, 0.12], [-0.75, 0.45, 0], [0.25, 0, 0]], f: [0.3, 0.35, 0.4, 0.45], th: 0.3 },
   pump: { L: [[0.05, 0, -0.06], [-0.22, 0.15, 0], [0, 0, 0]], R: [[-0.85, 0, 0.12], [-0.6, -0.3, 0], [0, 0, 0]], fR: [0.6, 0.65, 0.7, 0.7], f: [0.22, 0.3, 0.36, 0.42], th: 0.4 },
@@ -1511,6 +1543,8 @@ function armsMH(person, name, t) {
       p.R.el.rotation.x = p.R.el.rotation.x * (1 - talk) + (-1.25 + g) * talk; p.R.el.rotation.y = p.R.el.rotation.y * (1 - talk) + (-0.35 + g * 0.5) * talk; p.R.wr.rotation.set(0, -0.6 * talk, g * 0.4 * talk); }
     handPose(p.L.wr, d.fL || d.f, d.th); handPose(p.R.wr, d.fR || d.f, d.th);
     if (st === 'phone' && p.head) p.head.rotation.x = Math.max(p.head.rotation.x, 0.32);
+    // pointing and holding people back face straight ahead: no torso twist, head looks where the hand goes
+    if (st === 'point' || st === 'hold_back') { p.spine.rotation.y = 0; p.spine.rotation.z = 0; p.hips.rotation.y = 0; if (p.head) { p.head.rotation.y = st === 'point' ? -0.15 : 0; p.head.rotation.x = 0.02; } if (p.neck) p.neck.rotation.set(0, 0, 0); }
     if (person.phone) person.phone.visible = st === 'phone';
     if (person.cup) person.cup.visible = false;
     if (person.stopwatch) person.stopwatch.visible = st !== 'phone';
@@ -1537,9 +1571,9 @@ function poseMH(person, name, t) {
   inf[dict.mouth] = Math.max(open, gasp) * 0.45;
   // a relaxed resting face: corners of the mouth eased up a touch, brows soft; worried people lift the inner brows
   const worried = name === 'frantic' || name === 'distress' || name === 'lie' || name === 'drag' || name === 'held' || person.cold;
-  const mood = 0.18 + (Math.abs(Math.sin(seed * 7.13)) % 1) * 0.3;
+  const mood = 0.28 + (Math.abs(Math.sin(seed * 7.13)) % 1) * 0.22;
   if (dict.smile !== undefined) inf[dict.smile] = worried ? 0 : mood * (1 - talk * 0.5);
-  if (dict.browsUp !== undefined) inf[dict.browsUp] = worried ? 0.1 : 0.22 + Math.sin(tt * 0.37) * 0.06 + talk * 0.15 * Math.max(0, Math.sin(tt * 1.9));
+  if (dict.browsUp !== undefined) inf[dict.browsUp] = worried ? 0.1 : 0.1 + Math.sin(tt * 0.37) * 0.05 + talk * 0.15 * Math.max(0, Math.sin(tt * 1.9));
   if (dict.browsIn !== undefined) inf[dict.browsIn] = worried ? 0.75 : 0;
   const sacc = Math.floor(tt * 0.7), jx = Math.sin(sacc * 12.9898) * 0.25, jy = Math.sin(sacc * 78.233) * 0.12;
   const lk = person.look ?? null;

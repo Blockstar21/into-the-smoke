@@ -668,6 +668,12 @@ export class Game {
     GFX.time.value = (GFX.time.value + dt) % 1000;
     if (this.gfxRevert) { this.gfxRevert = false; revertAll(this.scene); if (this.refl) { this.refl = null; } }
     if (this.W) this.updateGfx(dt);
+    // on a phone held upright the view is narrow, so the hands and tools are drawn closer to the middle
+    // (only for this frame's picture; the game keeps their real places)
+    const vmKids = this.vm && this.camera.aspect < 0.95 && !this.xr.session ? this.vm.root.children : null, vmK = Math.max(this.P && this.P.tool === 'hands' ? 0.62 : 0.35, Math.min(1, this.camera.aspect * 0.8)), vmY = (1 - vmK) * 0.08;
+    if (vmKids) { for (const c of vmKids) { c.userData.px = c.position.x; c.userData.py = c.position.y; c.userData.rz = c.rotation.z; c.position.x *= vmK; c.position.y -= vmY; }
+      // the axe and halligan stand more upright so their heads stay in the narrow view
+      this.vm.axe.rotation.z += 0.4 * (1 - vmK); this.vm.halligan.rotation.z -= 0.3 * (1 - vmK); }
     if (this.W) {
       if (this.usePost()) {
         try {
@@ -684,6 +690,7 @@ export class Game {
         } catch (e) { console.warn('post effects failed, using plain rendering', e); this.postBroken = true; this.renderer.setRenderTarget(null); this.renderer.render(this.scene, this.camera); }
       } else this.renderer.render(this.scene, this.camera);
     }
+    if (vmKids) for (const c of vmKids) { c.position.x = c.userData.px; c.position.y = c.userData.py; c.rotation.z = c.userData.rz; }
     this.perf(dt);
   }
   perf(dt) {
