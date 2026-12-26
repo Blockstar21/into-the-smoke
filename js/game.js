@@ -86,6 +86,8 @@ export class Game {
     this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.03;
     const sc = this.sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 120;
     this.scene.add(this.sun); this.scene.add(this.sun.target);
+    // daylight bounce: soft light from the side away from the sun, so the shaded sides of people and walls keep their detail
+    this.fill = new THREE.DirectionalLight('#c8d6e8', 0); this.scene.add(this.fill);
     this.helmetLight = new THREE.SpotLight('#fff6e6', 0, 16, 0.42, 0.55, 1.4);
     this.helmetLight.position.set(0.1, 0.12, 0); this.camera.add(this.helmetLight); this.camera.add(this.helmetLight.target);
     this.helmetLight.target.position.set(0, -0.6, -5);
@@ -248,6 +250,7 @@ export class Game {
       this.baseFog = { color: new THREE.Color('#0b0d12'), d: 0.018 };
       this.renderer.toneMappingExposure = 1.15;
       this.scene.environment = null;
+      if (this.fill) this.fill.intensity = 0;
     } else {
       this.skyU.top.value.set('#5d86b5'); this.skyU.mid.value.set('#c9d6e0'); this.skyU.bot.value.set('#6f6a60'); this.skyU.stars.value = 0;
       this.hemi.color.set('#d6e2ee'); this.hemi.groundColor.set('#5a5246'); this.hemi.intensity = o.ambient ?? 0.7;
@@ -255,6 +258,7 @@ export class Game {
       this.baseFog = { color: new THREE.Color('#b8c2c8'), d: o.indoor ? 0.004 : 0.006 };
       this.renderer.toneMappingExposure = 1.0;
       this.scene.environment = this.envTex;
+      if (this.fill) { this.fill.position.set(-25, 12, -18); this.fill.intensity = o.indoor ? 0.3 : 0.9; }
     }
     this.helmetLight.intensity = night || o.indoor ? 26 : 0;
     this.fog.color.copy(this.baseFog.color); this.fog.density = this.baseFog.d;
@@ -624,6 +628,8 @@ export class Game {
   // Rim light colour and strength follow the scene: warm near flames, cool at night, gentle in daylight, stronger in smoke
   // so people's outlines read. Puddle ripples settle, and the puddle reflection renders when there are puddles to show it.
   updateGfx(dt) {
+    // the helmet light comes on whenever you are inside a building, day missions included, so dark smoky rooms are never pitch black
+    if (this.W && this.P && !this.preview) { const inside = this.night || this.indoor || !!(this.W.roomAt && this.W.roomAt(this.P.pos.x, this.P.pos.z)); const want = inside ? 26 : 0; this.helmetLight.intensity += (want - this.helmetLight.intensity) * Math.min(1, dt * 4); if (this.helmetLight.intensity < 0.05) this.helmetLight.intensity = 0; }
     const room = this.roomOf ? this.roomOf() : null, smoke = room ? room.smoke || 0 : 0;
     let burning = 0; if (this.fx && this.fx.fires) for (const f of this.fx.fires) if (!f.out && !f.hidden) burning = Math.max(burning, f.intensity || 0);
     const target = this.night ? 0.2 : 0.11;
@@ -673,7 +679,7 @@ export class Game {
     const vmKids = this.vm && this.camera.aspect < 0.95 && !this.xr.session ? this.vm.root.children : null, vmK = Math.max(this.P && this.P.tool === 'hands' ? 0.62 : 0.35, Math.min(1, this.camera.aspect * 0.8)), vmY = (1 - vmK) * 0.08;
     if (vmKids) { for (const c of vmKids) { c.userData.px = c.position.x; c.userData.py = c.position.y; c.userData.rz = c.rotation.z; c.position.x *= vmK; c.position.y -= vmY; }
       // the axe and halligan stand more upright so their heads stay in the narrow view
-      this.vm.axe.rotation.z += 0.4 * (1 - vmK); this.vm.halligan.rotation.z -= 0.3 * (1 - vmK); }
+      this.vm.axe.rotation.z += 0.22 * (1 - vmK); this.vm.axe.position.x -= 0.1 * (1 - vmK); this.vm.right.position.x -= 0.1 * (1 - vmK); this.vm.halligan.rotation.z -= 0.3 * (1 - vmK); }
     if (this.W) {
       if (this.usePost()) {
         try {

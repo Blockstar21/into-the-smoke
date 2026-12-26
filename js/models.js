@@ -1161,6 +1161,7 @@ function clothUV(geo, on, tri, info, scale = 1 / 1.4) {
 }
 // how far forward the trunk's skin reaches at a height (within |x| < halfW), and how far out it reaches to one side
 function frontZ(info, y, halfW) { const p = info.pos; let z = -9; for (let i = 0; i < p.length / 3; i++) { const yy = p[i * 3 + 1]; if (Math.abs(yy - y) < 0.02 && Math.abs(p[i * 3]) < halfW && info.armW[i] < 0.2) z = Math.max(z, p[i * 3 + 2]); } return z > -9 ? z : 0.1; }
+function surfZ(info, x, y, side) { const p = info.pos; let z = side > 0 ? -9 : 9; for (let i = 0; i < p.length / 3; i++) { if (Math.abs(p[i * 3 + 1] - y) < 0.025 && Math.abs(p[i * 3] - x) < 0.025 && info.armW[i] < 0.2) z = side > 0 ? Math.max(z, p[i * 3 + 2]) : Math.min(z, p[i * 3 + 2]); } return Math.abs(z) > 5 ? side * 0.1 : z; }
 function sideX(info, y, sgn) { const p = info.pos; let x = 0; for (let i = 0; i < p.length / 3; i++) { const yy = p[i * 3 + 1]; if (Math.abs(yy - y) < 0.025 && info.armW[i] < 0.1 && Math.abs(p[i * 3 + 2]) < 0.2) { const v = p[i * 3] * sgn; if (v > x) x = v; } } return x * sgn; }
 function garmentSpecs(o, info, m, hsh) {
   const { dom, BI, J, pos } = info, b = (n) => BI[n];
@@ -1232,13 +1233,8 @@ function garmentSpecs(o, info, m, hsh) {
     shoes('shoes', m.shoes, { top: ankleY + 0.04, thick: 0.008 });
   }
   if (o.police) { band('belt', m.belt, (d) => d === b('hips') || d === b('spine'), waistY - 0.045, waistY - 0.0, 0.022); }
-  // a crossbody bag strap: a band of webbing on the line from the left shoulder down to the right hip, front and back
-  if (kind === 'casual' && o.height >= 1.4 && (o.bag || o.diaperBag)) {
-    const A = J('L.sh').clone().add(new THREE.Vector3(0.02, 0.06, 0)), Bh = J('RL.hp').clone().add(new THREE.Vector3(0.05, 0, 0)), d = Bh.clone().sub(A), nrm = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1)).normalize(), half = o.diaperBag ? 0.024 : 0.013;
-    S.push({ key: 'strap', mat: m.bag, hides: false, sel: () => (i) => { const dd = dom[i], y = Y(i); if (!(dd === b('spine') || dd === b('hips') || dd === b('neck') || dd === b('L.sh'))) return -1; if (y < Bh.y - 0.06 || y > A.y + 0.04) return -1; const q = (pos[i * 3] - A.x) * nrm.x + (pos[i * 3 + 1] - A.y) * nrm.y + (pos[i * 3 + 2] - A.z) * nrm.z; return half - Math.abs(q); },
-      thick: () => { const sh = S.find(q => q.key === 'shirt'); const st = sh ? sh.thick() : () => 0.008; return (i) => st(i) + 0.006; } });
-    S.bagAt = { x: Bh.x + 0.03, y: Bh.y + 0.02 };
-  }
+  // the crossbody strap is a smooth ribbon built in makePersonMH; here we only mark where the bag hangs
+  if (kind === 'casual' && o.height >= 1.4 && (o.bag || o.diaperBag)) { const Bh = J('RL.hp'); S.bagAt = { x: Bh.x + 0.08, y: Bh.y + 0.02 }; }
   if (o.vest || (o.police && o.hiVis)) S.push({ key: 'vest', mat: m.vest, hides: false, posPasses: 12, extra: (geo, on, tri) => clothUV(geo, on, tri, info), sel: () => (i) => { const d = dom[i], y = Y(i); return (d === b('spine') || (d === b('hips') && y > (o.police ? waistY - 0.01 : hipY - 0.02))) && y < shY + 0.02; }, thick: () => { const sh = S.find(q => q.key === 'shirt'); const st = sh ? sh.thick() : () => 0.01; return (i) => st(i) + 0.012; } });
   return S;
 }
@@ -1252,11 +1248,11 @@ function hairSpec(o, info, style, colorHex) {
   let headTop = -9; for (let i = 0; i < scalp.length; i++) if (scalp[i] > 120) headTop = Math.max(headTop, pos[i * 3 + 1]);
   // how far above the front hairline a vertex sits (1 well above it, 0 at it); the hair thins and fades to it
   const frontK = (i) => { const x = Math.abs(pos[i * 3] - hc.x), y = pos[i * 3 + 1], zf = pos[i * 3 + 2] - hc.z; if (zf <= 0.02) return 1; const fl = headTop - 0.068 + 0.01 * smoothstep(0.015, 0.045, x) - 0.06 * smoothstep(0.045, 0.075, x), w = smoothstep(0.02, 0.06, zf); return 1 - w + w * smoothstep(fl, fl + 0.035, y); };
-  const th = { short: [0.006, 0.022], medium: [0.008, 0.03], curly: [0.01, 0.03], tail: [0.005, 0.014], bun: [0.005, 0.014], loose: [0.007, 0.018], balding: [0.003, 0.004], buzz: [0.0015, 0.003] }[style] || [0.005, 0.015];
+  const th = { short: [0.005, 0.016], medium: [0.007, 0.024], curly: [0.01, 0.03], tail: [0.005, 0.014], bun: [0.005, 0.014], loose: [0.007, 0.018], balding: [0.003, 0.004], buzz: [0.0015, 0.003] }[style] || [0.005, 0.015];
   const mat = new THREE.MeshStandardMaterial({ map: PPL.hairTexture(colorHex, style === 'curly'), roughness: 0.78, vertexColors: true, alphaHash: true, side: THREE.FrontSide });
   mat.color.set('#ffffff');
   return { key: 'hair-' + style, mat, groups: ['head', 'body'], hides: false, sel: () => (i) => { const x = Math.abs(pos[i * 3] - hc.x), y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (style === 'balding' && y > top - 0.025 && z > -0.06) return -1; const earZone = (x - (hw - 0.008)) * 40 + (earTop - 0.022 - y) * 40 + (0.035 - Math.abs(z - hc.z)) * 40; const zf = z - hc.z, fl = headTop - 0.068 + 0.01 * smoothstep(0.015, 0.045, x) - 0.06 * smoothstep(0.045, 0.075, x), front = zf > 0.02 ? (y - fl) * 12 * smoothstep(0.02, 0.06, zf) + (1 - smoothstep(0.02, 0.06, zf)) : 1; return Math.min(scalp[i] / 255 - (style === 'buzz' || style === 'balding' ? 0.3 : 0.04), front, earZone > 0 ? -Math.min(1, earZone) * 0.3 : 1); },
-    thick: () => (i) => (th[0] + (th[1] - th[0]) * smoothstep(top - 0.08, top - 0.01, pos[i * 3 + 1])) * smoothstep(0.04, 0.7, scalp[i] / 255) * (0.15 + 0.85 * frontK(i)),
+    thick: () => (i) => (th[0] + (th[1] - th[0]) * smoothstep(top - 0.08, top - 0.01, pos[i * 3 + 1])) * smoothstep(0.04, 0.7, scalp[i] / 255) * Math.pow(frontK(i), 2),
     extra: (geo, on) => { const n = on.length, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = 1; const sv = scalp[i] / 255, rag = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1; const fk = frontK(i), edge = Math.min(smoothstep(0.04, 0.18, sv), smoothstep(0, 0.45, fk)); c[i * 4 + 3] = Math.min(1, Math.pow(edge, 0.6) * 1.15) * (edge > 0.45 ? 1 : 0.55 + 0.45 * rag); } geo.setAttribute('color', new THREE.BufferAttribute(c, 4)); } };
 }
 
@@ -1360,14 +1356,14 @@ function makePersonMH(opts) {
   // clothes
   const mats = {};
   if (o.outfit === 'turnout') { mats.shirt = clothMat('#000', o.worn ? 'turnoutWorn' : 'turnout', 0, 6); mats.pants = clothMat('#000', 'turnoutWorn', 0, 6); mats.shoes = clothMat('#161616', 'rubber'); mats.gloves = clothMat('#3a2a1c', 'leather'); mats.reflect = M.reflect; }
-  else if (o.outfit === 'recruit') { mats.shirt = clothMat('#20304a', 'knit', 70); mats.pants = clothMat('#000', 'turnout', 0, 6); mats.shoes = clothMat('#161616', 'rubber'); }
-  else if (o.outfit === 'instructor') { mats.shirt = clothMat('#1f2a3c', 'twill', 63); mats.pants = clothMat('#1c222d', 'twill', 64); mats.shoes = clothMat('#1e1a17', 'leather'); }
+  else if (o.outfit === 'recruit') { mats.shirt = clothMat('#2c4266', 'knit', 70); mats.pants = clothMat('#000', 'turnout', 0, 6); mats.shoes = clothMat('#161616', 'rubber'); }
+  else if (o.outfit === 'instructor') { mats.shirt = clothMat('#2e3d56', 'twill', 63); mats.pants = clothMat('#272f3d', 'twill', 64); mats.shoes = clothMat('#1e1a17', 'leather'); }
   else if (o.outfit === 'pajamas') { mats.shirt = clothMat(o.soot ? '#8a847e' : o.shirt, kid ? 'pj' : female && age < 3 ? 'satin' : 'knit', 65); mats.pants = clothMat(o.soot ? '#8a847e' : o.pants, kid ? 'pj' : 'knit', 66); if (o.robe) mats.robe = clothMat(typeof o.robe === 'string' ? o.robe : '#7a5a6a', 'knit', 69, 8); }
   else { mats.shirt = clothMat(o.shirt, (hsh * 23) % 1 < 0.2 ? 'plaid' : 'knit', 67); mats.pants = /3a|2f|2d|2b/.test(o.pants) ? clothMat('#2f4a6e', 'denim') : clothMat(o.pants, 'twill', 68); mats.shoes = clothMat(['#e8e4dc', '#2a2a2a', '#3a2a20'][Math.floor(hsh * 71) % 3], 'leather'); }
   if (o.vest) mats.vest = clothMat('#c8d82a', 'twill', 72, 8);
   const wantBag = o.outfit === 'casual' && o.height >= 1.4 && (o.bag ?? (hsh >= 0.3 && hsh <= 0.45)); if (wantBag || o.diaperBag) { o = Object.assign({}, o, { bag: wantBag && !o.diaperBag }); mats.bag = clothMat(o.diaperBag ? (typeof o.diaperBag === 'string' ? o.diaperBag : '#9ab8c8') : hsh > 0.37 ? '#3a2a1e' : '#2a2e34', 'leather'); }
   // a police officer: navy uniform, black duty belt, and a hi-vis vest at night scenes
-  if (o.police) { mats.shirt = clothMat('#1a2540', 'twill', 74); mats.pants = clothMat('#141a2a', 'twill', 75); mats.shoes = clothMat('#0e0e0e', 'leather'); mats.belt = clothMat('#0b0b0b', 'leather'); if (o.hiVis) mats.vest = clothMat('#c8e020', 'twill', 76, 8); }
+  if (o.police) { mats.shirt = clothMat('#24335a', 'twill', 74); mats.pants = clothMat('#1c2438', 'twill', 75); mats.shoes = clothMat('#0e0e0e', 'leather'); mats.belt = clothMat('#0b0b0b', 'leather'); if (o.hiVis) mats.vest = clothMat('#c8e020', 'twill', 76, 8); }
   const shapeTmp = PPL.bodyShape(k), info = PPL.vertexInfo(shapeTmp);
   const specs = garmentSpecs(o, info, mats, hsh);
   const helmetOn = o.outfit === 'turnout' && !o.helmetOff;
@@ -1433,6 +1429,18 @@ function makePersonMH(opts) {
     const headF = mesh(new THREE.CylinderGeometry(0.019, 0.016, 0.05, 14), mat('#1a1a1a', 0.3, 0.6)); headF.position.y = -0.215; fl.add(headF);
   }
   if (specs.bagAt && (o.bag || o.diaperBag)) {
+    // strap: a smooth ribbon laid over the shirt from the left shoulder to the right hip, front and back
+    const sj0 = B.shape.joints[B.sk.BI.spine], A0 = B.shape.joints[B.sk.BI['L.sh']], H0 = B.shape.joints[B.sk.BI['RL.hp']];
+    const wdt = o.diaperBag ? 0.05 : 0.032, P0 = new THREE.Vector3(A0.x * 0.55, A0.y + 0.07, 0), P1 = new THREE.Vector3(H0.x + 0.05, H0.y + 0.05, 0);
+    for (const side of [1, -1]) {
+      const pts = []; const N = 22;
+      for (let k = 0; k <= N; k++) { const t = k / N, x = P0.x + (P1.x - P0.x) * t, y = P0.y + (P1.y - P0.y) * t; pts.push(new THREE.Vector3(x, y, surfZ(info, x, y, side) + side * 0.036)); }
+      for (let pass = 0; pass < 4; pass++) for (let k = 1; k < N; k++) pts[k].z = (pts[k - 1].z + pts[k].z * 2 + pts[k + 1].z) / 4;
+      const pos = [], idx = [], dir = new THREE.Vector3().subVectors(P1, P0).normalize(), across = new THREE.Vector3(-dir.y, dir.x, 0);
+      pts.forEach((q, k) => { for (const sg of [-1, 1]) pos.push(q.x + across.x * sg * wdt / 2 - sj0.x, q.y + across.y * sg * wdt / 2 - sj0.y, q.z - sj0.z); if (k) { const a2 = (k - 1) * 2; idx.push(a2, a2 + 2, a2 + 1, a2 + 1, a2 + 2, a2 + 3); } });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const m2 = mats.bag.clone(); m2.side = THREE.DoubleSide; const strap = mesh(g, m2); strap.name = 'strap'; spine.add(strap);
+    }
     // the bag itself hangs at the right hip where the strap ends
     const hj2 = B.shape.joints[B.sk.BI.hips], bx = Math.max(specs.bagAt.x, sideX(info, specs.bagAt.y, 1) + 0.03);
     const bagG = new THREE.Group(); bagG.position.set(bx, specs.bagAt.y - hj2.y - 0.02, 0.02); bagG.rotation.y = 1.2; hips.add(bagG);
@@ -1571,7 +1579,7 @@ function poseMH(person, name, t) {
   inf[dict.mouth] = Math.max(open, gasp) * 0.45;
   // a relaxed resting face: corners of the mouth eased up a touch, brows soft; worried people lift the inner brows
   const worried = name === 'frantic' || name === 'distress' || name === 'lie' || name === 'drag' || name === 'held' || person.cold;
-  const mood = 0.28 + (Math.abs(Math.sin(seed * 7.13)) % 1) * 0.22;
+  const mood = 0.45 + (Math.abs(Math.sin(seed * 7.13)) % 1) * 0.2;
   if (dict.smile !== undefined) inf[dict.smile] = worried ? 0 : mood * (1 - talk * 0.5);
   if (dict.browsUp !== undefined) inf[dict.browsUp] = worried ? 0.1 : 0.1 + Math.sin(tt * 0.37) * 0.05 + talk * 0.15 * Math.max(0, Math.sin(tt * 1.9));
   if (dict.browsIn !== undefined) inf[dict.browsIn] = worried ? 0.75 : 0;
