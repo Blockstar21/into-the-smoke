@@ -172,7 +172,7 @@ export function bodyGeometry(shape, shapeKey, indexFilter = null, filterKey = ''
 
 export function peopleData() { return DATA; }
 
-export const SKIN_LIGHT = { amb: { value: 1.8 } };
+export const SKIN_LIGHT = { amb: { value: 1.8 }, fill: { value: 0.45 }, rim: { value: 0.0 }, fillCol: { value: new THREE.Color(1, 0.97, 0.93) } };
 export function canvas(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
 }
@@ -324,8 +324,16 @@ export function buildBody(k, look) {
   const skinM = (map, rough, face) => { const m = new THREE.MeshPhysicalMaterial({ map, roughness: rough, normalMap: poreNormal(), normalScale: new THREE.Vector2(0.22, 0.22), sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffd0c0') });
     // skin scatters light, so the side away from the sun still picks up the sky: lift only the soft (indirect) light on skin,
     // by an amount the game sets per scene (more in daylight shade, almost none at night or in smoke), plus a little wrap of the key light
-    const face2 = face ? 1 : 0.7, pre = (sh) => { sh.uniforms.skinAmb = SKIN_LIGHT.amb; sh.uniforms.skinFace = { value: face2 };
-      sh.fragmentShader = 'uniform float skinAmb; uniform float skinFace;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse *= 1.0 + (skinAmb - 1.0) * skinFace * (1.0 + 0.6 * (1.0 - clamp(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * 2.5, 0.0, 1.0)));'); };
+    // plus a soft fill from the viewer's side (the way a face is lit by light bouncing off the street and walls toward you), stronger for darker
+    // skin so features read, and at night a faint edge of moonlight so a dark face is never a flat black shape
+    const face2 = face ? 1 : 0.7, pre = (sh) => { sh.uniforms.skinAmb = SKIN_LIGHT.amb; sh.uniforms.skinFill = SKIN_LIGHT.fill; sh.uniforms.skinRim = SKIN_LIGHT.rim; sh.uniforms.skinFillCol = SKIN_LIGHT.fillCol; sh.uniforms.skinFace = { value: face2 };
+      sh.fragmentShader = 'uniform float skinAmb; uniform float skinFace; uniform float skinFill; uniform float skinRim; uniform vec3 skinFillCol;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { float skL = clamp(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * 2.5, 0.0, 1.0), skD = 1.0 - skL, skC = 0.6 + 4.0 * skD * skD;
+    float skV = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+    reflectedLight.indirectDiffuse *= 1.0 + (skinAmb - 1.0) * skinFace * (1.0 + 0.6 * (1.0 - skL));
+    vec3 skHue = mix(vec3(1.0), diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), 0.01), 0.55);
+    reflectedLight.indirectDiffuse += (diffuseColor.rgb * skC + skHue * 0.11 * skD * skD * skD) * skinFillCol * skinFill * skinFace * (0.25 + 0.75 * skV);
+    reflectedLight.indirectDiffuse += (diffuseColor.rgb * 2.0 * skD + 0.06 * skD) * vec3(0.55, 0.65, 0.9) * skinRim * skinFace * (pow(1.0 - skV, 2.2) + 0.12); }`); };
     m.userData.prePatch = pre; m.userData.preKey = 'skin' + (face ? 'f' : 'b');
     m.onBeforeCompile = pre; m.customProgramCacheKey = () => m.userData.preKey; return m; };
   const mats = [skinM(headTexture(look), 0.52, true), skinM(bodyTexture(look), 0.58, false), lashMaterial(look)];

@@ -642,7 +642,9 @@ export class Game {
     if (this._rimTo) GFX.rimColor.value.lerp(this._rimTo, Math.min(1, dt * 1.5));
     // faces in shade: skin takes more of the soft sky light in daylight, little at night and less again in smoke
     { const inRoom = this.indoor || !!(this.W && this.W.roomAt && this.P && this.W.roomAt(this.P.pos.x, this.P.pos.z)); const base = this.night ? 1.25 : inRoom ? 1.9 : 2.3, want = base - (base - 1) * Math.min(1, smoke * 0.9);
-      SKIN_LIGHT.amb.value += (want - SKIN_LIGHT.amb.value) * Math.min(1, dt * 2); }
+      SKIN_LIGHT.amb.value += (want - SKIN_LIGHT.amb.value) * Math.min(1, dt * 2);
+      const clear = 1 - Math.min(0.85, smoke * 0.9), fillW = (this.night ? 0.08 : inRoom ? 0.38 : 0.5) * clear, rimW = (this.night ? 0.55 : 0.1) * clear;
+      SKIN_LIGHT.fill.value += (fillW - SKIN_LIGHT.fill.value) * Math.min(1, dt * 2); SKIN_LIGHT.rim.value += (rimW - SKIN_LIGHT.rim.value) * Math.min(1, dt * 2); }
     // windows of a burning room glow orange from the fire inside and flicker; smoke inside darkens the glass first
     if (this.W.windows && this.W.windows.length && this.fx && this.fx.fires) {
       this._winT = (this._winT || 0) - dt;
