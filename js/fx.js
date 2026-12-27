@@ -130,9 +130,9 @@ void main(){
   col = mix(col, vec3(1.0, 0.95, 0.78), smoothstep(0.8, 1.2, heat));
   // a hint of blue where fuel meets air at the very base
   col = mix(col, vec3(0.25, 0.4, 1.0), (1.0 - smoothstep(0.0, 0.07, uv.y)) * body * 0.5);
-  float a = clamp(f * 1.5, 0.0, 1.0);
+  float a = clamp(f * 1.25, 0.0, 1.0);
   if (a < 0.01) discard;
-  gl_FragColor = vec4(col * (1.1 + heat * 0.9), a);
+  gl_FragColor = vec4(col * (0.62 + heat * 0.55), a);
 }`;
 
 function flameMaterial(seed) {
@@ -398,19 +398,21 @@ export class FireSystem {
       f.quads.forEach((q, i) => {
         const s = q.userData.s, ph = q.userData.ph;
         const h = f.height * s * (0.45 + I * 0.65) * (0.88 + Math.sin(t * 6.3 + ph) * 0.07 + Math.sin(t * 13.1 + ph * 2) * 0.04);
-        const w = f.radius * 2 * s * (0.65 + I * 0.45) + 0.3;
+        const w = (f.radius * 2 * s * (0.65 + I * 0.45) + 0.2) * 0.72;
         q.scale.set(w, h, 1);
         q.position.copy(q.userData.off); q.position.y = h * 0.5 - 0.05;
         q.position.x += Math.sin(t * 2.1 + ph) * 0.04 * f.radius; q.position.z += Math.cos(t * 1.7 + ph) * 0.04 * f.radius;
         q.quaternion.copy(camQ);
+        // sit the flame sheets a little behind the fuel's middle (as seen from you), so the front of a pallet stack or a sofa shows in front of the fire's base
+        { const bx = f.pos.x + q.position.x - camPos.x, bz = f.pos.z + q.position.z - camPos.z, bl = Math.hypot(bx, bz) || 1; q.position.x += bx / bl * f.radius * 0.35; q.position.z += bz / bl * f.radius * 0.35; }
         q.material.uniforms.time.value = t;
         q.material.uniforms.intensity.value = Math.min(1.25, 0.5 + I * 0.75);
       });
       if (f.glow) { const gs = f.radius * (2.2 + I * 1.5); f.glow.scale.set(gs, gs, gs); f.glow.material.opacity = (0.32 + Math.sin(t * 11 + f.radius) * 0.06) * I; f.glow.visible = f.pos.y < 1.3; }
       // tongues of flame that break off and rise
       if (Math.random() < dt * 22 * I * (0.5 + f.radius)) {
-        const p = f.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * f.radius * 1.4, f.height * (0.2 + Math.random() * 0.4), (Math.random() - 0.5) * f.radius * 1.4));
-        this.licks.spawn({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 0.5, 1.6 + Math.random() * 1.6, (Math.random() - 0.5) * 0.5), life: 0.35 + Math.random() * 0.35, size0: 0.25 + f.radius * 0.45, size1: 0.08, alpha: 0.85, color: new THREE.Color().setHSL(0.07 + Math.random() * 0.05, 1, 0.55), drag: 0.5, rot: (Math.random() - 0.5) * 0.4, spin: (Math.random() - 0.5) * 0.8, stretch: 1.6, fadePow: 1.3 });
+        const p = f.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * f.radius * 1.0, f.height * (0.45 + Math.random() * 0.35) * (0.45 + I * 0.65), (Math.random() - 0.5) * f.radius * 1.0));
+        this.licks.spawn({ pos: p, vel: new THREE.Vector3((Math.random() - 0.5) * 0.4, 1.0 + Math.random() * 1.0, (Math.random() - 0.5) * 0.4), life: 0.22 + Math.random() * 0.2, size0: 0.14 + f.radius * 0.22, size1: 0.04, alpha: 0.6, color: new THREE.Color().setHSL(0.045 + Math.random() * 0.04, 1, 0.45), drag: 0.5, rot: (Math.random() - 0.5) * 0.4, spin: (Math.random() - 0.5) * 0.8, stretch: 1.6, fadePow: 1.3 });
       }
       // smoke from flames
       const room = f.room;

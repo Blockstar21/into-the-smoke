@@ -157,6 +157,8 @@ export class Game {
     const mark = o => { if (o && !o.isObject3D && o.group && o.group.isObject3D) o = o.group; if (!o || !o.isObject3D) return; let p = o; while (p && p !== this.W.root) { live.add(p); p = p.parent; } o.traverse(c => live.add(c)); };
     for (const d of this.W.doors || []) { mark(d.group); mark(d.obj); mark(d.leaf); mark(d.hinge); }
     for (const n of this.W.npcs || []) mark(n.group);
+    // flames, smoke, water and their lights move every frame
+    if (this.fx && this.fx.group) mark(this.fx.group);
     if (this.V && this.V.obj) mark(this.V.obj.group || this.V.obj);
     for (const w of this.W.windows || []) mark(w.obj);
     for (const r of this.W.rooms || []) { mark(r.layerMesh); mark(r.layerMesh2); }
