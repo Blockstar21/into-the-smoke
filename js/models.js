@@ -1285,10 +1285,10 @@ function headProfile(B) {
 // nape), thickness for volume, and strand cards that break up the edge and stand off the crown.
 const HAIR_STYLE = {
   buzz:    { th: 0.003,  edge: 0.002, cards: 0,   tuft: 0,   front: 0.046, nape: 0.16 },
-  short:   { th: 0.011,  edge: 0.006, cards: 90,  tuft: 40,  front: 0.042, nape: 0.165 },
-  medium:  { th: 0.016,  edge: 0.008, cards: 110, tuft: 70,  front: 0.039, nape: 0.172 },
-  curly:   { th: 0.024,  edge: 0.01,  cards: 90,  tuft: 120, front: 0.037,  nape: 0.17, curly: true },
-  balding: { th: 0.006,  edge: 0.004, cards: 60,  tuft: 0,   front: 0.2,   nape: 0.165, bald: true },
+  short:   { th: 0.015,  edge: 0.006, cards: 90,  tuft: 40,  front: 0.042, nape: 0.165 },
+  medium:  { th: 0.022,  edge: 0.008, cards: 110, tuft: 70,  front: 0.039, nape: 0.172 },
+  curly:   { th: 0.034,  edge: 0.012, cards: 90,  tuft: 120, front: 0.037,  nape: 0.17, curly: true },
+  balding: { th: 0.01,   edge: 0.005, cards: 60,  tuft: 0,   front: 0.2,   nape: 0.165, bald: true },
   loose:   { th: 0.014,  edge: 0.008, cards: 120, tuft: 30,  front: 0.04, nape: 0.19, long: true },
   tail:    { th: 0.012,  edge: 0.008, cards: 100, tuft: 0,   front: 0.04, nape: 0.17, sleek: true },
   bun:     { th: 0.012,  edge: 0.008, cards: 100, tuft: 0,   front: 0.04, nape: 0.17, sleek: true },
@@ -1299,7 +1299,7 @@ const strandTexCache = new Map();
 function hairDataTex(hex, curly, cards) {
   const key = hex + (curly ? 'c' : '') + (cards ? 'k' : 's'); if (strandTexCache.has(key)) return strandTexCache.get(key);
   const S = 256, d = new Uint8Array(S * S * 4), hc = new THREE.Color(hex).convertLinearToSRGB(); let sd = 7 + hex.length; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  if (!cards) { for (let i = 0; i < S * S; i++) { d[i * 4] = hc.r * 255 * 0.55; d[i * 4 + 1] = hc.g * 255 * 0.55; d[i * 4 + 2] = hc.b * 255 * 0.55; d[i * 4 + 3] = 255; } }
+  if (!cards) { for (let i = 0; i < S * S; i++) { d[i * 4] = hc.r * 255 * 0.55; d[i * 4 + 1] = hc.g * 255 * 0.55; d[i * 4 + 2] = hc.b * 255 * 0.55; d[i * 4 + 3] = 155; } }
   const N = cards ? 110 : 900;
   for (let k = 0; k < N; k++) {
     const x0 = rr() * S, y0 = cards ? 0 : rr() * S, len = cards ? S * (0.55 + rr() * 0.45) : S * (0.25 + rr() * 0.5), clump = 0.5 + 0.5 * Math.sin(x0 * 0.09 + 1.3) * Math.sin(x0 * 0.031), sh = (0.62 + rr() * 0.6) * (0.85 + clump * 0.35), w = cards ? 0.7 + rr() * 1.0 : 0.45 + rr() * 0.6, ph = rr() * 6;
@@ -1307,12 +1307,12 @@ function hairDataTex(hex, curly, cards) {
       for (let xx = Math.floor(xc - ww - 1); xx <= Math.ceil(xc + ww + 1); xx++) { const cov = Math.max(0, 1 - Math.abs(xx - xc) / (ww + 0.5)); if (cov <= 0) continue; const ix = (((xx % S) + S) % S + yy * S) * 4;
         const al = cards ? cov * (1 - t * 0.55) * 255 : 255, tip = cards ? 1 + t * 0.25 : 1;
         if (cards) { if (al > d[ix + 3]) { d[ix] = Math.min(255, hc.r * 255 * sh * tip); d[ix + 1] = Math.min(255, hc.g * 255 * sh * tip); d[ix + 2] = Math.min(255, hc.b * 255 * sh * tip); d[ix + 3] = al; } }
-        else { const m = cov * 0.85; d[ix] = d[ix] * (1 - m) + Math.min(255, hc.r * 255 * sh) * m; d[ix + 1] = d[ix + 1] * (1 - m) + Math.min(255, hc.g * 255 * sh) * m; d[ix + 2] = d[ix + 2] * (1 - m) + Math.min(255, hc.b * 255 * sh) * m; } } } }
-  if (curly && !cards) for (let k = 0; k < 1400; k++) {   // tight curls: small shaded rings packed over the strands
-    const cx = rr() * S, cy = rr() * S, rad = 2 + rr() * 3, sh = 0.6 + rr() * 0.7;
+        else { const m = cov * 0.85; d[ix + 3] = Math.max(d[ix + 3], 155 + 100 * cov); d[ix] = d[ix] * (1 - m) + Math.min(255, hc.r * 255 * sh) * m; d[ix + 1] = d[ix + 1] * (1 - m) + Math.min(255, hc.g * 255 * sh) * m; d[ix + 2] = d[ix + 2] * (1 - m) + Math.min(255, hc.b * 255 * sh) * m; } } } }
+  if (curly && !cards) for (let k = 0; k < 700; k++) {   // tight curls: small shaded rings packed over the strands
+    const cx = rr() * S, cy = rr() * S, rad = 4 + rr() * 5, sh = 0.55 + rr() * 0.8;
     for (let yy = Math.floor(cy - rad - 2); yy <= cy + rad + 2; yy++) for (let xx = Math.floor(cx - rad - 2); xx <= cx + rad + 2; xx++) {
       const dd = Math.hypot(xx - cx, yy - cy), ring = Math.max(0, 1 - Math.abs(dd - rad) / 1.1); if (ring <= 0) continue;
-      const lit = sh * (0.8 + 0.4 * ((yy - cy) / rad < 0 ? 1 : 0.3)), ix = ((((xx % S) + S) % S) + (((yy % S) + S) % S) * S) * 4, m = ring * 0.9;
+      const lit = sh * (0.65 + 0.7 * Math.max(0, -(yy - cy) / rad)), ix = ((((xx % S) + S) % S) + (((yy % S) + S) % S) * S) * 4, m = ring * 0.95; d[ix + 3] = Math.max(d[ix + 3], 155 + 100 * ring);
       d[ix] = d[ix] * (1 - m) + Math.min(255, hc.r * 255 * lit) * m; d[ix + 1] = d[ix + 1] * (1 - m) + Math.min(255, hc.g * 255 * lit) * m; d[ix + 2] = d[ix + 2] * (1 - m) + Math.min(255, hc.b * 255 * lit) * m; } }
   if (cards) for (let i = 0; i < S * S; i++) if (!d[i * 4 + 3]) { d[i * 4] = hc.r * 200; d[i * 4 + 1] = hc.g * 200; d[i * 4 + 2] = hc.b * 200; }
   const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = cards ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
@@ -1320,6 +1320,11 @@ function hairDataTex(hex, curly, cards) {
   strandTexCache.set(key, t); return t;
 }
 function strandTexture(hex, curly) { return hairDataTex(hex, curly, true); }
+function hairNoise(x, y, sd) {
+  const h = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + sd * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  return (h(i, j) * (1 - ux) + h(i + 1, j) * ux) * (1 - uy) + (h(i, j + 1) * (1 - ux) + h(i + 1, j + 1) * ux) * uy;
+}
 function makeHairPiece(o, B, info, style, hex, opt = {}) {
   const S = HAIR_STYLE[style] || HAIR_STYLE.short, P = B.shape.pos, dom = info.dom, hb = B.sk.BI.head;
   const hj = B.shape.joints[hb], top = B.shape.marks.headTop.y, eyeY = B.shape.marks.eyeL ? B.shape.marks.eyeL.y : top - 0.11;
@@ -1348,7 +1353,7 @@ function makeHairPiece(o, B, info, style, hex, opt = {}) {
     let m = (top - y) < lineDrop(az) ? 1 : 0;
     // soft edge band 1.2 cm wide
     const edgeDist = lineDrop(az) - (top - y);
-    if (S.bald) { const up = (top - y) - (0.05 + 0.02 * sm(1.6, 2.8, A)); if (A < 1.15 || up < 0) return { m: 0, r, y, edgeDist: Math.min(up, (A - 1.15) * 0.08) }; return { m: 1, r, y, edgeDist: Math.min(edgeDist, up, (A - 1.15) * 0.08) }; }
+    if (S.bald) { const up = (top - y) - (0.056 - 0.012 * sm(1.8, 2.8, A)), side = (A - 1.4) * 0.05; const e2 = Math.min(edgeDist, up, side); return { m: e2 > 0 ? 1 : 0, r, y, edgeDist: e2 }; }
     if (y > capY) return { m: 0, r, y, edgeDist: -1 };
     return { m, r, y, edgeDist }; };
   // shell grid
@@ -1356,19 +1361,20 @@ function makeHairPiece(o, B, info, style, hex, opt = {}) {
   for (let j = 0; j <= NEs; j++) { const el = e0 + 0.1 + (e1 - (e0 + 0.1)) * (j / NEs); grid.push([]);
     for (let i = 0; i <= NAs; i++) { const az = -Math.PI + (i / NAs) * Math.PI * 2, h = hairAt(az, Math.min(el, 1.565));
       if (h.edgeDist < -0.012) { grid[j].push(-1); continue; }
-      const back = sm(1.7, 2.6, Math.abs(az)), fade = sm(-0.012 - back * 0.01, 0.004 + back * 0.012, h.edgeDist), prof = S.long ? 0.6 + 0.4 * sm(0.0, 0.9, el) : 0.3 + 0.7 * sm(0.15, 1.0, el), th = (S.edge + (S.th - S.edge) * sm(0.0, 0.035, h.edgeDist)) * prof * (opt.underHelmet ? 0.4 : 1);
-      const d = dirOf(az, Math.min(el, 1.565)), r = h.r + 0.0015 + th * Math.max(0.15, fade);
+      const back = sm(1.7, 2.6, Math.abs(az)), wide = S.bald ? 0.018 : 0, fade = sm(-0.012 - back * 0.01, 0.004 + back * 0.012 + wide, h.edgeDist), prof = S.long ? 0.6 + 0.4 * sm(0.0, 0.9, el) : 0.3 + 0.7 * sm(0.15, 1.0, el), th = (S.edge + (S.th - S.edge) * sm(0.0, 0.035, h.edgeDist)) * prof * (opt.underHelmet ? 0.4 : 1);
+      const lump = hairNoise(az * (S.curly ? 7 : 3.2) + 11, el * (S.curly ? 7 : 3.2), o.seed || 1) * 2 - 1, fine = hairNoise(az * 16, el * 16, (o.seed || 1) + 5) * 2 - 1;
+      const d = dirOf(az, Math.min(el, 1.565)), r = h.r + 0.0015 + th * Math.max(0.15, fade) * (1 + lump * (S.curly ? 0.45 : 0.32) + fine * (S.curly ? 0.25 : 0.1));
       const p0 = C.clone().addScaledVector(d, r);
       // gravity: thicker hair settles slightly down the sides and back
       if (!S.sleek) p0.y -= th * 0.25 * (1 - d.y);
       grid[j].push(pos.length / 3); pos.push(p0.x - hj.x, p0.y - hj.y, p0.z - hj.z);
       // strands run away from the crown: u around the head, v down from the top
-      uv.push(i / NAs * 4, (1 - (el - e0) / (e1 - e0)) * 1.6);
-      const sh = 1.05 + 0.2 * d.y; col.push(sh, sh, sh, Math.min(1, fade * 1.1)); } }
+      uv.push(i / NAs * (S.curly ? 2.5 : 4), (1 - (el - e0) / (e1 - e0)) * (S.curly ? 1.1 : 1.6));
+      const sh = 1.05 + 0.2 * d.y; col.push(sh, sh, sh, Math.min(1, fade * 1.15)); } }
   for (let j = 0; j < NEs; j++) for (let i = 0; i < NAs; i++) { const a = grid[j][i], b = grid[j][i + 1], c2 = grid[j + 1][i], d2 = grid[j + 1][i + 1]; if (a < 0 || b < 0 || c2 < 0 || d2 < 0) continue; idx.push(a, b, c2, b, d2, c2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx); g.computeVertexNormals();
   const tex = hairDataTex(hex, !!S.curly, false);
-  const shellM = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 1.6, roughness: 0.74, metalness: 0, vertexColors: true, alphaHash: true });
+  const shellM = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: S.curly ? 3 : 1.8, roughness: 0.62, metalness: 0, vertexColors: true, alphaTest: 0.5 });
   const root = new THREE.Group(); root.name = 'hairPiece';
   const shell = new THREE.Mesh(g, shellM); shell.castShadow = true; shell.name = 'hair-shell'; root.add(shell);
   // strand cards: short ribbons that start inside the hair and lie out over the hairline, plus tufts that stand off the crown
@@ -1401,7 +1407,7 @@ function makeHairPiece(o, B, info, style, hex, opt = {}) {
 function hairExtras(o, style, B, hex, parts) {
   if (!['bun', 'tail', 'loose', 'braids'].includes(style)) return null;
   const hp = headProfile(B), hj = hp.hj, head = parts.head;
-  const hm = new THREE.MeshStandardMaterial({ map: hairDataTex(hex, style === 'curly', false), bumpMap: hairDataTex(hex, style === 'curly', false), bumpScale: 1.4, roughness: 0.72, vertexColors: true, alphaHash: true, side: THREE.DoubleSide });
+  const hm = new THREE.MeshStandardMaterial({ map: hairDataTex(hex, style === 'curly', false), bumpMap: hairDataTex(hex, style === 'curly', false), bumpScale: 1.6, roughness: 0.64, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
   const g = new THREE.Group(); head.add(g);
   const toLocal = (x, y, z) => new THREE.Vector3(x - hj.x, y - hj.y, z - hj.z);
   const backZ = hp.cz - hp.r(hp.top - 0.05, Math.PI);
@@ -1471,7 +1477,7 @@ function makePersonMH(opts) {
   const style = kid && !female ? 'short' : (female ? fStyle : mStyle);
   const beard = female || kid ? 'none' : (o.beard === true ? 'full' : o.beard || (age >= 1 ? ['shadow', 'stubble', 'none', 'shadow', 'full', 'none'][Math.floor(hsh * 613) % 6] : 'none'));
   const eyeC = [null, null, '#7a4a20', '#8a7a3a', '#6a8aaa', '#6a8a5a', null, '#5a3a1a'][Math.floor(hsh * 337) % 8];
-  const look = { skin: o.skin, hair: hairHex, brow: o.gray > 0.6 ? new THREE.Color(hairHex).multiplyScalar(0.9).getStyle() : hairHex, beard, eyes: eyeC, female, age, scalp: style === 'buzz' ? 0.85 : style === 'balding' ? 0.55 : 0.5 };
+  const look = { skin: o.skin, hair: hairHex, brow: o.gray > 0.6 ? new THREE.Color(hairHex).multiplyScalar(0.9).getStyle() : hairHex, beard, eyes: eyeC, female, age, scalp: style === 'buzz' ? 0.85 : style === 'balding' ? 0.12 : 0.5 };
   // clothes
   const mats = {};
   if (o.outfit === 'turnout') { mats.shirt = clothMat('#000', o.worn ? 'turnoutWorn' : 'turnout', 0, 6); mats.pants = clothMat('#000', 'turnoutWorn', 0, 6); mats.shoes = clothMat('#161616', 'rubber'); mats.gloves = clothMat('#3a2a1c', 'leather'); mats.reflect = M.reflect; }
