@@ -681,7 +681,7 @@ export class Game {
     const vmKids = this.vm && this.camera.aspect < 0.95 && !this.xr.session ? this.vm.root.children : null, vmK = Math.max(this.P && this.P.tool === 'hands' ? 0.62 : 0.35, Math.min(1, this.camera.aspect * 0.8)), vmY = (1 - vmK) * 0.08;
     if (vmKids) { for (const c of vmKids) { c.userData.px = c.position.x; c.userData.py = c.position.y; c.userData.rz = c.rotation.z; c.position.x *= vmK; c.position.y -= vmY; }
       // the axe and halligan stand more upright so their heads stay in the narrow view
-      this.vm.axe.rotation.z += 0.22 * (1 - vmK); this.vm.axe.position.x -= 0.1 * (1 - vmK); this.vm.right.position.x -= 0.1 * (1 - vmK); this.vm.halligan.rotation.z -= 0.3 * (1 - vmK); }
+      this.vm.axe.rotation.z += 0.55 * (1 - vmK); this.vm.axe.position.x -= 0.12 * (1 - vmK); this.vm.right.position.x -= 0.12 * (1 - vmK); this.vm.halligan.rotation.z -= 0.3 * (1 - vmK); }
     if (this.W) {
       if (this.usePost()) {
         try {
