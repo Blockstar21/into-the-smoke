@@ -109,14 +109,16 @@ const patched = new Set();
 // Adds rim light (and skin scattering) to a standard or physical material. Safe to call more than once.
 export function gfxPatch(m, skin = false, retro = false) {
   if (GFX.broken || !m || !(m.isMeshStandardMaterial) || m.userData.gfx) return m;
-  if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) return m;
+  const pre = m.userData.prePatch;
+  if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') && !pre) return m;
   m.userData.gfx = skin ? 2 : retro ? 4 : 1;
   m.onBeforeCompile = (sh) => {
+    if (pre) pre(sh);
     if (sh.fragmentShader.indexOf('#include <opaque_fragment>') < 0) return;
     sh.uniforms.gfxRim = GFX.rim; sh.uniforms.gfxRimColor = GFX.rimColor; sh.uniforms.gfxSss = GFX.sss;
     sh.fragmentShader = (MOBILE ? '#define GFX_MOBILE\n' : '') + (skin ? '#define GFX_SKIN\n' : '') + (retro ? '#define GFX_RETRO\n' : '') + HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', RIM + '\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => (skin ? 'gfxS' : retro ? 'gfxT' : 'gfxR');
+  m.customProgramCacheKey = () => (skin ? 'gfxS' : retro ? 'gfxT' : 'gfxR') + (m.userData.preKey || '');
   patched.add(m);
   return m;
 }
@@ -374,7 +376,7 @@ export function revertAll(scene) {
   if (GFX.broken && !scene) return;
   GFX.broken = true;
   if (FOG_ON) for (const k in FOG_ORIG) THREE.ShaderChunk[k] = FOG_ORIG[k];
-  for (const m of patched) { delete m.onBeforeCompile; delete m.customProgramCacheKey; if (m.defines) delete m.defines.GFX_REFLECT; m.needsUpdate = true; }
+  for (const m of patched) { delete m.onBeforeCompile; delete m.customProgramCacheKey; if (m.userData.prePatch) { m.onBeforeCompile = m.userData.prePatch; m.customProgramCacheKey = () => m.userData.preKey; } if (m.defines) delete m.defines.GFX_REFLECT; m.needsUpdate = true; }
   patched.clear();
   GFX.reflOn.value = 0;
   if (scene) scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) m.needsUpdate = true; });

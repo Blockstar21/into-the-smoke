@@ -172,6 +172,7 @@ export function bodyGeometry(shape, shapeKey, indexFilter = null, filterKey = ''
 
 export function peopleData() { return DATA; }
 
+export const SKIN_LIGHT = { amb: { value: 1.8 } };
 export function canvas(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
 }
@@ -320,8 +321,14 @@ export function buildBody(k, look) {
     geo.computeBoundingSphere(); geo.boundingSphere.radius = 1.4;
     geoCache.set(cacheKey, geo);
   }
-  const skinM = (map, rough) => new THREE.MeshPhysicalMaterial({ map, roughness: rough, normalMap: poreNormal(), normalScale: new THREE.Vector2(0.22, 0.22), sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffd0c0') });
-  const mats = [skinM(headTexture(look), 0.52), skinM(bodyTexture(look), 0.58), lashMaterial(look)];
+  const skinM = (map, rough, face) => { const m = new THREE.MeshPhysicalMaterial({ map, roughness: rough, normalMap: poreNormal(), normalScale: new THREE.Vector2(0.22, 0.22), sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffd0c0') });
+    // skin scatters light, so the side away from the sun still picks up the sky: lift only the soft (indirect) light on skin,
+    // by an amount the game sets per scene (more in daylight shade, almost none at night or in smoke), plus a little wrap of the key light
+    const face2 = face ? 1 : 0.7, pre = (sh) => { sh.uniforms.skinAmb = SKIN_LIGHT.amb; sh.uniforms.skinFace = { value: face2 };
+      sh.fragmentShader = 'uniform float skinAmb; uniform float skinFace;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse *= 1.0 + (skinAmb - 1.0) * skinFace * (1.0 + 0.6 * (1.0 - clamp(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * 2.5, 0.0, 1.0)));'); };
+    m.userData.prePatch = pre; m.userData.preKey = 'skin' + (face ? 'f' : 'b');
+    m.onBeforeCompile = pre; m.customProgramCacheKey = () => m.userData.preKey; return m; };
+  const mats = [skinM(headTexture(look), 0.52, true), skinM(bodyTexture(look), 0.58, false), lashMaterial(look)];
   const mesh = new THREE.SkinnedMesh(geo, mats);
   mesh.name = 'body';
   mesh.morphTargetInfluences = meta.morphs.map(() => 0);
