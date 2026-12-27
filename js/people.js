@@ -328,12 +328,17 @@ export function buildBody(k, look) {
     // skin so features read, and at night a faint edge of moonlight so a dark face is never a flat black shape
     const face2 = face ? 1 : 0.7, pre = (sh) => { sh.uniforms.skinAmb = SKIN_LIGHT.amb; sh.uniforms.skinFill = SKIN_LIGHT.fill; sh.uniforms.skinRim = SKIN_LIGHT.rim; sh.uniforms.skinFillCol = SKIN_LIGHT.fillCol; sh.uniforms.skinFace = { value: face2 };
       sh.fragmentShader = 'uniform float skinAmb; uniform float skinFace; uniform float skinFill; uniform float skinRim; uniform vec3 skinFillCol;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  { float skL = clamp(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * 2.5, 0.0, 1.0), skD = 1.0 - skL, skC = 0.6 + 4.0 * skD * skD;
+  { float skL = clamp(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * 2.5, 0.0, 1.0), skD = 1.0 - skL, skC = 0.6 + 4.5 * skD * skD;
     float skV = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-    reflectedLight.indirectDiffuse *= 1.0 + (skinAmb - 1.0) * skinFace * (1.0 + 0.6 * (1.0 - skL));
-    vec3 skHue = mix(vec3(1.0), diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), 0.01), 0.55);
-    reflectedLight.indirectDiffuse += (diffuseColor.rgb * skC + skHue * 0.11 * skD * skD * skD) * skinFillCol * skinFill * skinFace * (0.25 + 0.75 * skV);
-    reflectedLight.indirectDiffuse += (diffuseColor.rgb * 2.0 * skD + 0.06 * skD) * vec3(0.55, 0.65, 0.9) * skinRim * skinFace * (pow(1.0 - skV, 2.2) + 0.12); }`); };
+    // how much light already reaches this spot (sun, bounce and sky, as a share of the skin's own colour). The lift only tops up what is
+    // missing below a target, so sunlit skin keeps exactly its own colour and shading, and it is always the skin's own colour that is lifted
+    float skLit = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(0.3, 0.59, 0.11)) / max(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), 0.002);
+    float skTarget = min(skinFill * skC, 0.6);
+    // soft light in shade comes mostly from the sky above and a little from in front: brow, cheekbones and nose catch it, under the chin and nose stay darker
+    float skSky = 0.45 + 0.35 * clamp(normal.y * 0.5 + 0.5, 0.0, 1.0) + 0.2 * skV;
+    float skShade = clamp(1.0 - skLit / max(skTarget, 0.001), 0.0, 1.0);
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * skinFillCol * skinFace * max(skTarget - skLit, 0.0) * skSky;
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * (1.0 + 1.5 * skD) * vec3(0.72, 0.8, 1.0) * skinRim * skinFace * pow(1.0 - skV, 2.0) * skShade; }`); };
     m.userData.prePatch = pre; m.userData.preKey = 'skin' + (face ? 'f' : 'b');
     m.onBeforeCompile = pre; m.customProgramCacheKey = () => m.userData.preKey; return m; };
   const mats = [skinM(headTexture(look), 0.52, true), skinM(bodyTexture(look), 0.58, false), lashMaterial(look)];

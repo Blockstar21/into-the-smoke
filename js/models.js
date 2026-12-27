@@ -1016,8 +1016,14 @@ function clothMat(hex, kind = 'knit', seed = 61, rep = 14) {
   else if (kind === 'satin') m = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.32, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.55) });
   else if (kind === 'leather') m = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.5 });
   else if (kind === 'rubber') m = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.8 });
-  else { const c = new THREE.Color(hex), f = TX.fabric([c.r * 255 | 0, c.g * 255 | 0, c.b * 255 | 0], seed); for (const tx of [f.map, f.normalMap, f.aoMap]) if (tx) tx.repeat.set(rep, rep); m = new THREE.MeshPhysicalMaterial({ map: f.map, normalMap: f.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.88, sheen: kind === 'knit' ? 0.45 : 0.2, sheenColor: new THREE.Color('#ffffff') }); }
+  else { const c = new THREE.Color(hex).convertLinearToSRGB(), f = TX.fabric([c.r * 255 | 0, c.g * 255 | 0, c.b * 255 | 0], seed); for (const tx of [f.map, f.normalMap, f.aoMap]) if (tx) tx.repeat.set(rep, rep); m = new THREE.MeshPhysicalMaterial({ map: f.map, normalMap: f.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.88, sheen: kind === 'knit' ? 0.45 : 0.2, sheenColor: new THREE.Color('#ffffff') }); }
   m.side = THREE.DoubleSide;
+  // cloth in its own shadow (an arm across the hip, the side away from the sun) tops up toward a soft floor of sky light, so a shadow
+  // reads as shade on the fabric instead of a black hole; sunlit cloth is unchanged
+  m.userData.prePatch = (sh) => { sh.uniforms.skinFill = PPL.SKIN_LIGHT.fill; sh.fragmentShader = 'uniform float skinFill;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { float cl = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(0.3, 0.59, 0.11)) / max(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), 0.002);
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * max(skinFill * 0.8 - cl, 0.0) * (0.6 + 0.4 * clamp(normal.y * 0.5 + 0.5, 0.0, 1.0)); }`); };
+  m.userData.preKey = 'cloth'; m.onBeforeCompile = m.userData.prePatch; m.customProgramCacheKey = () => m.userData.preKey;
   gfxPatch(m);
   matCache.set(key, m); return m;
 }
