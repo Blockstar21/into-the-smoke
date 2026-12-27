@@ -1279,10 +1279,129 @@ function headProfile(B) {
   return (B.shape.headProf = { r, cz, top, hj, y0 });
 }
 // longer hair that the scalp shell can't make: a bun, a ponytail, or hair hanging loose to the shoulders
+// ---------------------------------------------------------------- hair pieces
+// Hair is its own mesh on the head bone, not a coat of paint on the scalp: a dense shell laid over a
+// spherical map of the skull, with a real hairline (forehead, temples, sideburns, behind the ears and the
+// nape), thickness for volume, and strand cards that break up the edge and stand off the crown.
+const HAIR_STYLE = {
+  buzz:    { th: 0.003,  edge: 0.002, cards: 0,   tuft: 0,   front: 0.046, nape: 0.16 },
+  short:   { th: 0.011,  edge: 0.006, cards: 90,  tuft: 40,  front: 0.042, nape: 0.165 },
+  medium:  { th: 0.016,  edge: 0.008, cards: 110, tuft: 70,  front: 0.039, nape: 0.172 },
+  curly:   { th: 0.024,  edge: 0.01,  cards: 90,  tuft: 120, front: 0.037,  nape: 0.17, curly: true },
+  balding: { th: 0.006,  edge: 0.004, cards: 60,  tuft: 0,   front: 0.2,   nape: 0.165, bald: true },
+  loose:   { th: 0.014,  edge: 0.008, cards: 120, tuft: 30,  front: 0.04, nape: 0.19, long: true },
+  tail:    { th: 0.012,  edge: 0.008, cards: 100, tuft: 0,   front: 0.04, nape: 0.17, sleek: true },
+  bun:     { th: 0.012,  edge: 0.008, cards: 100, tuft: 0,   front: 0.04, nape: 0.17, sleek: true },
+  braids:  { th: 0.012,  edge: 0.008, cards: 60,  tuft: 0,   front: 0.04, nape: 0.17, sleek: true },
+};
+const strandTexCache = new Map();
+// strand textures as raw pixel data (no canvas, so semi-clear pixels keep their colour)
+function hairDataTex(hex, curly, cards) {
+  const key = hex + (curly ? 'c' : '') + (cards ? 'k' : 's'); if (strandTexCache.has(key)) return strandTexCache.get(key);
+  const S = 256, d = new Uint8Array(S * S * 4), hc = new THREE.Color(hex).convertLinearToSRGB(); let sd = 7 + hex.length; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  if (!cards) { for (let i = 0; i < S * S; i++) { d[i * 4] = hc.r * 255 * 0.55; d[i * 4 + 1] = hc.g * 255 * 0.55; d[i * 4 + 2] = hc.b * 255 * 0.55; d[i * 4 + 3] = 255; } }
+  const N = cards ? 110 : 900;
+  for (let k = 0; k < N; k++) {
+    const x0 = rr() * S, y0 = cards ? 0 : rr() * S, len = cards ? S * (0.55 + rr() * 0.45) : S * (0.25 + rr() * 0.5), clump = 0.5 + 0.5 * Math.sin(x0 * 0.09 + 1.3) * Math.sin(x0 * 0.031), sh = (0.62 + rr() * 0.6) * (0.85 + clump * 0.35), w = cards ? 0.7 + rr() * 1.0 : 0.45 + rr() * 0.6, ph = rr() * 6;
+    for (let s2 = 0; s2 < len; s2++) { const t = s2 / len, yy = Math.floor(y0 + s2) % S, xc = x0 + (curly ? Math.sin(s2 * 0.18 + ph) * 3.5 : Math.sin(s2 * 0.03 + ph) * 2), ww = w * (cards ? 1 - t * 0.75 : 1);
+      for (let xx = Math.floor(xc - ww - 1); xx <= Math.ceil(xc + ww + 1); xx++) { const cov = Math.max(0, 1 - Math.abs(xx - xc) / (ww + 0.5)); if (cov <= 0) continue; const ix = (((xx % S) + S) % S + yy * S) * 4;
+        const al = cards ? cov * (1 - t * 0.55) * 255 : 255, tip = cards ? 1 + t * 0.25 : 1;
+        if (cards) { if (al > d[ix + 3]) { d[ix] = Math.min(255, hc.r * 255 * sh * tip); d[ix + 1] = Math.min(255, hc.g * 255 * sh * tip); d[ix + 2] = Math.min(255, hc.b * 255 * sh * tip); d[ix + 3] = al; } }
+        else { const m = cov * 0.85; d[ix] = d[ix] * (1 - m) + Math.min(255, hc.r * 255 * sh) * m; d[ix + 1] = d[ix + 1] * (1 - m) + Math.min(255, hc.g * 255 * sh) * m; d[ix + 2] = d[ix + 2] * (1 - m) + Math.min(255, hc.b * 255 * sh) * m; } } } }
+  if (curly && !cards) for (let k = 0; k < 1400; k++) {   // tight curls: small shaded rings packed over the strands
+    const cx = rr() * S, cy = rr() * S, rad = 2 + rr() * 3, sh = 0.6 + rr() * 0.7;
+    for (let yy = Math.floor(cy - rad - 2); yy <= cy + rad + 2; yy++) for (let xx = Math.floor(cx - rad - 2); xx <= cx + rad + 2; xx++) {
+      const dd = Math.hypot(xx - cx, yy - cy), ring = Math.max(0, 1 - Math.abs(dd - rad) / 1.1); if (ring <= 0) continue;
+      const lit = sh * (0.8 + 0.4 * ((yy - cy) / rad < 0 ? 1 : 0.3)), ix = ((((xx % S) + S) % S) + (((yy % S) + S) % S) * S) * 4, m = ring * 0.9;
+      d[ix] = d[ix] * (1 - m) + Math.min(255, hc.r * 255 * lit) * m; d[ix + 1] = d[ix + 1] * (1 - m) + Math.min(255, hc.g * 255 * lit) * m; d[ix + 2] = d[ix + 2] * (1 - m) + Math.min(255, hc.b * 255 * lit) * m; } }
+  if (cards) for (let i = 0; i < S * S; i++) if (!d[i * 4 + 3]) { d[i * 4] = hc.r * 200; d[i * 4 + 1] = hc.g * 200; d[i * 4 + 2] = hc.b * 200; }
+  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = cards ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  strandTexCache.set(key, t); return t;
+}
+function strandTexture(hex, curly) { return hairDataTex(hex, curly, true); }
+function makeHairPiece(o, B, info, style, hex, opt = {}) {
+  const S = HAIR_STYLE[style] || HAIR_STYLE.short, P = B.shape.pos, dom = info.dom, hb = B.sk.BI.head;
+  const hj = B.shape.joints[hb], top = B.shape.marks.headTop.y, eyeY = B.shape.marks.eyeL ? B.shape.marks.eyeL.y : top - 0.11;
+  const C = new THREE.Vector3(hj.x, (top + eyeY) / 2, hj.z + 0.012);
+  // spherical map of the skull: radius of the outermost skin in each (azimuth, elevation) bin
+  const NA = 64, NE = 40, e0 = -1.2, e1 = Math.PI / 2, R = new Float32Array(NA * NE);
+  const bin = (x, y, z) => { const dx = x - C.x, dy = y - C.y, dz = z - C.z, r = Math.hypot(dx, dy, dz), az = Math.atan2(dx, dz), el = Math.asin(Math.max(-1, Math.min(1, dy / (r || 1)))); return [Math.floor(((az / (Math.PI * 2)) + 1.5) % 1 * NA) % NA, Math.floor((el - e0) / (e1 - e0) * NE), r]; };
+  for (let i = 0; i < P.length / 3; i++) { if (dom[i] !== hb) continue; const [a, e, r] = bin(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (e < 0 || e >= NE) continue; R[e * NA + a] = Math.max(R[e * NA + a], r); }
+  // fill gaps and smooth (the scalp has few vertices)
+  for (let pass = 0; pass < 6; pass++) { const R2 = new Float32Array(R); for (let e = 0; e < NE; e++) for (let a = 0; a < NA; a++) { let s2 = 0, c2 = 0; for (let de = -1; de <= 1; de++) for (let da = -1; da <= 1; da++) { const ee = Math.min(NE - 1, Math.max(0, e + de)), aa = (a + da + NA) % NA, v = R[ee * NA + aa]; if (v) { s2 += v; c2++; } } if (c2) R2[e * NA + a] = R[e * NA + a] ? R[e * NA + a] * 0.5 + s2 / c2 * 0.5 : s2 / c2; } R.set(R2); }
+  // no stray spikes: keep every bin near the median of its ring
+  for (let e = 0; e < NE; e++) { const row = Array.from(R.subarray(e * NA, e * NA + NA)).filter(v => v > 0).sort((a, b) => a - b), med = row[row.length >> 1] || 0.08; for (let a = 0; a < NA; a++) R[e * NA + a] = Math.min(R[e * NA + a] || med, med * (e > NE * 0.8 ? 1.06 : 1.3)); }
+  const rad = (az, el) => { const fa = (((az / (Math.PI * 2)) + 1.5) % 1) * NA - 0.5, fe = Math.min(NE - 1.001, Math.max(0, (el - e0) / (e1 - e0) * NE - 0.5)); const a0 = Math.floor(fa), ta = fa - a0, e0i = Math.floor(fe), te = fe - e0i, A0 = (a0 + NA) % NA, A1 = (a0 + 1) % NA, E1 = Math.min(NE - 1, e0i + 1);
+    return (R[e0i * NA + A0] * (1 - ta) + R[e0i * NA + A1] * ta) * (1 - te) + (R[E1 * NA + A0] * (1 - ta) + R[E1 * NA + A1] * ta) * te || 0.09; };
+  const dirOf = (az, el) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+  // hairline as a height on the head for each azimuth (0 = straight ahead), in metres below the top of the head
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const lineDrop = (az) => { const A = Math.abs(az);
+    const front = S.front + (o.female ? -0.004 : 0.006 * Math.min(1, (o.age || 0) / 3)), temple = front + 0.014 + (o.female ? 0 : 0.008 * Math.min(1, (o.age || 0) / 3));
+    if (A < 0.55) return front + (temple - front) * sm(0.2, 0.55, A);
+    if (A < 1.25) return temple + (0.125 - temple) * sm(0.55, 1.25, A);   // down to the sideburn
+    if (A < 1.95) return 0.105;                                              // over the ear
+    return 0.125 + (S.nape - 0.125) * sm(1.95, 2.7, A); };
+  const capY = opt.underHelmet ? top - (opt.rim || 0.085) : 9;
+  const hairAt = (az, el) => { const d = dirOf(az, el), r = rad(az, el), y = C.y + d.y * r, A = Math.abs(az);
+    let m = (top - y) < lineDrop(az) ? 1 : 0;
+    // soft edge band 1.2 cm wide
+    const edgeDist = lineDrop(az) - (top - y);
+    if (S.bald) { const up = (top - y) - (0.05 + 0.02 * sm(1.6, 2.8, A)); if (A < 1.15 || up < 0) return { m: 0, r, y, edgeDist: Math.min(up, (A - 1.15) * 0.08) }; return { m: 1, r, y, edgeDist: Math.min(edgeDist, up, (A - 1.15) * 0.08) }; }
+    if (y > capY) return { m: 0, r, y, edgeDist: -1 };
+    return { m, r, y, edgeDist }; };
+  // shell grid
+  const pos = [], uv = [], col = [], idx = [], NAs = 72, NEs = 36, grid = [];
+  for (let j = 0; j <= NEs; j++) { const el = e0 + 0.1 + (e1 - (e0 + 0.1)) * (j / NEs); grid.push([]);
+    for (let i = 0; i <= NAs; i++) { const az = -Math.PI + (i / NAs) * Math.PI * 2, h = hairAt(az, Math.min(el, 1.565));
+      if (h.edgeDist < -0.012) { grid[j].push(-1); continue; }
+      const back = sm(1.7, 2.6, Math.abs(az)), fade = sm(-0.012 - back * 0.01, 0.004 + back * 0.012, h.edgeDist), prof = S.long ? 0.6 + 0.4 * sm(0.0, 0.9, el) : 0.3 + 0.7 * sm(0.15, 1.0, el), th = (S.edge + (S.th - S.edge) * sm(0.0, 0.035, h.edgeDist)) * prof * (opt.underHelmet ? 0.4 : 1);
+      const d = dirOf(az, Math.min(el, 1.565)), r = h.r + 0.0015 + th * Math.max(0.15, fade);
+      const p0 = C.clone().addScaledVector(d, r);
+      // gravity: thicker hair settles slightly down the sides and back
+      if (!S.sleek) p0.y -= th * 0.25 * (1 - d.y);
+      grid[j].push(pos.length / 3); pos.push(p0.x - hj.x, p0.y - hj.y, p0.z - hj.z);
+      // strands run away from the crown: u around the head, v down from the top
+      uv.push(i / NAs * 4, (1 - (el - e0) / (e1 - e0)) * 1.6);
+      const sh = 1.05 + 0.2 * d.y; col.push(sh, sh, sh, Math.min(1, fade * 1.1)); } }
+  for (let j = 0; j < NEs; j++) for (let i = 0; i < NAs; i++) { const a = grid[j][i], b = grid[j][i + 1], c2 = grid[j + 1][i], d2 = grid[j + 1][i + 1]; if (a < 0 || b < 0 || c2 < 0 || d2 < 0) continue; idx.push(a, b, c2, b, d2, c2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx); g.computeVertexNormals();
+  const tex = hairDataTex(hex, !!S.curly, false);
+  const shellM = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 1.6, roughness: 0.74, metalness: 0, vertexColors: true, alphaHash: true });
+  const root = new THREE.Group(); root.name = 'hairPiece';
+  const shell = new THREE.Mesh(g, shellM); shell.castShadow = true; shell.name = 'hair-shell'; root.add(shell);
+  // strand cards: short ribbons that start inside the hair and lie out over the hairline, plus tufts that stand off the crown
+  const nCards = Math.round(S.cards * (opt.underHelmet ? 0.6 : 1) * (opt.lite ? 0.5 : 1)), nTuft = opt.underHelmet ? 0 : Math.round(S.tuft * (opt.lite ? 0.5 : 1));
+  if (nCards + nTuft > 0) {
+    const cp = [], cu = [], cc = [], ci = []; let rnd = (Math.abs(Math.sin((o.seed || hex.length) * 9.7)) * 1e4) % 1; const R1 = () => (rnd = (rnd * 9301 + 0.4927) % 1);
+    const addCard = (az, el, len, wid, lift, down, out = 0) => {
+      const d = dirOf(az, el), r = rad(az, el) + 0.0015 + lift, base = C.clone().addScaledVector(d, r);
+      // run downhill over the surface: away from the crown
+      const up = new THREE.Vector3(0, 1, 0), tang = up.clone().addScaledVector(d, -d.y).normalize().negate(); if (tang.lengthSq() < 0.1) tang.set(0, 0, 1);
+      tang.lerp(new THREE.Vector3(0, -1, 0), down).normalize(); if (out) tang.addScaledVector(d, out).normalize();
+      const side = new THREE.Vector3().crossVectors(d, tang).normalize(), n0 = cp.length / 3, SEG = 3;
+      for (let k = 0; k <= SEG; k++) { const t = k / SEG, w = wid * (1 - t * 0.6), pt = base.clone().addScaledVector(tang, len * t); { const dd = pt.clone().sub(C).normalize(), az2 = Math.atan2(dd.x, dd.z), el2 = Math.asin(Math.max(-1, Math.min(1, dd.y))); pt.copy(C).addScaledVector(dd, Math.max(pt.distanceTo(C) - t * len * (out ? 0.02 : 0.12), rad(az2, el2) + 0.002)); }
+        for (const sg of [-1, 1]) { const q = pt.clone().addScaledVector(side, sg * w / 2); cp.push(q.x - hj.x, q.y - hj.y, q.z - hj.z); cu.push(sg < 0 ? R1() * 0.5 : 0.5 + R1() * 0.5, t); cc.push(1, 1, 1, 1); }
+        if (k) { const a = n0 + (k - 1) * 2; ci.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } } };
+    for (let k = 0; k < nCards; k++) { const az = -Math.PI + R1() * Math.PI * 2; if (S.bald && Math.abs(az) < 1.6) continue; if (Math.abs(az) < 0.7 && !S.long) continue;
+      // find the hairline elevation at this azimuth and start the card just above it
+      let el = 1.2; for (; el > e0; el -= 0.02) { const h = hairAt(az, el); if (h.edgeDist < 0.006) break; }
+      if (el <= e0 + 0.05) continue; const hh = hairAt(az, el + 0.06); if (hh.m === 0 && hh.edgeDist < 0) continue;
+      const long = S.long && Math.abs(az) > 1.2 ? 0.1 + R1() * 0.08 : 0;
+      addCard(az + (R1() - 0.5) * 0.05, el + 0.07 + R1() * 0.05, 0.014 + R1() * 0.014 + long, 0.01 + R1() * 0.008, S.th * (0.3 + 0.5 * Math.max(0, Math.sin(el))), long ? 0.8 : 0.15); }
+    for (let k = 0; k < nTuft; k++) { const az = -Math.PI + R1() * Math.PI * 2, el = 0.25 + R1() * 0.95, h = hairAt(az, el); if (h.edgeDist < 0.02) continue;
+      addCard(az, el, 0.02 + R1() * 0.025, 0.014 + R1() * 0.01, S.th * (0.3 + 0.7 * Math.max(0, Math.sin(el))) * (0.85 + R1() * 0.3), 0.05, S.curly ? 0.5 + R1() * 0.4 : 0.15 + R1() * 0.2); }
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(cu, 2)); cg.setIndex(ci); cg.computeVertexNormals();
+    const cardM = new THREE.MeshStandardMaterial({ map: strandTexture(hex, !!S.curly), roughness: 0.72, alphaTest: 0.3, side: THREE.DoubleSide });
+    const cards = new THREE.Mesh(cg, cardM); cards.name = 'hair-cards'; cards.castShadow = false; root.add(cards);
+  }
+  return root;
+}
 function hairExtras(o, style, B, hex, parts) {
   if (!['bun', 'tail', 'loose', 'braids'].includes(style)) return null;
   const hp = headProfile(B), hj = hp.hj, head = parts.head;
-  const hm = new THREE.MeshStandardMaterial({ map: PPL.hairTexture(hex), roughness: 0.55, vertexColors: true, alphaHash: true, side: THREE.DoubleSide });
+  const hm = new THREE.MeshStandardMaterial({ map: hairDataTex(hex, style === 'curly', false), bumpMap: hairDataTex(hex, style === 'curly', false), bumpScale: 1.4, roughness: 0.72, vertexColors: true, alphaHash: true, side: THREE.DoubleSide });
   const g = new THREE.Group(); head.add(g);
   const toLocal = (x, y, z) => new THREE.Vector3(x - hj.x, y - hj.y, z - hj.z);
   const backZ = hp.cz - hp.r(hp.top - 0.05, Math.PI);
@@ -1304,18 +1423,18 @@ function hairExtras(o, style, B, hex, parts) {
   }
   if (style === 'loose') {
     // a curtain round the back and sides of the head, falling past the jaw to the shoulders
-    const NA = 28, NY = 22, a0 = -2.35, a1 = 2.35, yTop = hp.top - 0.01, yBot = hj.y - 0.17;
+    const NA = 28, NY = 22, a0 = -2.2, a1 = 2.2, yTop = hp.top - 0.035, yBot = hj.y - 0.17;
     const pos = [], uv = [], col2 = [], idx = [];
     for (let j = 0; j <= NY; j++) {
       const t = j / NY, y = yTop + (yBot - yTop) * t;
       for (let i = 0; i <= NA; i++) {
         const a = Math.PI + (a0 + (a1 - a0) * i / NA) * (1 - 0.25 * (1 - t) ** 3), side = Math.abs(Math.sin(a));
         const yy = Math.max(y, hj.y - 0.05);
-        let r = hp.r(Math.min(hp.top - 0.002, yy), a) + 0.012 + 0.01 * t + 0.02 * smoothstep(0.4, 1, t) * side;
+        let r = hp.r(Math.min(hp.top - 0.002, yy), a) + 0.014 + 0.006 * t + 0.01 * smoothstep(0.5, 1, t) * side;
         const x = Math.sin(a) * r, z = hp.cz + Math.cos(a) * r - 0.01 * t;
         pos.push(...toLocal(x, y, z).toArray()); uv.push(i / NA * 2, 1 - t);
         const edge = Math.min(i, NA - i) / 3;
-        col2.push(1, 1, 1, Math.min(1, edge) * (1 - smoothstep(0.8, 1, t)));
+        col2.push(1, 1, 1, Math.min(1, edge) * (1 - smoothstep(0.75, 1, t)) * smoothstep(0, 0.12, t + 0.02));
       }
     }
     for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -1367,7 +1486,6 @@ function makePersonMH(opts) {
   const shapeTmp = PPL.bodyShape(k), info = PPL.vertexInfo(shapeTmp);
   const specs = garmentSpecs(o, info, mats, hsh);
   const helmetOn = o.outfit === 'turnout' && !o.helmetOff;
-  if (!helmetOn) specs.push(hairSpec(o, info, style, hairHex));
   const B = PPL.dressBody(k, look, specs);
   const bone = (n) => B.sk.bones[B.sk.BI[n]];
   if (specs.shoeMat) for (const sh of makeShoes(info, specs.shoeMat, { margin: specs.shoeMargin })) bone(sh.userData.bone).add(sh);
@@ -1397,6 +1515,8 @@ function makePersonMH(opts) {
   const parts = { root, hips, spine, neck, head, L, R, LL, RL };
   root.userData.parts = parts;
   const sc = o.height / 1.78;
+  // hair: a separate piece on the head bone; under a helmet or cap only the sides and nape show
+  { const capOn = helmetOn || o.police; const hp2 = makeHairPiece(Object.assign({ seed: hsh * 1000, age }, o), B, info, capOn ? (style === 'curly' || style === 'medium' ? 'short' : style) : style, hairHex, { underHelmet: capOn, rim: helmetOn ? 0.075 : 0.065, lite: !!o.lite }); const hjj = B.shape.joints[B.sk.BI.head]; void hjj; head.add(hp2); parts.hairPiece = hp2; }
   if (!helmetOn) hairExtras(o, style, B, hairHex, parts);
   // gear worn on the body
   if (helmetOn) {

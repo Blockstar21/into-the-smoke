@@ -172,7 +172,7 @@ export function bodyGeometry(shape, shapeKey, indexFilter = null, filterKey = ''
 
 export function peopleData() { return DATA; }
 
-function canvas(w, h) {
+export function canvas(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
 }
 function pixels(im, size) {
